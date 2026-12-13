@@ -1,0 +1,39 @@
+# Layer 2 Project Profile (Edit this file after cloning the starter kit)
+project:
+  name: "{{PROJECT_NAME}}"
+  code: "{{PROJECT_CODE}}"
+  base_package: "com.enterprise.{{PROJECT_CODE_LOWER}}"
+  domain: "Enterprise / Financial Services"
+  lifecycle_stage: "bootstrap" # bootstrap | active-dev | production
+
+compliance:
+  frameworks:
+    - "ISO/IEC 27001"
+    - "PCI-DSS" # Remove if not applicable
+  pii_handling: "strict-masking"
+  audit_trail_required: true
+  maker_checker_required: false # Set true for high-risk financial/admin mutations
+
+stack:
+  backend:
+    language: "Java 17"
+    framework: "Spring Boot 3.x"
+    build_tool: "Maven"
+    database: "PostgreSQL 16"
+    migration_tool: "Flyway"
+    api_contract: "OpenAPI 3.1 (Contract-First) + RFC 7807 ProblemDetail"
+  frontend:
+    language: "TypeScript 5.x"
+    framework: "React 18"
+    build_tool: "Vite"
+    test_runner: "Vitest + React Testing Library"
+    api_client_mode: "generated-from-openapi"
+  observability:
+    tracing: "OpenTelemetry (W3C Trace Context)"
+    logging: "Structured JSON"
+    metrics: "Micrometer / Prometheus (RED/USE)"
+
+architecture:
+  style: "Modular Monolith / Microservices" # Adjust to project reality
+  primary_adr_dir: "docs/architecture/adr"
+  openapi_spec_dir: "docs/architecture/openapi"

@@ -1,0 +1,32 @@
+# Local AI agent environment & runtime artifacts
+.agents/local-env.md
+.agents/handoffs/active/
+.claude/settings.local.json
+
+# Secrets & environment variables
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.jks
+
+# Java / Maven / Gradle
+backend/target/
+backend/.mvn/timing.properties
+*.log
+
+# Node / Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/coverage/
+
+# IDEs & OS
+.idea/
+.vscode/
+.settings/
+.classpath
+.project
+.DS_Store
+Thumbs.db
