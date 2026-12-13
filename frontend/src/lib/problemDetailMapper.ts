@@ -1,0 +1,76 @@
+export interface FieldValidationError {
+  field: string;
+  message: string;
+}
+
+export interface ProblemDetailPayload {
+  type: string;
+  title: string;
+  status: number;
+  detail: string;
+  instance: string;
+  errorCode: string;
+  traceId: string;
+  errors: FieldValidationError[];
+}
+
+export class ApiProblemError extends Error {
+  readonly problem: ProblemDetailPayload;
+
+  constructor(problem: ProblemDetailPayload) {
+    super(problem.detail || problem.title);
+    this.name = 'ApiProblemError';
+    this.problem = problem;
+  }
+}
+
+export function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+export function parseProblemDetail(
+  raw: unknown,
+  fallbackStatus: number,
+  fallbackInstance: string,
+  fallbackTraceId = 'unknown',
+): ProblemDetailPayload {
+  if (!isRecord(raw)) {
+    return {
+      type: 'https://errors.enterprise.internal/internal-server-error',
+      title: 'Request Failed',
+      status: fallbackStatus,
+      detail: 'Unable to complete request. Reference the traceId when contacting support.',
+      instance: fallbackInstance,
+      errorCode: 'INTERNAL_SERVER_ERROR',
+      traceId: fallbackTraceId,
+      errors: [],
+    };
+  }
+
+  const rawErrors = Array.isArray(raw.errors) ? raw.errors : [];
+  const errors: FieldValidationError[] = rawErrors
+    .filter(isRecord)
+    .filter((e): e is Record<string, unknown> => typeof e.field === 'string' && typeof e.message === 'string')
+    .map((e) => ({ field: String(e.field), message: String(e.message) }));
+
+  return {
+    type: typeof raw.type === 'string' ? raw.type : 'https://errors.enterprise.internal/internal-server-error',
+    title: typeof raw.title === 'string' ? raw.title : 'Request Failed',
+    status: typeof raw.status === 'number' ? raw.status : fallbackStatus,
+    detail: typeof raw.detail === 'string' ? raw.detail : 'Request could not be processed.',
+    instance: typeof raw.instance === 'string' ? raw.instance : fallbackInstance,
+    errorCode: typeof raw.errorCode === 'string' ? raw.errorCode : 'INTERNAL_SERVER_ERROR',
+    traceId: typeof raw.traceId === 'string' && raw.traceId.length > 0 ? raw.traceId : fallbackTraceId,
+    errors,
+  };
+}
+
+export function mapFieldErrors(errors: readonly FieldValidationError[]): Record<string, string> {
+  const result: Record<string, string> = {};
+  for (const err of errors) {
+    if (!(err.field in result)) {
+      result[err.field] = err.message;
+    }
+  }
+  return result;
+}

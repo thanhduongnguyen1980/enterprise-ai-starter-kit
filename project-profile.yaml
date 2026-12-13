@@ -1,18 +1,18 @@
-# Layer 2 Project Profile (Edit this file after cloning the starter kit)
+﻿# Layer 2 Project Profile (Edit this file after cloning the starter kit)
 project:
-  name: "{{PROJECT_NAME}}"
-  code: "{{PROJECT_CODE}}"
-  base_package: "com.enterprise.{{PROJECT_CODE_LOWER}}"
+  name: "Treasury FX Engine"
+  code: "TFX"
+  base_package: "com.enterprise.tfx"
   domain: "Enterprise / Financial Services"
-  lifecycle_stage: "bootstrap" # bootstrap | active-dev | production
+  lifecycle_stage: "active-dev" # bootstrap | active-dev | production
 
 compliance:
   frameworks:
     - "ISO/IEC 27001"
-    - "PCI-DSS" # Remove if not applicable
+    - "NHNN Information Security & FX Controls"
   pii_handling: "strict-masking"
   audit_trail_required: true
-  maker_checker_required: false # Set true for high-risk financial/admin mutations
+  maker_checker_required: true # 4-eyes default; configurable STP per Book with audit trail
 
 stack:
   backend:
@@ -34,6 +34,7 @@ stack:
     metrics: "Micrometer / Prometheus (RED/USE)"
 
 architecture:
-  style: "Modular Monolith / Microservices" # Adjust to project reality
+  style: "Modular Monolith" # Domain modularity first; extract services only when concrete NFR justifies it
   primary_adr_dir: "docs/architecture/adr"
   openapi_spec_dir: "docs/architecture/openapi"
+

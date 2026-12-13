@@ -2,5 +2,17 @@
 
 > Consult when configuring health probes, alerts, deployment pipelines, backups, or incident runbooks.
 
-- **Operational Runbook Template:** `runbook-template.md`
-- **CI/CD Workflows:** `.github/workflows/`
+- **Operational Runbook Template:** [runbook-template.md](./runbook-template.md)
+- **Session Handover & Local Setup:** [../HANDOFF.md](../HANDOFF.md)
+- **CI/CD Workflows (`[CURRENT]`):** [.github/workflows/ci.yml](../../.github/workflows/ci.yml) — separate Backend (Java 17 / Maven, `-Xmx2g`) and Frontend (Node 20 / OpenAPI codegen / typecheck / lint / Vitest) jobs.
+
+## Environment & Runtime Configuration (`[CURRENT]`)
+- **Database (Cloud Neon PostgreSQL):** Configured via environment variables injected from gitignored `.env` (auto-imported by Spring Boot via `spring.config.import: optional:file:.env[.properties],optional:file:../.env[.properties]`). See [.env.example](../../.env.example).
+  - `TFX_DB_URL` — PostgreSQL JDBC URL with `sslmode=require&channelBinding=require` (camelCase `channelBinding` required by pgjdbc).
+  - `TFX_DB_USERNAME` — Database role (never commit credentials).
+  - `TFX_DB_PASSWORD` — Injected strictly via `.env` locally or Secret Manager in CI/Production.
+- **Backend Technical Guardrails (`backend/pom.xml`, `application.yml`):**
+  - Spring Boot `3.4.5` on Java `17`, Maven Surefire configured with `-Xmx1g -javaagent:${net.bytebuddy:byte-buddy-agent:jar}` (JEP 451 compliant, prevents Windows sandbox dynamic-attach pipe hangs).
+  - `spring.mvc.problemdetails.enabled: false` + `@Order(Ordered.HIGHEST_PRECEDENCE)` on `GlobalExceptionHandler` so all errors emit canonical RFC 7807 payloads with `errorCode` and `traceId`.
+  - Native Spring Boot 3.4 structured ECS JSON logging (`logging.structured.format.console: ecs`) + `/actuator/health/liveness`, `/actuator/health/readiness`, `/actuator/prometheus`.
+- **Feature Flags:** `tfx.features.limit-check.enabled=false` (MVP uses `NoOpPreTradeLimitAdapter` returning `SKIPPED_MVP`; switch to `true` in Wave 2B).

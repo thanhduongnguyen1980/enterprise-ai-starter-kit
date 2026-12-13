@@ -1,0 +1,151 @@
+package com.enterprise.tfx.common.api;
+
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.ConstraintViolationException;
+import java.util.List;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.core.Ordered;
+import org.springframework.core.annotation.Order;
+import org.springframework.dao.OptimisticLockingFailureException;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ProblemDetail;
+import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.AuthenticationException;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingRequestHeaderException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+
+@RestControllerAdvice
+@Order(Ordered.HIGHEST_PRECEDENCE)
+public class GlobalExceptionHandler {
+
+    private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
+
+    private final ProblemDetailFactory problemDetailFactory;
+
+    public GlobalExceptionHandler(ProblemDetailFactory problemDetailFactory) {
+        this.problemDetailFactory = problemDetailFactory;
+    }
+
+    @ExceptionHandler(DomainException.class)
+    public ResponseEntity<ProblemDetail> handleDomainException(DomainException ex, HttpServletRequest request) {
+        return respond(ex.getHttpStatus(), ex.getErrorCode(), ex.getMessage(), request, ex.getErrors());
+    }
+
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<ProblemDetail> handleValidation(
+            MethodArgumentNotValidException ex,
+            HttpServletRequest request
+    ) {
+        List<FieldValidationError> fieldErrors = ex.getBindingResult().getFieldErrors().stream()
+                .map(err -> new FieldValidationError(err.getField(), err.getDefaultMessage()))
+                .toList();
+        return respond(
+                HttpStatus.BAD_REQUEST,
+                ApiErrorCode.VALIDATION_ERROR,
+                "One or more fields failed validation.",
+                request,
+                fieldErrors
+        );
+    }
+
+    @ExceptionHandler(ConstraintViolationException.class)
+    public ResponseEntity<ProblemDetail> handleConstraintViolation(
+            ConstraintViolationException ex,
+            HttpServletRequest request
+    ) {
+        List<FieldValidationError> fieldErrors = ex.getConstraintViolations().stream()
+                .map(v -> new FieldValidationError(v.getPropertyPath().toString(), v.getMessage()))
+                .toList();
+        return respond(
+                HttpStatus.BAD_REQUEST,
+                ApiErrorCode.VALIDATION_ERROR,
+                "Request parameters failed validation.",
+                request,
+                fieldErrors
+        );
+    }
+
+    @ExceptionHandler({HttpMessageNotReadableException.class, MissingRequestHeaderException.class})
+    public ResponseEntity<ProblemDetail> handleMalformedRequest(Exception ex, HttpServletRequest request) {
+        return respond(
+                HttpStatus.BAD_REQUEST,
+                ApiErrorCode.VALIDATION_ERROR,
+                "Malformed request body or missing required header.",
+                request,
+                List.of()
+        );
+    }
+
+    @ExceptionHandler(OptimisticLockingFailureException.class)
+    public ResponseEntity<ProblemDetail> handleOptimisticLock(
+            OptimisticLockingFailureException ex,
+            HttpServletRequest request
+    ) {
+        return respond(
+                HttpStatus.CONFLICT,
+                ApiErrorCode.CONCURRENT_MODIFICATION,
+                "The resource was modified by another request. Reload and retry.",
+                request,
+                List.of()
+        );
+    }
+
+    @ExceptionHandler(AuthenticationException.class)
+    public ResponseEntity<ProblemDetail> handleAuthentication(
+            AuthenticationException ex,
+            HttpServletRequest request
+    ) {
+        return respond(
+                HttpStatus.UNAUTHORIZED,
+                ApiErrorCode.AUTH_INVALID_CREDENTIALS,
+                "Authentication is required or credentials are invalid.",
+                request,
+                List.of()
+        );
+    }
+
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<ProblemDetail> handleAccessDenied(
+            AccessDeniedException ex,
+            HttpServletRequest request
+    ) {
+        return respond(
+                HttpStatus.FORBIDDEN,
+                ApiErrorCode.FORBIDDEN_ACCESS,
+                "You do not have permission to perform this action.",
+                request,
+                List.of()
+        );
+    }
+
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity<ProblemDetail> handleUnexpected(Exception ex, HttpServletRequest request) {
+        log.error("Unhandled exception while processing request uri={}", request.getRequestURI(), ex);
+        return respond(
+                HttpStatus.INTERNAL_SERVER_ERROR,
+                ApiErrorCode.INTERNAL_SERVER_ERROR,
+                "An unexpected error occurred. Reference the traceId when contacting support.",
+                request,
+                List.of()
+        );
+    }
+
+    private ResponseEntity<ProblemDetail> respond(
+            HttpStatus status,
+            ApiErrorCode errorCode,
+            String detail,
+            HttpServletRequest request,
+            List<FieldValidationError> errors
+    ) {
+        ProblemDetail body = problemDetailFactory.create(status, errorCode, detail, request, errors);
+        return ResponseEntity.status(status)
+                .contentType(MediaType.APPLICATION_PROBLEM_JSON)
+                .body(body);
+    }
+}

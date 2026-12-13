@@ -1,0 +1,1327 @@
+openapi: 3.1.0
+info:
+  title: Treasury FX Engine (TFX) API
+  version: 1.0.0
+  description: |
+    Contract-First OpenAPI 3.1 specification for Treasury FX Engine (TFX) MVP.
+    - All monetary amounts and FX rates are serialized as JSON strings to avoid IEEE-754 float precision loss.
+    - All technical timestamps use UTC ISO-8601; business dates use ISO calendar dates (YYYY-MM-DD).
+    - All 4xx/5xx responses strictly return RFC 7807 ProblemDetail (`application/problem+json`) with `errorCode` and `traceId`.
+    - Retryable mutating FX POST endpoints require an `Idempotency-Key` header.
+servers:
+  - url: http://localhost:8080
+    description: Local development server
+security:
+  - bearerAuth: []
+tags:
+  - name: Auth
+    description: Built-in authentication (Option A), rotating HttpOnly refresh cookies, and session management
+  - name: ReferenceData
+    description: Currencies, currency pairs, counterparties, books, and Book-level STP configuration
+  - name: FxDeals
+    description: FX Spot deal capture, Maker-Checker 4-eyes / configurable STP workflow, and contractual cashflows
+  - name: Audit
+    description: Immutable append-only audit trail query
+
+paths:
+  /api/v1/auth/login:
+    post:
+      tags: [Auth]
+      operationId: login
+      summary: Authenticate user and issue short-lived Access JWT + HttpOnly Refresh Cookie
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Authenticated successfully; sets `tfx_rt` HttpOnly Secure SameSite=Strict cookie
+          headers:
+            Set-Cookie:
+              description: Rotating opaque refresh token cookie (`HttpOnly; Secure; SameSite=Strict; Path=/api/v1/auth`)
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '423':
+          $ref: '#/components/responses/Locked'
+
+  /api/v1/auth/refresh:
+    post:
+      tags: [Auth]
+      operationId: refreshToken
+      summary: Rotate HttpOnly refresh token cookie and issue a fresh Access JWT
+      security: []
+      responses:
+        '200':
+          description: Token rotated successfully
+          headers:
+            Set-Cookie:
+              description: New rotated refresh token cookie
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/v1/auth/logout:
+    post:
+      tags: [Auth]
+      operationId: logout
+      summary: Revoke current user session and clear refresh cookie
+      responses:
+        '204':
+          description: Logged out successfully
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/v1/auth/logout-all:
+    post:
+      tags: [Auth]
+      operationId: logoutAll
+      summary: Revoke all active sessions for the authenticated user
+      responses:
+        '204':
+          description: All active sessions revoked
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/v1/auth/me:
+    get:
+      tags: [Auth]
+      operationId: getCurrentUser
+      summary: Retrieve authenticated user identity, roles, authorities, and assigned desks
+      responses:
+        '200':
+          description: Current user profile
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserProfileResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/v1/auth/sessions:
+    get:
+      tags: [Auth]
+      operationId: listUserSessions
+      summary: List active sessions owned by the current user
+      responses:
+        '200':
+          description: Active sessions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/UserSessionResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/v1/auth/sessions/{sessionId}:
+    delete:
+      tags: [Auth]
+      operationId: revokeUserSession
+      summary: Revoke a specific session (own session or SYSTEM_ADMIN)
+      parameters:
+        - $ref: '#/components/parameters/SessionIdPath'
+      responses:
+        '204':
+          description: Session revoked
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/reference-data/currency-pairs:
+    get:
+      tags: [ReferenceData]
+      operationId: listCurrencyPairs
+      summary: List active currency pairs and spot conventions
+      responses:
+        '200':
+          description: Active currency pairs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CurrencyPairResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/reference-data/counterparties:
+    get:
+      tags: [ReferenceData]
+      operationId: listCounterparties
+      summary: List active counterparties (paginated)
+      parameters:
+        - name: query
+          in: query
+          required: false
+          description: Optional case-insensitive filter on counterparty code or legal name
+          schema:
+            type: string
+            maxLength: 64
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/SizeParam'
+      responses:
+        '200':
+          description: Paginated list of counterparties
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CounterpartyPageResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/reference-data/books:
+    get:
+      tags: [ReferenceData]
+      operationId: listBooks
+      summary: List trading books scoped to the caller's assigned desks, including STP configuration
+      responses:
+        '200':
+          description: Desk-scoped books
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/BookResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/reference-data/books/{bookId}/stp-config:
+    patch:
+      tags: [ReferenceData]
+      operationId: updateBookStpConfig
+      summary: Configure optional Book-level STP flag and threshold (BOOK_STP_ADMIN only, audited)
+      parameters:
+        - $ref: '#/components/parameters/BookIdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateBookStpConfigRequest'
+      responses:
+        '200':
+          description: Updated book STP configuration
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/v1/fx-deals:
+    post:
+      tags: [FxDeals]
+      operationId: createFxDeal
+      summary: Create a new FX Spot deal in DRAFT state (Idempotent)
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateFxDealRequest'
+      responses:
+        '201':
+          description: FX Spot deal created in DRAFT state
+          headers:
+            Location:
+              description: Canonical URI of the created FX deal
+              schema:
+                type: string
+            Idempotency-Replayed:
+              description: Present and set to "true" when replaying a previously completed idempotent response
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FxDealDetailResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+
+    get:
+      tags: [FxDeals]
+      operationId: listFxDeals
+      summary: Search FX Spot blotter (paginated, strictly scoped to caller's DESK for FO roles)
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/TradeLifecycleStatus'
+        - name: currencyPair
+          in: query
+          required: false
+          schema:
+            type: string
+            pattern: '^[A-Z]{3}/[A-Z]{3}$'
+        - name: counterpartyId
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: bookId
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: tradeDateFrom
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+        - name: tradeDateTo
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/SizeParam'
+      responses:
+        '200':
+          description: Paginated FX Spot blotter
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FxDealPageResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/fx-deals/{dealId}:
+    get:
+      tags: [FxDeals]
+      operationId: getFxDeal
+      summary: Retrieve FX Spot deal details, legs, contractual cashflows, and trade event history (Desk Anti-IDOR)
+      parameters:
+        - $ref: '#/components/parameters/DealIdPath'
+      responses:
+        '200':
+          description: FX Spot deal detail
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FxDealDetailResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    put:
+      tags: [FxDeals]
+      operationId: updateFxDeal
+      summary: Update an FX Spot deal while still in DRAFT state (optimistic lock via expectedVersion)
+      parameters:
+        - $ref: '#/components/parameters/DealIdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateFxDealRequest'
+      responses:
+        '200':
+          description: Updated FX Spot deal
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FxDealDetailResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+
+  /api/v1/fx-deals/{dealId}/submit:
+    post:
+      tags: [FxDeals]
+      operationId: submitFxDeal
+      summary: Submit DRAFT deal for 4-eyes approval (default) or STP auto-booking if Book STP is configured (Idempotent)
+      parameters:
+        - $ref: '#/components/parameters/DealIdPath'
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DealActionRequest'
+      responses:
+        '200':
+          description: Deal transitioned to PENDING_APPROVAL (default) or BOOKED (STP_AUTO)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FxDealDetailResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /api/v1/fx-deals/{dealId}/approve:
+    post:
+      tags: [FxDeals]
+      operationId: approveFxDeal
+      summary: Approve a PENDING_APPROVAL deal under 4-eyes Maker-Checker and same-Desk rules (Idempotent)
+      parameters:
+        - $ref: '#/components/parameters/DealIdPath'
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DealActionRequest'
+      responses:
+        '200':
+          description: Deal approved and transitioned to BOOKED with contractual cashflows
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FxDealDetailResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/v1/fx-deals/{dealId}/reject:
+    post:
+      tags: [FxDeals]
+      operationId: rejectFxDeal
+      summary: Reject a PENDING_APPROVAL deal with mandatory reason (4-eyes Maker-Checker, Idempotent)
+      parameters:
+        - $ref: '#/components/parameters/DealIdPath'
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DealReasonActionRequest'
+      responses:
+        '200':
+          description: Deal rejected
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FxDealDetailResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/v1/fx-deals/{dealId}/cancel:
+    post:
+      tags: [FxDeals]
+      operationId: cancelFxDeal
+      summary: Cancel a deal with mandatory reason (Idempotent)
+      parameters:
+        - $ref: '#/components/parameters/DealIdPath'
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DealReasonActionRequest'
+      responses:
+        '200':
+          description: Deal cancelled
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FxDealDetailResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/v1/audit-events:
+    get:
+      tags: [Audit]
+      operationId: listAuditEvents
+      summary: Query immutable audit events (AUDIT_READ authority required)
+      parameters:
+        - name: resourceType
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 64
+        - name: resourceId
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 128
+        - name: actorId
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 128
+        - name: traceId
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 64
+        - name: fromUtc
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date-time
+        - name: toUtc
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date-time
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/SizeParam'
+      responses:
+        '200':
+          description: Paginated immutable audit events
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuditEventPageResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    IdempotencyKeyHeader:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: Client-generated UUIDv4 ensuring deterministic idempotent execution
+      schema:
+        type: string
+        minLength: 8
+        maxLength: 128
+    DealIdPath:
+      name: dealId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    BookIdPath:
+      name: bookId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    SessionIdPath:
+      name: sessionId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    PageParam:
+      name: page
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 0
+        default: 0
+    SizeParam:
+      name: size
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+
+  responses:
+    BadRequest:
+      description: Validation or malformed request error
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+    Unauthorized:
+      description: Authentication failed, token expired, or token reuse detected
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+    Forbidden:
+      description: Authorization, Desk scope (Anti-IDOR), or Maker-Checker SoD violation
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+    NotFound:
+      description: Requested resource not found
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+    Conflict:
+      description: Idempotency mismatch, optimistic locking conflict, or invalid state transition
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+    UnprocessableEntity:
+      description: Domain business rule or limit violation
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+    Locked:
+      description: Account temporarily locked after repeated failed login attempts
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+    ServiceUnavailable:
+      description: Fail-closed dependency error (e.g., Wave 2B limit service timeout)
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+
+  schemas:
+    MonetaryAmount:
+      type: string
+      pattern: '^[0-9]+(\.[0-9]{1,4})?$'
+      description: Non-negative fixed-precision decimal serialized as string (max 4 decimal places)
+      examples: ["1000000.00", "25000000000"]
+
+    FxRate:
+      type: string
+      pattern: '^[0-9]+(\.[0-9]{1,6})?$'
+      description: Positive fixed-precision FX rate serialized as string (max 6 decimal places)
+      examples: ["25000.000000", "1.084250"]
+
+    FieldValidationError:
+      type: object
+      required: [field, message]
+      properties:
+        field:
+          type: string
+        message:
+          type: string
+
+    ProblemDetail:
+      type: object
+      required: [type, title, status, detail, instance, errorCode, traceId]
+      properties:
+        type:
+          type: string
+          format: uri
+          examples: ["https://errors.enterprise.internal/validation-failed"]
+        title:
+          type: string
+          examples: ["Validation Failed"]
+        status:
+          type: integer
+          examples: [400]
+        detail:
+          type: string
+        instance:
+          type: string
+        errorCode:
+          type: string
+          enum:
+            - VALIDATION_ERROR
+            - AUTH_INVALID_CREDENTIALS
+            - AUTH_TOKEN_EXPIRED
+            - AUTH_TOKEN_REUSE_DETECTED
+            - AUTH_ACCOUNT_LOCKED
+            - FORBIDDEN_ACCESS
+            - FORBIDDEN_DESK_SCOPE
+            - MAKER_CHECKER_VIOLATION
+            - RESOURCE_NOT_FOUND
+            - IDEMPOTENCY_CONFLICT
+            - IDEMPOTENCY_IN_PROGRESS
+            - CONCURRENT_MODIFICATION
+            - INVALID_STATE_TRANSITION
+            - BUSINESS_RULE_VIOLATION
+            - LIMIT_EXCEEDED
+            - LIMIT_SERVICE_UNAVAILABLE
+            - INTERNAL_SERVER_ERROR
+        traceId:
+          type: string
+          examples: ["4bf92f3577b34da6a3ce929d0e0e4736"]
+        errors:
+          type: array
+          items:
+            $ref: '#/components/schemas/FieldValidationError'
+
+    DeskSummary:
+      type: object
+      required: [deskId, code, name]
+      properties:
+        deskId:
+          type: string
+          format: uuid
+        code:
+          type: string
+        name:
+          type: string
+
+    UserProfileResponse:
+      type: object
+      required: [userId, username, fullName, roles, authorities, desks]
+      properties:
+        userId:
+          type: string
+          format: uuid
+        username:
+          type: string
+        fullName:
+          type: string
+        roles:
+          type: array
+          items:
+            type: string
+        authorities:
+          type: array
+          items:
+            type: string
+        desks:
+          type: array
+          items:
+            $ref: '#/components/schemas/DeskSummary'
+
+    LoginRequest:
+      type: object
+      required: [username, password]
+      properties:
+        username:
+          type: string
+          minLength: 3
+          maxLength: 64
+        password:
+          type: string
+          format: password
+          minLength: 1
+          maxLength: 128
+
+    LoginResponse:
+      type: object
+      required: [accessToken, tokenType, expiresInSeconds, user]
+      properties:
+        accessToken:
+          type: string
+        tokenType:
+          type: string
+          enum: [Bearer]
+        expiresInSeconds:
+          type: integer
+          examples: [900]
+        user:
+          $ref: '#/components/schemas/UserProfileResponse'
+
+    UserSessionResponse:
+      type: object
+      required: [sessionId, status, issuedAtUtc, expiresAtUtc, current]
+      properties:
+        sessionId:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum: [ACTIVE, ROTATED, REVOKED, COMPROMISED, EXPIRED]
+        issuedAtUtc:
+          type: string
+          format: date-time
+        expiresAtUtc:
+          type: string
+          format: date-time
+        clientIpMasked:
+          type: [string, "null"]
+        userAgentSummary:
+          type: [string, "null"]
+        current:
+          type: boolean
+
+    CurrencyPairResponse:
+      type: object
+      required: [pairId, symbol, baseCurrency, quoteCurrency, spotLagDays, rateScale, maxToleranceBps, status]
+      properties:
+        pairId:
+          type: string
+          format: uuid
+        symbol:
+          type: string
+          examples: ["USD/VND"]
+        baseCurrency:
+          type: string
+          minLength: 3
+          maxLength: 3
+        quoteCurrency:
+          type: string
+          minLength: 3
+          maxLength: 3
+        spotLagDays:
+          type: integer
+        rateScale:
+          type: integer
+        marketReferenceRate:
+          oneOf:
+            - $ref: '#/components/schemas/FxRate'
+            - type: "null"
+        maxToleranceBps:
+          type: integer
+        status:
+          type: string
+          enum: [ACTIVE, INACTIVE]
+
+    CounterpartyResponse:
+      type: object
+      required: [counterpartyId, code, legalName, partyType, status]
+      properties:
+        counterpartyId:
+          type: string
+          format: uuid
+        code:
+          type: string
+        legalName:
+          type: string
+        bicCode:
+          type: [string, "null"]
+        partyType:
+          type: string
+        riskRating:
+          type: [string, "null"]
+        status:
+          type: string
+          enum: [ACTIVE, INACTIVE]
+
+    CounterpartyPageResponse:
+      type: object
+      required: [items, page, size, totalElements, totalPages]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CounterpartyResponse'
+        page:
+          type: integer
+        size:
+          type: integer
+        totalElements:
+          type: integer
+          format: int64
+        totalPages:
+          type: integer
+
+    BookResponse:
+      type: object
+      required: [bookId, deskId, deskCode, code, name, baseCurrency, stpEnabled, status, version]
+      properties:
+        bookId:
+          type: string
+          format: uuid
+        deskId:
+          type: string
+          format: uuid
+        deskCode:
+          type: string
+        code:
+          type: string
+        name:
+          type: string
+        baseCurrency:
+          type: string
+        stpEnabled:
+          type: boolean
+        stpMaxAmountVnd:
+          oneOf:
+            - $ref: '#/components/schemas/MonetaryAmount'
+            - type: "null"
+        status:
+          type: string
+          enum: [ACTIVE, INACTIVE]
+        version:
+          type: integer
+          format: int64
+
+    UpdateBookStpConfigRequest:
+      type: object
+      required: [stpEnabled, expectedVersion]
+      properties:
+        stpEnabled:
+          type: boolean
+        stpMaxAmountVnd:
+          oneOf:
+            - $ref: '#/components/schemas/MonetaryAmount'
+            - type: "null"
+        expectedVersion:
+          type: integer
+          format: int64
+          minimum: 0
+
+    TradeLifecycleStatus:
+      type: string
+      enum: [DRAFT, PENDING_APPROVAL, BOOKED, REJECTED, CANCELLED, MATURED]
+
+    ApprovalMode:
+      type: string
+      enum: [MAKER_CHECKER, STP_AUTO]
+
+    LimitCheckStatus:
+      type: string
+      enum: [NOT_CHECKED, SKIPPED_MVP, RESERVED, CONSUMED, RELEASED]
+
+    SettlementStatusProjection:
+      type: string
+      enum: [NOT_INITIATED, OBLIGATION_CREATED, INSTRUCTION_PENDING, SENT, UNKNOWN_RECONCILING, SETTLED, FAILED_EXCEPTION]
+
+    AccountingStatusProjection:
+      type: string
+      enum: [NOT_GENERATED, EVENT_CREATED, POSTED, GL_REJECTED, REVERSED]
+
+    FxDirection:
+      type: string
+      enum: [BUY, SELL]
+
+    CreateFxDealRequest:
+      type: object
+      required: [bookId, counterpartyId, currencyPair, direction, baseAmount, dealRate, valueDate]
+      properties:
+        bookId:
+          type: string
+          format: uuid
+        counterpartyId:
+          type: string
+          format: uuid
+        currencyPair:
+          type: string
+          pattern: '^[A-Z]{3}/[A-Z]{3}$'
+        direction:
+          $ref: '#/components/schemas/FxDirection'
+        baseAmount:
+          $ref: '#/components/schemas/MonetaryAmount'
+        dealRate:
+          $ref: '#/components/schemas/FxRate'
+        valueDate:
+          type: string
+          format: date
+        remarks:
+          type: [string, "null"]
+          maxLength: 500
+
+    UpdateFxDealRequest:
+      type: object
+      required: [bookId, counterpartyId, currencyPair, direction, baseAmount, dealRate, valueDate, expectedVersion]
+      properties:
+        bookId:
+          type: string
+          format: uuid
+        counterpartyId:
+          type: string
+          format: uuid
+        currencyPair:
+          type: string
+          pattern: '^[A-Z]{3}/[A-Z]{3}$'
+        direction:
+          $ref: '#/components/schemas/FxDirection'
+        baseAmount:
+          $ref: '#/components/schemas/MonetaryAmount'
+        dealRate:
+          $ref: '#/components/schemas/FxRate'
+        valueDate:
+          type: string
+          format: date
+        remarks:
+          type: [string, "null"]
+          maxLength: 500
+        expectedVersion:
+          type: integer
+          format: int64
+          minimum: 0
+
+    DealActionRequest:
+      type: object
+      required: [expectedVersion]
+      properties:
+        expectedVersion:
+          type: integer
+          format: int64
+          minimum: 0
+        reason:
+          type: [string, "null"]
+          maxLength: 500
+
+    DealReasonActionRequest:
+      type: object
+      required: [expectedVersion, reason]
+      properties:
+        expectedVersion:
+          type: integer
+          format: int64
+          minimum: 0
+        reason:
+          type: string
+          minLength: 3
+          maxLength: 500
+
+    FxDealLegResponse:
+      type: object
+      required: [legNumber, legRole, payReceive, currency, amount, valueDate]
+      properties:
+        legNumber:
+          type: integer
+        legRole:
+          type: string
+        payReceive:
+          type: string
+          enum: [PAY, RECEIVE]
+        currency:
+          type: string
+        amount:
+          $ref: '#/components/schemas/MonetaryAmount'
+        valueDate:
+          type: string
+          format: date
+
+    ContractualCashflowResponse:
+      type: object
+      required: [cashflowId, direction, currency, amount, valueDate, status]
+      properties:
+        cashflowId:
+          type: string
+          format: uuid
+        direction:
+          type: string
+          enum: [PAY, RECEIVE]
+        currency:
+          type: string
+        amount:
+          $ref: '#/components/schemas/MonetaryAmount'
+        valueDate:
+          type: string
+          format: date
+        status:
+          type: string
+          enum: [SCHEDULED, CANCELLED]
+
+    TradeEventResponse:
+      type: object
+      required: [eventId, tradeVersion, eventType, toStatus, actorId, traceId, occurredAtUtc]
+      properties:
+        eventId:
+          type: string
+          format: uuid
+        tradeVersion:
+          type: integer
+        eventType:
+          type: string
+        fromStatus:
+          type: [string, "null"]
+        toStatus:
+          type: string
+        actorId:
+          type: string
+          format: uuid
+        reason:
+          type: [string, "null"]
+        traceId:
+          type: string
+        occurredAtUtc:
+          type: string
+          format: date-time
+
+    FxDealSummaryResponse:
+      type: object
+      required:
+        - dealId
+        - dealRef
+        - productType
+        - version
+        - tradeStatus
+        - approvalMode
+        - limitCheckStatus
+        - settlementStatus
+        - accountingStatus
+        - deskCode
+        - bookCode
+        - counterpartyCode
+        - currencyPair
+        - direction
+        - baseCurrency
+        - quoteCurrency
+        - baseAmount
+        - dealRate
+        - quoteAmount
+        - tradeDate
+        - valueDate
+        - createdBy
+        - createdAtUtc
+      properties:
+        dealId:
+          type: string
+          format: uuid
+        dealRef:
+          type: string
+        productType:
+          type: string
+          enum: [FX_SPOT]
+        version:
+          type: integer
+          format: int64
+        tradeStatus:
+          $ref: '#/components/schemas/TradeLifecycleStatus'
+        approvalMode:
+          $ref: '#/components/schemas/ApprovalMode'
+        limitCheckStatus:
+          $ref: '#/components/schemas/LimitCheckStatus'
+        settlementStatus:
+          $ref: '#/components/schemas/SettlementStatusProjection'
+        accountingStatus:
+          $ref: '#/components/schemas/AccountingStatusProjection'
+        deskCode:
+          type: string
+        bookCode:
+          type: string
+        counterpartyCode:
+          type: string
+        currencyPair:
+          type: string
+        direction:
+          $ref: '#/components/schemas/FxDirection'
+        baseCurrency:
+          type: string
+        quoteCurrency:
+          type: string
+        baseAmount:
+          $ref: '#/components/schemas/MonetaryAmount'
+        dealRate:
+          $ref: '#/components/schemas/FxRate'
+        quoteAmount:
+          $ref: '#/components/schemas/MonetaryAmount'
+        tradeDate:
+          type: string
+          format: date
+        valueDate:
+          type: string
+          format: date
+        createdBy:
+          type: string
+          format: uuid
+        createdAtUtc:
+          type: string
+          format: date-time
+
+    FxDealDetailResponse:
+      allOf:
+        - $ref: '#/components/schemas/FxDealSummaryResponse'
+        - type: object
+          required: [tradeVersion, legs, contractualCashflows, tradeEvents]
+          properties:
+            tradeVersion:
+              type: integer
+            marketReferenceRate:
+              oneOf:
+                - $ref: '#/components/schemas/FxRate'
+                - type: "null"
+            remarks:
+              type: [string, "null"]
+            submittedAtUtc:
+              type: [string, "null"]
+              format: date-time
+            approvedBy:
+              type: [string, "null"]
+              format: uuid
+            approvedAtUtc:
+              type: [string, "null"]
+              format: date-time
+            rejectedBy:
+              type: [string, "null"]
+              format: uuid
+            rejectionReason:
+              type: [string, "null"]
+            cancelledBy:
+              type: [string, "null"]
+              format: uuid
+            cancellationReason:
+              type: [string, "null"]
+            legs:
+              type: array
+              items:
+                $ref: '#/components/schemas/FxDealLegResponse'
+            contractualCashflows:
+              type: array
+              items:
+                $ref: '#/components/schemas/ContractualCashflowResponse'
+            tradeEvents:
+              type: array
+              items:
+                $ref: '#/components/schemas/TradeEventResponse'
+
+    FxDealPageResponse:
+      type: object
+      required: [items, page, size, totalElements, totalPages]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/FxDealSummaryResponse'
+        page:
+          type: integer
+        size:
+          type: integer
+        totalElements:
+          type: integer
+          format: int64
+        totalPages:
+          type: integer
+
+    AuditEventResponse:
+      type: object
+      required: [eventId, occurredAtUtc, actorId, actorRole, action, resourceType, resourceId, outcome, traceId, redactedDiff]
+      properties:
+        eventId:
+          type: string
+          format: uuid
+        occurredAtUtc:
+          type: string
+          format: date-time
+        actorId:
+          type: string
+        actorRole:
+          type: string
+        action:
+          type: string
+        resourceType:
+          type: string
+        resourceId:
+          type: string
+        outcome:
+          type: string
+          enum: [SUCCESS, DENIED, FAILED]
+        traceId:
+          type: string
+        redactedDiff:
+          type: object
+          additionalProperties: true
+
+    AuditEventPageResponse:
+      type: object
+      required: [items, page, size, totalElements, totalPages]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AuditEventResponse'
+        page:
+          type: integer
+        size:
+          type: integer
+        totalElements:
+          type: integer
+          format: int64
+        totalPages:
+          type: integer

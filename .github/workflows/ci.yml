@@ -1,0 +1,59 @@
+name: TFX CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Backend (Java 17 / Maven)
+    runs-on: ubuntu-latest
+    env:
+      MAVEN_OPTS: "-Xmx2g"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+
+      - name: Compile and run backend tests
+        run: mvn -B -f backend/pom.xml test
+
+  frontend:
+    name: Frontend (Node 20 / React / Vitest / OpenAPI Check)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: frontend/package.json
+
+      - name: Install dependencies
+        run: npm --prefix frontend install --no-audit --no-fund
+
+      - name: Verify OpenAPI 3.1 contract generates cleanly
+        run: npm --prefix frontend run generate:openapi
+
+      - name: Typecheck
+        run: npm --prefix frontend run typecheck
+
+      - name: Lint
+        run: npm --prefix frontend run lint
+
+      - name: Unit tests
+        run: npm --prefix frontend run test
