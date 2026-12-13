@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project name="maven-antrun-" default="main">
+  <target name="main">
+    <exec failonerror="true" dir="D:\enterprise-ai-starter-kit\frontend" executable="npm.cmd" osfamily="windows">
+      <arg value="run" />
+      <arg value="build" />
+    </exec>
+    <exec failonerror="true" dir="D:\enterprise-ai-starter-kit\frontend" executable="npm" osfamily="unix">
+      <arg value="run" />
+      <arg value="build" />
+    </exec>
+  </target>
+</project>

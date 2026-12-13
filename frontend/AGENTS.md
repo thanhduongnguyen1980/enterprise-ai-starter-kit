@@ -28,6 +28,11 @@ frontend/src/
 - **Forms & Financial Precision:** Keep monetary input values as strings until validated and submitted to backend (never perform currency math in JS `Number` floats).
 - **Error Mapping (RFC 7807):** Parse `application/problem+json` centrally in `api/client.ts` to extract `title`, `detail`, `traceId` (display reference ID for support), and field-level `errors` mapped onto form inputs.
 - **UI States & Accessibility:** Every async view MUST explicitly handle `loading`, `error`, `empty`, and `success` states. Prefer native HTML semantics (`<button>`, `<label htmlFor>`, `<dialog>`) over clickable `<div>` elements.
+- **Styling (Tailwind CSS v4):** Configured natively via `@tailwindcss/vite` and `src/index.css` (`@import "tailwindcss";`, no `tailwind.config.js` or PostCSS config needed).
+  - Use utility classes directly; avoid inline `style={{}}` for static styling and avoid custom CSS files outside `src/index.css`.
+  - Follow a consistent enterprise palette: neutral `slate-*` surfaces/text, primary `blue-700`/`blue-800` actions, semantic status `emerald-*` (success), `amber-*` (warning/pending), and `red-*` (danger/error) with WCAG AA contrast.
+  - Centralize shared focus rings (`focus-visible:outline-none focus-visible:ring-2`), disabled states, and form validation borders inside `src/components/ui/` primitives (`Button`, `Input`, `ErrorBanner`).
+  - Apply mobile-first responsive utilities (`sm:`, `md:`, `lg:`) and `tabular-nums` for monetary amounts, FX rates, and timestamps.
 - **Security:** Never use `dangerouslySetInnerHTML` with untrusted content; never store sensitive tokens/secrets in `localStorage` when HTTP-only cookie/BFF auth is configured; never commit API keys in `.env`.
 
 ## 3. Do / Don't Quick Reference

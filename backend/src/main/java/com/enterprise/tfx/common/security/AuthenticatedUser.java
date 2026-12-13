@@ -8,8 +8,19 @@ public record AuthenticatedUser(
         String username,
         Set<String> roles,
         Set<String> authorities,
-        Set<UUID> deskIds
+        Set<UUID> deskIds,
+        UUID sessionId
 ) {
+    public AuthenticatedUser(
+            UUID userId,
+            String username,
+            Set<String> roles,
+            Set<String> authorities,
+            Set<UUID> deskIds
+    ) {
+        this(userId, username, roles, authorities, deskIds, null);
+    }
+
     public AuthenticatedUser {
         roles = roles == null ? Set.of() : Set.copyOf(roles);
         authorities = authorities == null ? Set.of() : Set.copyOf(authorities);

@@ -1,0 +1,166 @@
+package com.enterprise.tfx.auth.api;
+
+import com.enterprise.tfx.auth.application.AuthService;
+import com.enterprise.tfx.auth.application.AuthTokenResult;
+import com.enterprise.tfx.auth.application.ClientContext;
+import com.enterprise.tfx.auth.domain.InvalidTokenException;
+import com.enterprise.tfx.auth.domain.TokenReuseDetectedException;
+import com.enterprise.tfx.auth.infrastructure.ClientMetadataSanitizer;
+import com.enterprise.tfx.auth.infrastructure.RefreshTokenCookieHelper;
+import com.enterprise.tfx.common.observability.TraceCorrelationFilter;
+import com.enterprise.tfx.common.security.AuthenticatedUser;
+import com.enterprise.tfx.common.security.CurrentUserProvider;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import jakarta.validation.Valid;
+import java.util.List;
+import java.util.UUID;
+import org.slf4j.MDC;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/api/v1/auth")
+public class AuthController {
+
+    private final AuthService authService;
+    private final AuthMapper authMapper;
+    private final CurrentUserProvider currentUserProvider;
+    private final RefreshTokenCookieHelper cookieHelper;
+    private final ClientMetadataSanitizer clientMetadataSanitizer;
+
+    public AuthController(
+            AuthService authService,
+            AuthMapper authMapper,
+            CurrentUserProvider currentUserProvider,
+            RefreshTokenCookieHelper cookieHelper,
+            ClientMetadataSanitizer clientMetadataSanitizer
+    ) {
+        this.authService = authService;
+        this.authMapper = authMapper;
+        this.currentUserProvider = currentUserProvider;
+        this.cookieHelper = cookieHelper;
+        this.clientMetadataSanitizer = clientMetadataSanitizer;
+    }
+
+    @PostMapping("/login")
+    public ResponseEntity<LoginResponse> login(
+            @Valid @RequestBody LoginRequest request,
+            HttpServletRequest servletRequest,
+            HttpServletResponse servletResponse
+    ) {
+        AuthTokenResult result = authService.login(
+                request.username(),
+                request.password(),
+                buildClientContext(servletRequest)
+        );
+        cookieHelper.attachRefreshCookie(servletResponse, result.rawRefreshToken());
+        return ResponseEntity.ok(authMapper.toLoginResponse(result));
+    }
+
+    @PostMapping("/refresh")
+    public ResponseEntity<LoginResponse> refresh(
+            HttpServletRequest servletRequest,
+            HttpServletResponse servletResponse
+    ) {
+        if (!cookieHelper.isAllowedRefreshOrigin(servletRequest)) {
+            cookieHelper.clearRefreshCookie(servletResponse);
+            throw new InvalidTokenException("Refresh origin is not permitted.");
+        }
+
+        String rawRefreshToken = cookieHelper.extractRefreshToken(servletRequest)
+                .orElseThrow(() -> new InvalidTokenException("Refresh token cookie is missing."));
+
+        try {
+            AuthTokenResult result = authService.refresh(rawRefreshToken, buildClientContext(servletRequest));
+            cookieHelper.attachRefreshCookie(servletResponse, result.rawRefreshToken());
+            return ResponseEntity.ok(authMapper.toLoginResponse(result));
+        } catch (TokenReuseDetectedException | InvalidTokenException ex) {
+            cookieHelper.clearRefreshCookie(servletResponse);
+            throw ex;
+        }
+    }
+
+    @PostMapping("/logout")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<Void> logout(
+            HttpServletRequest servletRequest,
+            HttpServletResponse servletResponse
+    ) {
+        AuthenticatedUser currentUser = currentUserProvider.requireCurrentUser();
+        String rawRefreshToken = cookieHelper.extractRefreshToken(servletRequest).orElse(null);
+        authService.logout(currentUser, rawRefreshToken, buildClientContext(servletRequest));
+        cookieHelper.clearRefreshCookie(servletResponse);
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/logout-all")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<Void> logoutAll(
+            HttpServletRequest servletRequest,
+            HttpServletResponse servletResponse
+    ) {
+        AuthenticatedUser currentUser = currentUserProvider.requireCurrentUser();
+        authService.logoutAll(currentUser, buildClientContext(servletRequest));
+        cookieHelper.clearRefreshCookie(servletResponse);
+        return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/me")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<UserProfileResponse> getCurrentUser() {
+        AuthenticatedUser currentUser = currentUserProvider.requireCurrentUser();
+        return ResponseEntity.ok(authMapper.toUserProfileResponse(authService.getCurrentUserProfile(currentUser)));
+    }
+
+    @GetMapping("/sessions")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<List<UserSessionResponse>> listUserSessions() {
+        AuthenticatedUser currentUser = currentUserProvider.requireCurrentUser();
+        List<UserSessionResponse> sessions = authService.listActiveSessions(currentUser).stream()
+                .map(authMapper::toUserSessionResponse)
+                .toList();
+        return ResponseEntity.ok(sessions);
+    }
+
+    @DeleteMapping("/sessions/{sessionId}")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<Void> revokeUserSession(
+            @PathVariable UUID sessionId,
+            HttpServletRequest servletRequest,
+            HttpServletResponse servletResponse
+    ) {
+        AuthenticatedUser currentUser = currentUserProvider.requireCurrentUser();
+        boolean revokedCurrentSession = authService.revokeSession(
+                currentUser,
+                sessionId,
+                buildClientContext(servletRequest)
+        );
+        if (revokedCurrentSession) {
+            cookieHelper.clearRefreshCookie(servletResponse);
+        }
+        return ResponseEntity.noContent().build();
+    }
+
+    private ClientContext buildClientContext(HttpServletRequest request) {
+        String traceId = MDC.get(TraceCorrelationFilter.MDC_TRACE_ID_KEY);
+        if (traceId == null || traceId.isBlank()) {
+            Object attr = request.getAttribute(TraceCorrelationFilter.REQUEST_TRACE_ID_ATTR);
+            if (attr instanceof String attrTrace && !attrTrace.isBlank()) {
+                traceId = attrTrace;
+            }
+        }
+        return new ClientContext(
+                clientMetadataSanitizer.extractMaskedIp(request),
+                clientMetadataSanitizer.sanitizeUserAgent(request),
+                traceId
+        );
+    }
+}

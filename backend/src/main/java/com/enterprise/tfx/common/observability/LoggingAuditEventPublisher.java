@@ -2,12 +2,12 @@ package com.enterprise.tfx.common.observability;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.stereotype.Component;
 
-// shortcut: Phase 0 fallback logs redacted audit events until Phase 1 V1__init_auth_and_audit.sql adds DB persistence.
+/**
+ * Fallback structured log audit publisher used when DatabaseAuditEventPublisher (@Primary) is not active (e.g., slices).
+ */
 @Component
-@ConditionalOnMissingBean(AuditEventPublisher.class)
 public class LoggingAuditEventPublisher implements AuditEventPublisher {
 
     private static final Logger log = LoggerFactory.getLogger("AUDIT_FALLBACK");

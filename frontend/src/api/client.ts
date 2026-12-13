@@ -5,12 +5,15 @@ export interface ApiRequestOptions {
   body?: unknown;
   idempotencyKey?: string;
   signal?: AbortSignal;
+  skipAuthRefresh?: boolean;
 }
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? '';
 
 // In-memory access token holder (ADR-0002 / frontend/AGENTS.md: never persist tokens in localStorage).
 let inMemoryAccessToken: string | null = null;
+let accessTokenRefresher: (() => Promise<string | null>) | null = null;
+let inFlightTokenRefresh: Promise<string | null> | null = null;
 
 export function setInMemoryAccessToken(token: string | null): void {
   inMemoryAccessToken = token;
@@ -18,6 +21,11 @@ export function setInMemoryAccessToken(token: string | null): void {
 
 export function getInMemoryAccessToken(): string | null {
   return inMemoryAccessToken;
+}
+
+export function registerAccessTokenRefresher(refresher: (() => Promise<string | null>) | null): void {
+  accessTokenRefresher = refresher;
+  inFlightTokenRefresh = null;
 }
 
 function randomHex(byteLength: number): string {
@@ -35,7 +43,26 @@ export function generateW3cTraceparent(): { traceparent: string; traceId: string
   };
 }
 
-export async function apiFetch<T>(path: string, options: ApiRequestOptions = {}): Promise<T> {
+function isAuthBootstrapPath(path: string): boolean {
+  return path.startsWith('/api/v1/auth/login') || path.startsWith('/api/v1/auth/refresh');
+}
+
+async function runSingleFlightRefresh(): Promise<string | null> {
+  if (!accessTokenRefresher) {
+    return null;
+  }
+  if (!inFlightTokenRefresh) {
+    inFlightTokenRefresh = accessTokenRefresher().finally(() => {
+      inFlightTokenRefresh = null;
+    });
+  }
+  return inFlightTokenRefresh;
+}
+
+async function executeFetch(path: string, options: ApiRequestOptions): Promise<{
+  response: Response;
+  traceId: string;
+}> {
   const { traceparent, traceId } = generateW3cTraceparent();
   const headers = new Headers();
   headers.set('Accept', 'application/json, application/problem+json');
@@ -58,6 +85,24 @@ export async function apiFetch<T>(path: string, options: ApiRequestOptions = {})
     body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
     signal: options.signal,
   });
+
+  return { response, traceId };
+}
+
+export async function apiFetch<T>(path: string, options: ApiRequestOptions = {}): Promise<T> {
+  let { response, traceId } = await executeFetch(path, options);
+
+  if (
+    response.status === 401 &&
+    !options.skipAuthRefresh &&
+    !isAuthBootstrapPath(path) &&
+    accessTokenRefresher
+  ) {
+    const refreshedToken = await runSingleFlightRefresh();
+    if (refreshedToken) {
+      ({ response, traceId } = await executeFetch(path, { ...options, skipAuthRefresh: true }));
+    }
+  }
 
   if (response.status === 204) {
     return undefined as T;

@@ -1,0 +1,216 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <groupId>com.enterprise</groupId>
+    <artifactId>tfx-frontend</artifactId>
+    <version>0.1.0-SNAPSHOT</version>
+    <packaging>pom</packaging>
+    <name>Treasury FX Engine Frontend</name>
+    <description>Maven lifecycle wrapper for React 18 + TypeScript 5 + Tailwind CSS v4 + Vite + Vitest frontend</description>
+
+    <properties>
+        <skipTests>false</skipTests>
+        <antrun.plugin.version>3.1.0</antrun.plugin.version>
+    </properties>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-antrun-plugin</artifactId>
+                <version>${antrun.plugin.version}</version>
+                <executions>
+                    <execution>
+                        <id>frontend-typecheck</id>
+                        <phase>compile</phase>
+                        <goals>
+                            <goal>run</goal>
+                        </goals>
+                        <configuration>
+                            <target>
+                                <exec executable="npm.cmd" dir="${project.basedir}" osfamily="windows" failonerror="true">
+                                    <arg value="run"/>
+                                    <arg value="typecheck"/>
+                                </exec>
+                                <exec executable="npm" dir="${project.basedir}" osfamily="unix" failonerror="true">
+                                    <arg value="run"/>
+                                    <arg value="typecheck"/>
+                                </exec>
+                            </target>
+                        </configuration>
+                    </execution>
+
+                    <execution>
+                        <id>frontend-lint</id>
+                        <phase>test-compile</phase>
+                        <goals>
+                            <goal>run</goal>
+                        </goals>
+                        <configuration>
+                            <target>
+                                <exec executable="npm.cmd" dir="${project.basedir}" osfamily="windows" failonerror="true">
+                                    <arg value="run"/>
+                                    <arg value="lint"/>
+                                </exec>
+                                <exec executable="npm" dir="${project.basedir}" osfamily="unix" failonerror="true">
+                                    <arg value="run"/>
+                                    <arg value="lint"/>
+                                </exec>
+                            </target>
+                        </configuration>
+                    </execution>
+
+                    <execution>
+                        <id>frontend-test</id>
+                        <phase>test</phase>
+                        <goals>
+                            <goal>run</goal>
+                        </goals>
+                        <configuration>
+                            <skip>${skipTests}</skip>
+                            <target>
+                                <exec executable="npm.cmd" dir="${project.basedir}" osfamily="windows" failonerror="true">
+                                    <arg value="run"/>
+                                    <arg value="test"/>
+                                </exec>
+                                <exec executable="npm" dir="${project.basedir}" osfamily="unix" failonerror="true">
+                                    <arg value="run"/>
+                                    <arg value="test"/>
+                                </exec>
+                            </target>
+                        </configuration>
+                    </execution>
+
+                    <execution>
+                        <id>frontend-build</id>
+                        <phase>package</phase>
+                        <goals>
+                            <goal>run</goal>
+                        </goals>
+                        <configuration>
+                            <target>
+                                <exec executable="npm.cmd" dir="${project.basedir}" osfamily="windows" failonerror="true">
+                                    <arg value="run"/>
+                                    <arg value="build"/>
+                                </exec>
+                                <exec executable="npm" dir="${project.basedir}" osfamily="unix" failonerror="true">
+                                    <arg value="run"/>
+                                    <arg value="build"/>
+                                </exec>
+                            </target>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+
+    <profiles>
+        <profile>
+            <id>install</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-antrun-plugin</artifactId>
+                        <version>${antrun.plugin.version}</version>
+                        <executions>
+                            <execution>
+                                <id>frontend-npm-install</id>
+                                <phase>validate</phase>
+                                <goals>
+                                    <goal>run</goal>
+                                </goals>
+                                <configuration>
+                                    <target>
+                                        <exec executable="npm.cmd" dir="${project.basedir}" osfamily="windows" failonerror="true">
+                                            <arg value="install"/>
+                                            <arg value="--no-audit"/>
+                                            <arg value="--no-fund"/>
+                                        </exec>
+                                        <exec executable="npm" dir="${project.basedir}" osfamily="unix" failonerror="true">
+                                            <arg value="install"/>
+                                            <arg value="--no-audit"/>
+                                            <arg value="--no-fund"/>
+                                        </exec>
+                                    </target>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+
+        <profile>
+            <id>openapi</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-antrun-plugin</artifactId>
+                        <version>${antrun.plugin.version}</version>
+                        <executions>
+                            <execution>
+                                <id>frontend-generate-openapi</id>
+                                <phase>validate</phase>
+                                <goals>
+                                    <goal>run</goal>
+                                </goals>
+                                <configuration>
+                                    <target>
+                                        <exec executable="npm.cmd" dir="${project.basedir}" osfamily="windows" failonerror="true">
+                                            <arg value="run"/>
+                                            <arg value="generate:openapi"/>
+                                        </exec>
+                                        <exec executable="npm" dir="${project.basedir}" osfamily="unix" failonerror="true">
+                                            <arg value="run"/>
+                                            <arg value="generate:openapi"/>
+                                        </exec>
+                                    </target>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+
+        <profile>
+            <id>dev</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-antrun-plugin</artifactId>
+                        <version>${antrun.plugin.version}</version>
+                        <executions>
+                            <execution>
+                                <id>frontend-dev-server</id>
+                                <phase>validate</phase>
+                                <goals>
+                                    <goal>run</goal>
+                                </goals>
+                                <configuration>
+                                    <target>
+                                        <exec executable="npm.cmd" dir="${project.basedir}" osfamily="windows" failonerror="true">
+                                            <arg value="run"/>
+                                            <arg value="dev"/>
+                                        </exec>
+                                        <exec executable="npm" dir="${project.basedir}" osfamily="unix" failonerror="true">
+                                            <arg value="run"/>
+                                            <arg value="dev"/>
+                                        </exec>
+                                    </target>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
+</project>

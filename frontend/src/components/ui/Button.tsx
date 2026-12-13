@@ -4,29 +4,35 @@ export type ButtonVariant = 'primary' | 'secondary' | 'danger';
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;
+  fullWidth?: boolean;
 }
 
-const VARIANT_STYLES: Record<ButtonVariant, { background: string; color: string; border: string }> = {
-  primary: { background: '#1d4ed8', color: '#ffffff', border: '1px solid #1d4ed8' },
-  secondary: { background: '#ffffff', color: '#111827', border: '1px solid #d1d5db' },
-  danger: { background: '#b91c1c', color: '#ffffff', border: '1px solid #b91c1c' },
+const VARIANT_CLASSES: Record<ButtonVariant, string> = {
+  primary:
+    'border-blue-700 bg-blue-700 text-white hover:bg-blue-800 focus-visible:ring-blue-600',
+  secondary:
+    'border-slate-300 bg-white text-slate-800 hover:bg-slate-50 focus-visible:ring-slate-500',
+  danger:
+    'border-red-700 bg-red-700 text-white hover:bg-red-800 focus-visible:ring-red-600',
 };
 
-export function Button({ variant = 'primary', style, type = 'button', ...rest }: ButtonProps) {
-  const theme = VARIANT_STYLES[variant];
-  return (
-    <button
-      type={type}
-      style={{
-        padding: '8px 14px',
-        borderRadius: '6px',
-        fontWeight: 600,
-        cursor: rest.disabled ? 'not-allowed' : 'pointer',
-        opacity: rest.disabled ? 0.6 : 1,
-        ...theme,
-        ...style,
-      }}
-      {...rest}
-    />
-  );
+export function Button({
+  variant = 'primary',
+  fullWidth = false,
+  className = '',
+  type = 'button',
+  ...rest
+}: ButtonProps) {
+  const classes = [
+    'inline-flex items-center justify-center gap-2 rounded-lg border px-4 py-2 text-sm font-semibold transition-colors',
+    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2',
+    'disabled:cursor-not-allowed disabled:opacity-60',
+    VARIANT_CLASSES[variant],
+    fullWidth ? 'w-full' : '',
+    className,
+  ]
+    .filter(Boolean)
+    .join(' ');
+
+  return <button type={type} className={classes} {...rest} />;
 }

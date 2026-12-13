@@ -1,10 +1,15 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { apiFetch, setInMemoryAccessToken } from '../client';
+import {
+  apiFetch,
+  registerAccessTokenRefresher,
+  setInMemoryAccessToken,
+} from '../client';
 import { ApiProblemError } from '../../lib/problemDetailMapper';
 
 describe('apiFetch', () => {
   afterEach(() => {
     setInMemoryAccessToken(null);
+    registerAccessTokenRefresher(null);
     vi.restoreAllMocks();
   });
 
@@ -64,5 +69,46 @@ describe('apiFetch', () => {
     await expect(apiFetch('/api/v1/fx-deals/1/approve', { method: 'POST' })).rejects.toBeInstanceOf(
       ApiProblemError,
     );
+  });
+
+  it('refreshes RAM access token once on 401 for protected endpoints and retries request', async () => {
+    setInMemoryAccessToken('expired-jwt');
+    const refresher = vi.fn(async () => {
+      setInMemoryAccessToken('fresh-jwt');
+      return 'fresh-jwt';
+    });
+    registerAccessTokenRefresher(refresher);
+
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            type: 'https://errors.enterprise.internal/auth-token-expired',
+            title: 'Token Expired',
+            status: 401,
+            detail: 'Access token expired.',
+            instance: '/api/v1/auth/me',
+            errorCode: 'AUTH_TOKEN_EXPIRED',
+            traceId: 'trace-exp',
+            errors: [],
+          }),
+          { status: 401, headers: { 'content-type': 'application/problem+json' } },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ username: 'trader_hcm01' }), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        }),
+      );
+
+    const profile = await apiFetch<{ username: string }>('/api/v1/auth/me');
+
+    expect(profile).toEqual({ username: 'trader_hcm01' });
+    expect(refresher).toHaveBeenCalledTimes(1);
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
+    const secondHeaders = fetchSpy.mock.calls[1]![1]?.headers as Headers;
+    expect(secondHeaders.get('Authorization')).toBe('Bearer fresh-jwt');
   });
 });

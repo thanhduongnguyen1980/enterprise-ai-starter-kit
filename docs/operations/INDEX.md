@@ -3,6 +3,8 @@
 > Consult when configuring health probes, alerts, deployment pipelines, backups, or incident runbooks.
 
 - **Operational Runbook Template:** [runbook-template.md](./runbook-template.md)
+- **Local Sequential Active Test Guide (`[CURRENT]`):** [local-manual-test-guide.md](./local-manual-test-guide.md) & interactive runner [scripts/run-active-test.ps1](../../scripts/run-active-test.ps1)
+- **Unified Maven Workspace (`[CURRENT]`):** Root [pom.xml](../../pom.xml) + [mvnw.cmd](../../mvnw.cmd) / [mvnw](../../mvnw) orchestrating [backend/pom.xml](../../backend/pom.xml) and [frontend/pom.xml](../../frontend/pom.xml) sequentially (`-Xmx2g` via `.mvn/jvm.config`).
 - **Session Handover & Local Setup:** [../HANDOFF.md](../HANDOFF.md)
 - **CI/CD Workflows (`[CURRENT]`):** [.github/workflows/ci.yml](../../.github/workflows/ci.yml) — separate Backend (Java 17 / Maven, `-Xmx2g`) and Frontend (Node 20 / OpenAPI codegen / typecheck / lint / Vitest) jobs.
 

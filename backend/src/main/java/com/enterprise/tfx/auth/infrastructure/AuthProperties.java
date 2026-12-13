@@ -1,0 +1,72 @@
+package com.enterprise.tfx.auth.infrastructure;
+
+import java.time.Duration;
+import java.util.List;
+import org.springframework.boot.context.properties.ConfigurationProperties;
+
+@ConfigurationProperties(prefix = "tfx.auth")
+public record AuthProperties(
+        String issuer,
+        String audience,
+        Duration accessTokenTtl,
+        Duration refreshTokenTtl,
+        int maxFailedLoginAttempts,
+        Duration lockoutDuration,
+        String rsaPrivateKeyPem,
+        String rsaPublicKeyPem,
+        String cookieName,
+        boolean cookieSecure,
+        String cookieSameSite,
+        String cookiePath,
+        List<String> allowedOrigins,
+        DevSeedProperties devSeed
+) {
+    public AuthProperties {
+        issuer = (issuer == null || issuer.isBlank()) ? "tfx-backend" : issuer;
+        audience = (audience == null || audience.isBlank()) ? "tfx-api" : audience;
+        accessTokenTtl = accessTokenTtl == null ? Duration.ofMinutes(15) : accessTokenTtl;
+        refreshTokenTtl = refreshTokenTtl == null ? Duration.ofHours(8) : refreshTokenTtl;
+        maxFailedLoginAttempts = maxFailedLoginAttempts <= 0 ? 5 : maxFailedLoginAttempts;
+        lockoutDuration = lockoutDuration == null ? Duration.ofMinutes(15) : lockoutDuration;
+        cookieName = (cookieName == null || cookieName.isBlank()) ? "tfx_rt" : cookieName;
+        cookieSameSite = (cookieSameSite == null || cookieSameSite.isBlank()) ? "Strict" : cookieSameSite;
+        cookiePath = (cookiePath == null || cookiePath.isBlank()) ? "/api/v1/auth" : cookiePath;
+        allowedOrigins = allowedOrigins == null || allowedOrigins.isEmpty()
+                ? List.of("http://localhost:5173")
+                : List.copyOf(allowedOrigins);
+        devSeed = devSeed == null ? new DevSeedProperties(false, "") : devSeed;
+    }
+
+    public static AuthProperties defaults() {
+        return new AuthProperties(
+                "tfx-backend",
+                "tfx-api",
+                Duration.ofMinutes(15),
+                Duration.ofHours(8),
+                5,
+                Duration.ofMinutes(15),
+                null,
+                null,
+                "tfx_rt",
+                true,
+                "Strict",
+                "/api/v1/auth",
+                List.of("http://localhost:5173"),
+                new DevSeedProperties(false, "")
+        );
+    }
+
+    public record DevSeedProperties(boolean enabled, String password) {
+        @Override
+        public String toString() {
+            return "DevSeedProperties[enabled=" + enabled + ", password=[REDACTED]]";
+        }
+    }
+
+    @Override
+    public String toString() {
+        return "AuthProperties[issuer=" + issuer + ", audience=" + audience
+                + ", accessTokenTtl=" + accessTokenTtl + ", refreshTokenTtl=" + refreshTokenTtl
+                + ", cookieName=" + cookieName + ", cookieSecure=" + cookieSecure + "]";
+    }
+}
