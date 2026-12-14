@@ -1,4 +1,4 @@
-package com.enterprise.tfx.limit.domain;
+package com.enterprise.tfx.limit;
 
 public record LimitCheckResult(
         LimitDecision decision,

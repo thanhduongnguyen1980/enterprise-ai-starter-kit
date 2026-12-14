@@ -15,6 +15,10 @@
 }
 ```
 - Mask or omit all `Restricted` and `Confidential` fields before serialization (see `docs/security/security-baseline.md`). Keep operational logs separate from compliance audit streams.
+- **Rolling File Policy (`backend/src/main/resources/application.yml` — Spring Boot 3.4 built-in Logback):**
+  - Default (local / VM): emits ECS JSON to `stdout` and a single daily + size-capped rolling file (`TFX_LOG_FILE=logs/tfx-backend.log` -> `logs/tfx-backend.log.YYYY-MM-DD.%i.gz`, `50MB`/file, `30` days retention, `2GB` total cap).
+  - Container / K8s (`TFX_LOG_FILE=` empty): disables file logging automatically and emits ECS JSON to `stdout` only.
+  - Automated tests (`backend/src/test/resources/logback-test.xml`): console-only output with zero log file generation.
 
 ## 2. Distributed Tracing (OpenTelemetry)
 - Propagate W3C Trace Context (`traceparent`, `tracestate`) across all inbound HTTP, outbound `RestClient`/`WebClient`, async executors, and message brokers.

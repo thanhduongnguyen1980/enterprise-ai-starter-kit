@@ -1,4 +1,4 @@
-package com.enterprise.tfx.limit.domain;
+package com.enterprise.tfx.limit;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;

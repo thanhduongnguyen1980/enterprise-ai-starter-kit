@@ -4,7 +4,7 @@ public record AuthTokenResult(
         String accessToken,
         long expiresInSeconds,
         String rawRefreshToken,
-        UserProfileView user
+        UserProfileResponse user
 ) {
     @Override
     public String toString() {

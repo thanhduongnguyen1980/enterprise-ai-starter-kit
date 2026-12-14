@@ -2,7 +2,7 @@ package com.enterprise.tfx.auth.application;
 
 import java.util.UUID;
 
-public record DeskSummaryView(
+public record DeskSummaryResponse(
         UUID deskId,
         String code,
         String name

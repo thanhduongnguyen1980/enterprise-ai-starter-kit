@@ -1,12 +1,10 @@
-package com.enterprise.tfx.limit.application;
+package com.enterprise.tfx.limit;
 
-import com.enterprise.tfx.limit.domain.LimitCheckCommand;
-import com.enterprise.tfx.limit.domain.LimitCheckResult;
 import java.util.UUID;
 
 /**
  * Architecture-ready boundary for Pre-Trade Counterparty Limit checks (ADR-0004).
- * MVP uses NoOpPreTradeLimitAdapter returning explicit SKIPPED_MVP; Wave 2B plugs in the real DB-locked engine.
+ * MVP uses package-private NoOpPreTradeLimitAdapter returning explicit SKIPPED_MVP; Wave 2B plugs in the real engine.
  */
 public interface PreTradeLimitPort {
 

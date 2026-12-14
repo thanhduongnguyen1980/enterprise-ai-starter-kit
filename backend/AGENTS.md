@@ -7,18 +7,20 @@
 Under `project.base_package` (from `project-profile.yaml`), organize by **vertical business feature** with strict internal layers:
 ```text
 <base_package>/
-├── common/
-│   ├── api/            # GlobalExceptionHandler (RFC 7807), PageResponse, ApiErrorCode
-│   ├── security/       # SecurityConfig, CurrentUserProvider, AuthZ / IDOR helpers
-│   ├── observability/  # AuditEventPublisher, MaskingUtils, TraceFilter
-│   └── config/         # ClockConfig (UTC), RestClientConfig (timeouts), JacksonConfig
-└── <feature>/          # e.g., transfer/, fxdeal/, customer/
-    ├── api/            # @RestController, Request/Response Java records (@Valid), Mapper
-    ├── application/    # @Service (use cases, @Transactional boundaries, AuthZ checks)
-    ├── domain/         # Entities, Value Objects, Domain Exceptions, Domain Rules
-    └── infrastructure/ # Spring Data JPA Repositories, External HTTP Clients, Audit Adapters
+├── common/             # Pure technical infra ONLY (zero domain rules)
+│   ├── api/            # GlobalExceptionHandler (RFC 7807), ProblemDetailFactory, ErrorCode, CommonErrorCode
+│   ├── security/       # SecurityConfig, CurrentUserProvider, JwtAuthenticationFilter, PublicEndpoints
+│   ├── observability/  # MaskingUtils, TraceCorrelationFilter
+│   └── config/         # ClockConfig (UTC), JacksonConfig
+├── <small-module>/     # Flat 1-package module (e.g., audit/, limit/): public contracts + package-private internals
+└── <feature>/          # Larger vertical domain (e.g., auth/, fxdeal/):
+    ├── api/            # @RestController, Request/Login DTO records (@Valid)
+    ├── application/    # @Service (@Transactional boundaries, AuthZ checks), immutable Response DTO records
+    ├── domain/         # Entities, Value Objects, Domain Exceptions, module ErrorCode enum, Domain Rules
+    └── infrastructure/ # Spring Data JPA Repositories (package-private where possible), External Adapters, module SecurityConfig
 ```
-- **Layering Law:** `api` -> `application` -> `domain` / `infrastructure`.
+- **Layering & Extraction Law:** `api` -> `application` -> `domain` / `infrastructure`. Keep `common/` free of business rules (each module owns its `ErrorCode` enum and `PublicEndpoints` bean).
+- **Visibility & DB Ownership:** Prefer `package-private` for internal entities/repositories/adapters; never import another module's repository or create cross-module SQL `FOREIGN KEY` constraints/JOINs.
 - `api` controllers MUST NOT inject repositories or return JPA `@Entity` objects.
 - `domain` MUST NOT depend on `api` DTOs or Spring Web classes.
 

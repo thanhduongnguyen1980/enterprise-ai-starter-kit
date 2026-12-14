@@ -1,119 +1,164 @@
-# Project Handover Summary — Phase 0 Complete (`docs/HANDOFF.md`)
+# Project Handover Summary — Phase 1 Complete (`docs/HANDOFF.md`)
 
 - **Project:** Treasury FX Engine (`TFX`) — Base Package `com.enterprise.tfx`
 - **Last Updated:** `2026-12-14`
-- **Current Stage:** **`Phase 0 Completed`** -> Ready to start **`Phase 1 (Auth Option A, Session Rotation, Flyway V1 & Append-Only Audit DB)`**
+- **Current Stage:** **`Phase 1 Completed`** -> Ready to start **`Phase 2 (Idempotency & Outbox V2, Reference Data + Book STP Config V3, BusinessDayCalculator)`**
 - **Confirmed MVP Scope:** FX Spot only (extensible legs schema), 4-eyes Maker-Checker mandatory by default + optional Book-level STP when configured, Built-in Auth Option A (RS256 RAM JWT + Rotating `HttpOnly` Refresh Cookie), architecture-ready `PreTradeLimitPort` (`SKIPPED_MVP`, engine deferred to Wave 2B), `ISO/IEC 27001` + NHNN controls (`PCI-DSS` removed), Anti-IDOR scoped to same `DESK`.
+- **Important Scope Boundary Maintained:** Zero FX deal / trading code implemented in Phase 1.
 
 ---
 
-## 1. Completed Work & Key Files Created/Modified
+## 1. Completed Work & Core Files / Packages (Phase 0 + Phase 1)
 
-### A. Analysis, Preview & SSOT Docs
-- `docs-preview/` (`README.md`, `01-prd-analysis.md`, `02-system-architecture.md`, `03-data-and-api-contracts.md`, `04-mvp-roadmap-and-tasks.md`) — Full BA & SA analysis aligned with confirmed decisions.
-- `project-profile.yaml` — Updated `lifecycle_stage: "active-dev"`, `maker_checker_required: true`, removed `PCI-DSS`, set `architecture.style: "Modular Monolith"`.
-- `docs/architecture/adr/ADR-0001..0006` — 6 Approved ADRs (Modular Monolith, Auth Option A, FX Lifecycle/4-Eyes/STP, Pre-Trade Limit Hook, PostgreSQL Idempotency/Outbox, Contract-First OpenAPI/RFC 7807).
-- `docs/architecture/open-decisions.md`, `docs/architecture/INDEX.md`, `docs/domain/fx-spot-brd.md`, `docs/security/threat-model-mvp.md`, `docs/operations/INDEX.md` — Synchronized SSOT.
+### A. SSOT, ADRs & OpenAPI 3.1 Contract
+- `project-profile.yaml` — `lifecycle_stage: "active-dev"`, `maker_checker_required: true`, `ISO/IEC 27001` + NHNN (`PCI-DSS` removed), `architecture.style: "Modular Monolith"`.
+- `docs/architecture/adr/ADR-0001..0006` — 6 Approved ADRs (do NOT alter without human approval per `AGENTS.md` Gate 5).
+- `docs/architecture/open-decisions.md` — `OD-01..OD-06`, **`OD-10` (Neon Flyway Direct Endpoint)**, and **`OD-11` (Tailwind CSS v4 + JDK 17 RS256 JWT)** are **Closed**. `OD-07` defaulted; `OD-08`/`OD-09` post-MVP.
+- `docs/architecture/openapi/tfx-v1.yaml` — Locked Contract-First OpenAPI 3.1 specification (all 7 `/api/v1/auth/*` endpoints match implementation 100%).
+- `frontend/src/api/generated/tfx-v1.d.ts` — Auto-generated strict TypeScript types (**never hand-edit**; regenerate via `.\mvnw.cmd -pl frontend validate -Popenapi` or `npm --prefix frontend run generate:openapi`).
+- `frontend/AGENTS.md` — Updated with concise **Tailwind CSS v4 Styling Conventions**.
+- `docs/operations/local-manual-test-guide.md` & `docs/operations/INDEX.md` — Active local testing runbook (`TC-01..TC-10`) and unified Maven commands.
 
-### B. Contract-First OpenAPI 3.1
-- `docs/architecture/openapi/tfx-v1.yaml` — Full MVP API contract (`/api/v1/auth/*`, `/api/v1/reference-data/*` + Book STP config, `/api/v1/fx-deals/*` + `Idempotency-Key`, `/api/v1/audit-events`, Pagination Envelope, RFC 7807 `ProblemDetail`, string money/rates).
-- `frontend/src/api/generated/tfx-v1.d.ts` — Auto-generated strict TypeScript types (1,263 lines; **never hand-edit**).
-
-### C. Backend Foundation (`backend/` — Java 17 / Spring Boot 3.4.5 / Maven)
-- `backend/pom.xml` — Dependencies: `web`, `validation`, `security`, `data-jpa`, `actuator`, `postgresql`, `flyway-core`, `flyway-database-postgresql`, `micrometer-registry-prometheus`, `micrometer-tracing-bridge-otel`, `test`, `spring-security-test`. Configured `maven-dependency-plugin:properties` + Surefire `-Xmx1g -javaagent:${net.bytebuddy:byte-buddy-agent:jar}`.
-- `backend/src/main/resources/application.yml` — Neon JDBC defaults (no hardcoded password), `spring.config.import` for `.env`, `open-in-view: false`, UTC JPA timezone, native ECS JSON console logging, `spring.mvc.problemdetails.enabled: false`, actuator probes, `tfx.features.limit-check.enabled: false`.
-- `backend/src/main/java/com/enterprise/tfx/`:
-  - `TfxApplication.java`
-  - `common/api/` — `GlobalExceptionHandler` (`@Order(HIGHEST_PRECEDENCE)`), `ProblemDetailFactory`, `ApiErrorCode`, `FieldValidationError`, `PageResponse`, typed domain exceptions.
-  - `common/security/` — `SecurityConfig` (deny-by-default + RFC 7807 401/403), `AuthenticatedUser`, `CurrentUserProvider`, `SecurityContextCurrentUserProvider`, `DeskScopeGuard` (same-Desk Anti-IDOR + Maker-Checker).
-  - `common/observability/` — `TraceCorrelationFilter` (W3C `traceparent`), `MaskingUtils`, `AuditEventRecord`, `AuditEventPublisher`, `LoggingAuditEventPublisher` (`// shortcut:` Phase 0 fallback).
+### B. Backend (`backend/` — Java 17 / Spring Boot 3.4.5 / PostgreSQL + Flyway)
+- **Migration (`backend/src/main/resources/db/migration/`):**
+  - `V1__init_auth_and_audit.sql` — Creates `desks`, `roles`, `users`, `user_roles`, `user_desks`, `user_sessions`, `audit_events` (`JSONB` `redacted_diff`, `CHAR(64)` `refresh_token_hash`), trigger `trg_audit_events_immutable` blocking `UPDATE`/`DELETE` on `audit_events` (plus `tfx_app` privilege guard), and seeds 7 canonical roles + 2 desks (`FX_HCM`, `FX_HN`). **Zero passwords in SQL migrations.**
+- **Common Infrastructure (`com.enterprise.tfx.common.*`):**
+  - `common/api/` — `GlobalExceptionHandler` (`@Order(HIGHEST_PRECEDENCE)`, handles `MethodArgumentTypeMismatchException` -> `400 VALIDATION_ERROR`), `ProblemDetailFactory`, `ApiErrorCode`, `FieldValidationError`, `PageResponse`, typed domain exceptions.
+  - `common/security/` —
+    - `SecurityConfig` — `BCryptPasswordEncoder(12)`, explicit CORS for React (`allowCredentials=true`), deny-by-default `SecurityFilterChain`, registers `JwtAuthenticationFilter` directly inside the filter chain (avoids double servlet registration), disables Spring Boot auto-generated default password (`disabledDefaultUserDetailsService`), emits RFC 7807 on `401/403`.
+    - `JwtAuthenticationFilter`, `JwtTokenVerifier`, `SessionStatusChecker` (verifies active session per `sid` claim so logout / token reuse revokes Access JWTs immediately).
+    - `AuthenticatedUser` (includes `UUID sessionId` + backwards-compatible 5-arg constructor), `CurrentUserProvider`, `SecurityContextCurrentUserProvider`, `DeskScopeGuard` (same-Desk Anti-IDOR + Maker-Checker SoD).
+  - `common/observability/` — `TraceCorrelationFilter` (W3C `traceparent` + `X-Trace-Id`), `MaskingUtils`, `AuditEventRecord`, `AuditEventPublisher`, `LoggingAuditEventPublisher` (non-primary slice fallback).
   - `common/config/` — `ClockConfig` (UTC), `JacksonConfig`, `RestClientConfig` (explicit timeouts).
-  - `limit/` — `PreTradeLimitPort`, `LimitCheckCommand`, `LimitCheckResult`, `NoOpPreTradeLimitAdapter` (`// shortcut:` returns `SKIPPED_MVP` until Wave 2B).
-- `backend/src/test/java/com/enterprise/tfx/` — 4 test classes (**11/11 passing**): `GlobalExceptionHandlerControllerTest` (5), `MaskingUtilsTest` (2), `DeskScopeGuardTest` (3), `NoOpPreTradeLimitAdapterTest` (1).
+- **Auth Module (`com.enterprise.tfx.auth.*` — Option A per `ADR-0002`):**
+  - `auth/domain/` — `UserEntity` (`@Version` left `null` for new inserts), `UserSessionEntity` (`Persistable<UUID>`), `RoleEntity`, `DeskEntity`, `UserStatus`, `SessionStatus`, `RoleAuthorityRegistry` (deterministic RBAC + SoD mapping for all 7 roles), `PasswordPolicyValidator` (`BR-AUTH-01` >= 12 chars complexity), `InvalidCredentialsException` (`401`), `InvalidTokenException` (`401`), `TokenReuseDetectedException` (`401`), `AccountLockedException` (`423`).
+  - `auth/application/` — `AuthService` (BCrypt timing-attack equalization, 5-attempt / 15-min lockout with `noRollbackFor`, refresh rotation with `PESSIMISTIC_WRITE` `FOR UPDATE` + `family_id` reuse revocation with `noRollbackFor`, session Anti-IDOR owner/`SESSION_ADMIN` check, audit emission with zero secrets), `JwtTokenProvider`, `AuthTokenResult`, `ClientContext`, `UserProfileView`, `DeskSummaryView`, `UserSessionView`.
+  - `auth/infrastructure/` — `JwtTokenService` (RFC 7519 **RS256** via JDK 17 JCA `SHA256withRSA` + Jackson, zero extra Maven JWT dependency, rejects `alg=none`), `OpaqueTokenGenerator` (256-bit `SecureRandom` + SHA-256 hex), `RefreshTokenCookieHelper` (`tfx_rt` `HttpOnly; Secure; SameSite=Strict; Path=/api/v1/auth` + Origin check), `ClientMetadataSanitizer`, `AuthProperties` (`@ConfigurationProperties("tfx.auth")`), `JpaSessionStatusChecker`, `DevUserSeeder` (opt-in via `tfx.auth.dev-seed.enabled=true`, idempotently seeds 9 synthetic DEV users with BCrypt cost 12), `UserRepository`, `RoleRepository`, `DeskRepository`, `UserSessionRepository`.
+  - `auth/api/` — `AuthController` (implements all 7 `/api/v1/auth/*` endpoints: `POST /login`, `POST /refresh`, `POST /logout`, `POST /logout-all`, `GET /me`, `GET /sessions`, `DELETE /sessions/{sessionId}`), `AuthMapper`, Java `record` DTOs (`LoginRequest` & `LoginResponse` redact sensitive fields in `toString()`).
+- **Immutable Audit Persistence (`com.enterprise.tfx.audit.*`):**
+  - `AuditEventEntity` (`Persistable<UUID>` with `isNew() -> true` for direct append-only `INSERT`, Hibernate 6 `SqlTypes.JSON` -> PostgreSQL `JSONB`), `AuditEventJpaRepository` (exposes `save` & `findById` only — zero `delete*`), `DatabaseAuditEventPublisher` (`@Primary`, `Propagation.REQUIRES_NEW`).
+- **Limit Hook (`com.enterprise.tfx.limit.*`):**
+  - `PreTradeLimitPort`, `LimitCheckCommand`, `LimitCheckResult`, `NoOpPreTradeLimitAdapter` (`tfx.features.limit-check.enabled=false`, returns explicit `SKIPPED_MVP`).
 
-### D. Frontend Foundation (`frontend/` — React 18 / TypeScript 5 / Vite / Vitest)
-- `frontend/package.json`, `tsconfig.json`, `vite.config.ts`, `eslint.config.js`, `index.html`.
-- `frontend/src/api/client.ts` — In-memory Access JWT holder (zero `localStorage`), `credentials: 'include'`, W3C `traceparent`, `Idempotency-Key`, RFC 7807 `ApiProblemError`.
-- `frontend/src/lib/` — `problemDetailMapper.ts`, `formatMoney.ts` (string-only precision formatter), `formatUtcDate.ts`.
-- `frontend/src/components/ui/` — `ErrorBanner.tsx` (accessible alert showing `errorCode` + `traceId`), `Button.tsx`.
-- `frontend/src/routes/AppRoutes.tsx`, `App.tsx`, `main.tsx`.
-- 4 Vitest + RTL test files (**4/4 files, 6/6 tests passing**).
+### C. Frontend (`frontend/` — React 18 / TypeScript 5 / Tailwind CSS v4 / Vite 6 / Vitest)
+- **Tailwind CSS v4 Setup:** `tailwindcss@^4.3.5` + `@tailwindcss/vite@^4.3.5` registered in `frontend/vite.config.ts`, `@import "tailwindcss";` in `frontend/src/index.css` imported by `frontend/src/main.tsx` (no `tailwind.config.js` or PostCSS config needed).
+- **Reusable UI Primitives (`frontend/src/components/ui/`):** `Button.tsx`, `Input.tsx`, `ErrorBanner.tsx` (Tailwind styled, WCAG AA focus rings & `role="alert"`, displays RFC 7807 `errorCode` + `traceId`).
+- **HTTP Client (`frontend/src/api/client.ts`):** In-memory RAM Access JWT holder (zero `localStorage`/`sessionStorage`), `credentials: 'include'`, W3C `traceparent`, `Idempotency-Key`, RFC 7807 `ApiProblemError`, and single-flight `401` silent token refresh retry.
+- **Auth Feature (`frontend/src/features/auth/`):**
+  - `types.ts` (wire types imported strictly from `src/api/generated/tfx-v1.d.ts`), `api/authApi.ts`.
+  - `context/AuthProvider.tsx` (bootstraps session via single-flight `POST /api/v1/auth/refresh` safe under React 18 `StrictMode` double-mount; manages `initializing`/`authenticated`/`unauthenticated`, `login`, `logout`, `logoutAll`, `refreshProfile`).
+  - `components/LoginForm.tsx` (responsive Tailwind form, client + server RFC 7807 validation, loading spinner, password visibility toggle, displays `401`/`423` with `traceId`).
+  - `components/SessionPanel.tsx` (displays profile `/me`, roles, assigned desks, active sessions table `/sessions` with `loading`/`empty`/`error`/`data` states, individual revoke, and `Sign Out All Devices`).
+- **Routing & Guards (`frontend/src/routes/`):** `RouterContext.tsx` (lightweight History API router with open-redirect guard — zero extra npm router dependency), `ProtectedRoute.tsx` (blocks unauthenticated access without flashing protected UI, redirects to `/login`), `AppRoutes.tsx`, `App.tsx`.
 
-### E. Environment & CI
-- `.env.example` (git-tracked template) & `.env` (gitignored local Neon DB config — **zero secrets in Git**).
-- `.github/workflows/ci.yml` — Separate `backend` (Java 17) and `frontend` (Node 20 + OpenAPI codegen + typecheck + lint + test) jobs.
+### D. Unified Maven Build, Active Test Runner & VS Code Debug
+- **Maven Multi-Module Workspace:** Root `pom.xml` (`tfx-workspace`) aggregating `backend/pom.xml` and `frontend/pom.xml` (`maven-antrun-plugin:3.1.0`, offline-capable `-o`), plus `mvnw.cmd`, `mvnw`, `.mvn/jvm.config` (`-Xmx2g`), `.mvn/wrapper/maven-wrapper.properties`.
+- **Sequential Active Test Runner:** `run-test.cmd`, `scripts/run-active-test.ps1` (`-TestsOnly`, `-SkipTests`), `docs/operations/local-manual-test-guide.md`.
+- **VS Code Debugging:** `.vscode/launch.json` (Java launch, Maven JDWP attach on `5005`, Chrome/Edge debug on `5173`, Fullstack compound), `.vscode/tasks.json`, `.vscode/extensions.json`.
 
 ---
 
 ## 2. Build, Run & Test Commands (Windows PowerShell)
 
-> Respect `.agents/local-env.md`: keep Maven under `-Xmx2g`, do NOT run full Backend & Frontend suites concurrently, and ask before starting Docker/Testcontainers.
+> Respect `.agents/local-env.md`: JVM capped at `-Xmx2g` (`.mvn/jvm.config`); do NOT run Backend & Frontend full test suites concurrently; ask before starting Docker/Testcontainers.
 
-### Backend (Java 17.0.11 + Cached Maven 3.9.9)
-*(Note: `mvn` is not currently on global `PATH`; use cached Maven 3.9.9 binary below or install Maven/wrapper.)*
 ```powershell
-$env:JAVA_HOME = "C:\Program Files\Java\jdk-17"
-$env:MAVEN_OPTS = "-Xmx2g"
-$MVN = "$env:USERPROFILE\.m2\wrapper\dists\apache-maven-3.9.9\apache-maven-3.9.9\bin\mvn.cmd"
+# Sequential full test suite (Backend -> Frontend, offline)
+.\mvnw.cmd -B -o test
 
-# Compile check (offline)
-& $MVN -B -o -f backend/pom.xml test-compile
+# Sequential full build & package (Backend JAR + Frontend Vite/Tailwind dist, offline)
+.\mvnw.cmd -B -o package
 
-# Single test class (narrow verification)
-& $MVN -B -o -f backend/pom.xml test "-Dtest=GlobalExceptionHandlerControllerTest"
+# Narrow module verification (offline)
+.\mvnw.cmd -B -o -pl backend test "-Dtest=AuthControllerTest"
+.\mvnw.cmd -B -o -pl backend test
+.\mvnw.cmd -B -o -pl frontend test
 
-# Full backend unit & slice test suite (offline)
-& $MVN -B -o -f backend/pom.xml test
+# Regenerate OpenAPI TypeScript types after approved changes to docs/architecture/openapi/tfx-v1.yaml
+.\mvnw.cmd -pl frontend validate -Popenapi
 
-# Run Spring Boot locally (loads Neon DB config from gitignored .env; port 8080)
-& $MVN -f backend/pom.xml spring-boot:run
-```
+# Local dev servers via Maven (2 terminals)
+.\mvnw.cmd -pl backend spring-boot:run
+.\mvnw.cmd -pl frontend validate -Pdev
 
-### Frontend (Node 26.15 / npm 11.21 — React 18 + Vite + Vitest)
-*(Note: Tailwind CSS is **NOT** installed in Phase 0; native minimal styles are used. See Section 4 if Tailwind is desired for Phase 1.)*
-```powershell
-# Regenerate TypeScript types after editing docs/architecture/openapi/tfx-v1.yaml
-npm --prefix frontend run generate:openapi
-
-# Typecheck, lint, and tests
-npm --prefix frontend run typecheck
-npm --prefix frontend run lint
-npm --prefix frontend run test
-
-# Single test file (narrow verification)
-npm --prefix frontend run test -- src/api/__tests__/client.test.ts
-
-# Production build / Local dev server (port 5173, proxies /api -> localhost:8080)
-npm --prefix frontend run build
-npm --prefix frontend run dev
+# One-command sequential runner (from repo root; PowerShell requires .\ prefix)
+.\run-test.cmd -TestsOnly
+.\run-test.cmd -SkipTests
+.\run-test.cmd
 ```
 
 ---
 
-## 3. Environment Variables & Synthetic Test Accounts
+## 3. Environment Variables, Configuration Notes & Synthetic DEV Accounts
 
-### Environment Variables (`.env` — Gitignored)
-Copy `.env.example` to `.env` (already created locally with Neon credentials, ignored by `.gitignore`):
-- `TFX_DB_URL`: `jdbc:postgresql://ep-cool-union-bi2lutbw-pooler.c-5.ap-southeast-1.aws.neon.tech/neondb?sslmode=require&channelBinding=require`
-- `TFX_DB_USERNAME`: `neondb_owner`
-- `TFX_DB_PASSWORD`: *(stored only in local `.env` / secret manager — never commit or log)*
+### Required & Optional Environment Variables (`.env` — Gitignored, ZERO Secrets in Git)
+See template [.env.example](../.env.example). Local `.env` is configured and verified gitignored:
+- `TFX_DB_URL`: Neon `-pooler` JDBC URL (`sslmode=require&channelBinding=require`) used by HikariCP at runtime.
+- `TFX_FLYWAY_URL` (**`OD-10` Resolved**): Direct Neon JDBC URL (remove `-pooler` from hostname) bound to `spring.flyway.url` so Flyway advisory locks are never blocked by PgBouncer.
+- `TFX_DB_USERNAME` / `TFX_DB_PASSWORD`: Neon DB credentials (never commit or log).
+- `TFX_FLYWAY_BASELINE_ON_MIGRATE` / `TFX_FLYWAY_BASELINE_VERSION`: Defaults to `false` / `1` in `application.yml`. Set to `true` / `1` in local `.env` because Neon `public` already contained `playing_with_neon` + `V1` tables before `flyway_schema_history` existed; Neon now has `flyway_schema_history` at version `1` (`BASELINE`, `success=true`), so `V2`, `V3`, `V4` will migrate automatically.
+- `TFX_DEV_SEED_ENABLED`: Defaults to `false` in `application.yml`; set `true` locally to run idempotent `DevUserSeeder`.
+- `TFX_DEV_SEED_PASSWORD`: Random local DEV password meeting `BR-AUTH-01` (>= 12 chars, upper/lower/digit/special), stored **only** in local gitignored `.env`.
+- `TFX_CORS_ALLOWED_ORIGINS`: Defaults to `http://localhost:5173`.
+- `TFX_AUTH_COOKIE_SECURE`: Defaults to `true` (`HttpOnly; Secure; SameSite=Strict`). Works on `http://localhost:5173` in Chrome/Edge/Firefox; always test via `http://localhost:5173` (not `127.0.0.1` or LAN IP unless explicitly overriding `TFX_AUTH_COOKIE_SECURE=false` locally).
+- `TFX_JWT_PRIVATE_KEY_PEM` / `TFX_JWT_PUBLIC_KEY_PEM`: Optional in local single-instance dev (`JwtTokenService` falls back to an ephemeral RSA-2048 keypair with `// shortcut:` warning); **mandatory via KMS/Vault before multi-instance, staging, or production**.
 
-### Test Accounts & Synthetic Fixtures
-- **Phase 0 (`[CURRENT]`):** No database tables or seeded login accounts exist yet. Backend `@WebMvcTest` uses Spring Security `@WithMockUser` and synthetic in-memory UUIDs.
-- **Planned Phase 1 DEV Seed (`V1__init_auth_and_audit.sql`, 100% synthetic):**
-  - 2 Desks: `FX_HCM`, `FX_HN`
-  - Accounts to seed with synthetic DEV passwords (hashed via Argon2id/BCrypt, never used in Prod): `trader_hcm01` (`FO_TRADER`, `FX_HCM`), `trader_hcm02` (`FO_TRADER`, `FX_HCM`), `supervisor_hcm01` (`FO_SUPERVISOR`, `FX_HCM`), `trader_hn01` (`FO_TRADER`, `FX_HN`), `supervisor_hn01` (`FO_SUPERVISOR`, `FX_HN`), `risk_mo01` (`MO_RISK`), `bo_ops01` (`BO_OPERATOR`), `auditor01` (`AUDITOR`), `admin01` (`SYSTEM_ADMIN`).
+### Seeded Synthetic DEV Accounts (Verified in Neon PostgreSQL — BCrypt Cost 12)
+Password is read from `TFX_DEV_SEED_PASSWORD` in local `.env`:
+- **Desk `FX_HCM`:** `trader_hcm01` (`FO_TRADER`), `trader_hcm02` (`FO_TRADER`), `supervisor_hcm01` (`FO_SUPERVISOR`)
+- **Desk `FX_HN`:** `trader_hn01` (`FO_TRADER`), `supervisor_hn01` (`FO_SUPERVISOR`)
+- **Global / Admin (no single desk binding):** `risk_mo01` (`MO_RISK`), `bo_ops01` (`BO_OPERATOR`), `auditor01` (`AUDITOR`), `admin01` (`SYSTEM_ADMIN`)
 
 ---
 
-## 4. Open Items, Shortcuts & Notes for Phase 1
+## 4. Verification Status, Skipped Checks & Known Risks
 
-1. **Security Action Recommended:** Rotate the Neon DB password in the Neon Console (the initial password was shared in chat during Phase 0) and update local `.env`.
-2. **Neon Pooler + Flyway Note (`OD-10`):** Neon `-pooler` runs PgBouncer; if `V1__init_auth_and_audit.sql` encounters advisory lock issues during Flyway migration in Phase 1, configure `spring.flyway.url` to Neon's direct endpoint (remove `-pooler` from hostname).
-3. **Dependencies Requiring Approval at Phase 1 Start (`OD-11`, `AGENTS.md` Gate 5):**
-   - **Backend RS256 JWT:** Add `org.springframework.security:spring-security-oauth2-jose` (Nimbus JOSE+JWT) or `io.jsonwebtoken` for RS256 Access JWT issuance/verification (BCrypt/Argon2 password encoding is already provided by `spring-security-crypto`).
-   - **Frontend Tailwind CSS:** Confirm whether to install `tailwindcss` (+ `@tailwindcss/vite`) before building Phase 1 Login/Session UI components.
-4. **Tracked Phase 0 Shortcuts (`// shortcut:`):**
-   - `LoggingAuditEventPublisher.java` — Replace in Phase 1 with PostgreSQL append-only `audit_events` repository (`INSERT`/`SELECT` DB grants only).
-   - `NoOpPreTradeLimitAdapter.java` — Keep returning explicit `SKIPPED_MVP` through MVP; replace with `DatabasePreTradeLimitAdapter` (`V5__init_limits.sql`, `SELECT ... FOR UPDATE`, Fail-Closed) in **Wave 2B**.
-5. **Uncommitted Workspace:** All Phase 0 changes remain uncommitted locally (respecting Human Approval Gate 5 — commit only when explicitly instructed). Empty pre-existing folder `docs-priview/` was left untouched.
+### Verified Passing
+- **Backend Unit & `@WebMvcTest` Suite (`.\mvnw.cmd -B -o -pl backend test`):** **27/27 PASS** (`AuthControllerTest` 6, `AuthServiceTest` 6, `JwtTokenServiceTest` 2, `PasswordPolicyValidatorTest` 2, `GlobalExceptionHandlerControllerTest` 5, `DeskScopeGuardTest` 3, `MaskingUtilsTest` 2, `NoOpPreTradeLimitAdapterTest` 1).
+- **Frontend Suite (`.\mvnw.cmd -B -o -pl frontend test`):** **PASS** — `tsc --noEmit` (0 errors), `eslint src` (0 errors), Vitest **6/6 files, 14/14 tests** (`LoginForm.test.tsx`, `AuthFlowAndRoutes.test.tsx`, `client.test.ts`, `ErrorBanner.test.tsx`, `formatMoney.test.ts`, `problemDetailMapper.test.ts`).
+- **Full Multi-Module Build (`.\mvnw.cmd -B -o package -DskipTests` & `.\run-test.cmd -TestsOnly`):** **BUILD SUCCESS** (`tfx-backend` JAR + `tfx-frontend` Vite/Tailwind bundle).
+- **Live Neon PostgreSQL 18.7 Verification:**
+  - Flyway `flyway_schema_history` at `v=1` (`BASELINE`, `success=true`) via direct endpoint (`TFX_FLYWAY_URL`); Hibernate 6.6 `ddl-auto: validate` passed on all 7 tables (`CHAR(64)` and `JSONB` validated).
+  - `DevUserSeeder` seeded 9/9 synthetic accounts (`$2a$12$`) and verified idempotent (`createdCount=0` on restart).
+  - Live HTTP E2E verified: `/actuator/health/readiness` (`200`), unauth `/me` (`401`), `/login` (`200` + `HttpOnly; Secure; SameSite=Strict` cookie), `/me` (`200`), `/sessions` (`200`), `/refresh` rotation (`200`), replayed `R1` reuse detection (`401 AUTH_TOKEN_REUSE_DETECTED` + immediate family revocation blocking `R2` JWT with `401`), `/logout` (`204` + immediate `401`).
+  - `trg_audit_events_immutable` verified directly on Neon: both `UPDATE` and `DELETE` on `audit_events` rejected with `ERROR: audit_events is append-only; UPDATE and DELETE are prohibited`.
+- **Security Hygiene:** Zero `localStorage`/`sessionStorage`/`dangerouslySetInnerHTML` in runtime frontend code; zero passwords/JWTs/refresh tokens logged in backend.
+
+### Skipped Items, Tracked Shortcuts & Risks
+1. **Skipped Automated Checks:** No `@DataJpaTest`/Testcontainers persistence test suite executed (per `.agents/local-env.md`); interactive `Read-Host` mode of `run-active-test.ps1` and live manual Chrome visual QA of `TC-01..TC-10` remain for developer execution.
+2. **PostgreSQL 18.7 vs Flyway 10.20 Warning:** Neon runs PostgreSQL `18.7` while Spring Boot 3.4.5 ships Flyway 10.20 (supports up to PG 17). Baseline/validate succeeded cleanly; watch Flyway behavior closely when running `V2`/`V3`/`V4` migrations on Neon.
+3. **Security Actions Before Staging/Prod:**
+   - Rotate `TFX_DB_PASSWORD` in Neon Console (initial password was shared in Phase 0 chat).
+   - Provide KMS/Vault-managed `TFX_JWT_PRIVATE_KEY_PEM` / `TFX_JWT_PUBLIC_KEY_PEM` (replaces ephemeral RSA-2048 `// shortcut:` in `JwtTokenService`).
+   - Keep `NoOpPreTradeLimitAdapter` returning `SKIPPED_MVP` through MVP; replace with `DatabasePreTradeLimitAdapter` (`V5__init_limits.sql`, `SELECT ... FOR UPDATE`, Fail-Closed) in **Wave 2B**.
+4. **Git Workspace State:** Core Phase 1 code & tooling are committed at `90aac75` (`feat(auth): implement auth, audit events, dev seed and Tailwind v4 setup`); only the Phase 1 handover doc updates (`docs/HANDOFF.md`, `docs/architecture/INDEX.md`, `docs-preview/04-mvp-roadmap-and-tasks.md`) remain uncommitted locally per `AGENTS.md` Gate 5.
+
+---
+
+## 5. Carry-Over Blueprint for Phase 2 & Phase 3
+
+### Critical Technical Conventions to Preserve (Learned in Phase 1)
+- **Hibernate 6 Assigned-UUID Entities:** For any entity with Java-assigned `UUID` `@Id`:
+  - If it has `@Version Long version`, leave `version = null` in constructor (never `0L`), so Hibernate performs `persist()` instead of `merge()`.
+  - If it has no `@Version`, implement `Persistable<UUID>` (`isNew() -> true` for append-only tables like `trade_events`/`outbox_events`, or `@Transient boolean newEntity` + `@PostLoad/@PostPersist` for mutable tables).
+- **Spring Boot Bean Wiring:** Do NOT place `@ConditionalOnBean(<JpaRepository>)` on `@Component` classes (component scan runs before Spring Data JPA repository registration).
+- **Transactions with Security/Domain Failures:** For audit/state writes that must persist even when throwing exceptions (e.g., `Idempotency` failure or `DENIED` audit), rely on `DatabaseAuditEventPublisher` (`REQUIRES_NEW`) or explicit `noRollbackFor`.
+- **Contract-First Discipline:** Do NOT modify `docs/architecture/openapi/tfx-v1.yaml` unless approved (Gate 5); all Phase 2 & Phase 3 endpoints are already defined there.
+
+### Phase 2 Scope (`T2.1` – `T2.3` — Next Session)
+1. **Flyway `V2__init_idempotency_and_outbox.sql` + Common Infrastructure:**
+   - Tables `idempotency_records` (`UNIQUE (idempotency_key, endpoint, actor_id)`) and `outbox_events` (partial index `idx_outbox_pending`) matching `docs-preview/03-data-and-api-contracts.md` Section 3.3.
+   - `IdempotencyService` (SHA-256 canonical JSON hash, deterministic replay + `Idempotency-Replayed: true`, `409 IDEMPOTENCY_CONFLICT`, `409 IDEMPOTENCY_IN_PROGRESS`) and `OutboxEventWriter`.
+2. **Flyway `V3__init_reference_data.sql` + `referencedata/` Module:**
+   - Tables `currencies`, `currency_pairs`, `books` (`stp_enabled BOOLEAN NOT NULL DEFAULT FALSE`, `stp_max_amount_vnd`, `@Version`), `counterparties`, `holiday_calendars` + 100% synthetic seed (VND/USD/EUR/JPY, 4 pairs, 3 books across `FX_HCM` & `FX_HN` including 1 STP test book, 4 counterparties, sample holidays).
+   - Endpoints matching `tfx-v1.yaml`: `GET /api/v1/reference-data/currency-pairs`, `GET /api/v1/reference-data/counterparties` (paginated, max 100), `GET /api/v1/reference-data/books` (filtered by `CurrentUserProvider.deskIds()` for FO roles), `PATCH /api/v1/reference-data/books/{bookId}/stp-config` (`@PreAuthorize("hasAuthority('BOOK_STP_ADMIN')")`, optimistic lock `expectedVersion`, writes before/after `audit_events`).
+   - `BusinessDayCalculator` (weekends + dual-currency `holiday_calendars` for `T+2` spot value dates).
+   - Keep `PreTradeLimitPort` + `NoOpPreTradeLimitAdapter` (`SKIPPED_MVP`) untouched and verified.
+
+### Phase 3 Scope (`T3.1` – `T3.5` — Following Phase 2)
+1. **Flyway `V4__init_fx_deals.sql` + `fxdeal/` Module:**
+   - Tables `fx_deals` (with `chk_fx_deals_approval_sod` & `chk_fx_deals_rejector_sod`), `fx_deal_legs`, `contractual_cashflows`, `trade_events` (append-only).
+   - `FxCalculator` (`BigDecimal` + `RoundingMode.HALF_UP` only, string wire money/rates, independent calculation tests), `FxDealStateMachine`, `StpPolicyEvaluator`.
+   - `FxDealCommandService` & `FxDealQueryService` enforcing `Idempotency-Key`, `@Version`, `DeskScopeGuard` (same-Desk Anti-IDOR + Maker-Checker), `PreTradeLimitPort` (`SKIPPED_MVP`), atomic 2 `contractual_cashflows` + `outbox_events` (`FxDealBooked`/`FxDealCancelled`) + `audit_events`.
+2. **Audit Query API (`audit/`):** `GET /api/v1/audit-events` (`@PreAuthorize("hasAuthority('AUDIT_READ')")`, paginated filters).
+3. **Frontend FX & Audit UI:** `frontend/src/features/fx-deals/`, `frontend/src/features/reference-data/`, `frontend/src/features/audit/` using Tailwind CSS v4 primitives, string monetary inputs, `Idempotency-Key`, and `tfx-v1.d.ts`.

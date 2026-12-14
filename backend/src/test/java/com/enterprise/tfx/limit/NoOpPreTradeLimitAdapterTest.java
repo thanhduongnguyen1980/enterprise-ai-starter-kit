@@ -1,9 +1,7 @@
-package com.enterprise.tfx.limit.infrastructure;
+package com.enterprise.tfx.limit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.enterprise.tfx.limit.domain.LimitCheckCommand;
-import com.enterprise.tfx.limit.domain.LimitCheckResult;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.UUID;
@@ -11,7 +9,7 @@ import org.junit.jupiter.api.Test;
 
 class NoOpPreTradeLimitAdapterTest {
 
-    private final NoOpPreTradeLimitAdapter adapter = new NoOpPreTradeLimitAdapter();
+    private final PreTradeLimitPort adapter = new NoOpPreTradeLimitAdapter();
 
     @Test
     void returnsExplicitSkippedMvpInsteadOfFalselyClaimingPassed() {

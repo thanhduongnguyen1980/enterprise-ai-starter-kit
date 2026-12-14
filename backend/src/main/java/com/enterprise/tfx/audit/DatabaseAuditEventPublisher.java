@@ -1,30 +1,35 @@
-package com.enterprise.tfx.audit.infrastructure;
+package com.enterprise.tfx.audit;
 
-import com.enterprise.tfx.audit.domain.AuditEventEntity;
-import com.enterprise.tfx.common.observability.AuditEventPublisher;
-import com.enterprise.tfx.common.observability.AuditEventRecord;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 @Component
-@Primary
-public class DatabaseAuditEventPublisher implements AuditEventPublisher {
+class DatabaseAuditEventPublisher implements AuditEventPublisher {
 
     private static final Logger log = LoggerFactory.getLogger(DatabaseAuditEventPublisher.class);
 
     private final AuditEventJpaRepository auditEventJpaRepository;
 
-    public DatabaseAuditEventPublisher(AuditEventJpaRepository auditEventJpaRepository) {
+    DatabaseAuditEventPublisher(AuditEventJpaRepository auditEventJpaRepository) {
         this.auditEventJpaRepository = auditEventJpaRepository;
     }
 
     @Override
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    @Transactional(propagation = Propagation.REQUIRED)
     public void publish(AuditEventRecord event) {
+        persist(event);
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void publishIndependent(AuditEventRecord event) {
+        persist(event);
+    }
+
+    private void persist(AuditEventRecord event) {
         AuditEventEntity entity = new AuditEventEntity(
                 event.eventId(),
                 event.occurredAtUtc(),

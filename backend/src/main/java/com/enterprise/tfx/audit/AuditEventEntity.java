@@ -1,4 +1,4 @@
-package com.enterprise.tfx.audit.domain;
+package com.enterprise.tfx.audit;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -13,7 +13,7 @@ import org.springframework.data.domain.Persistable;
 
 @Entity
 @Table(name = "audit_events")
-public class AuditEventEntity implements Persistable<UUID> {
+class AuditEventEntity implements Persistable<UUID> {
 
     @Id
     @Column(name = "event_id", nullable = false, updatable = false)
@@ -50,7 +50,7 @@ public class AuditEventEntity implements Persistable<UUID> {
     protected AuditEventEntity() {
     }
 
-    public AuditEventEntity(
+    AuditEventEntity(
             UUID eventId,
             Instant occurredAtUtc,
             String actorId,
@@ -85,43 +85,43 @@ public class AuditEventEntity implements Persistable<UUID> {
         return true;
     }
 
-    public UUID getEventId() {
+    UUID getEventId() {
         return eventId;
     }
 
-    public Instant getOccurredAtUtc() {
+    Instant getOccurredAtUtc() {
         return occurredAtUtc;
     }
 
-    public String getActorId() {
+    String getActorId() {
         return actorId;
     }
 
-    public String getActorRole() {
+    String getActorRole() {
         return actorRole;
     }
 
-    public String getAction() {
+    String getAction() {
         return action;
     }
 
-    public String getResourceType() {
+    String getResourceType() {
         return resourceType;
     }
 
-    public String getResourceId() {
+    String getResourceId() {
         return resourceId;
     }
 
-    public String getOutcome() {
+    String getOutcome() {
         return outcome;
     }
 
-    public String getTraceId() {
+    String getTraceId() {
         return traceId;
     }
 
-    public Map<String, Object> getRedactedDiff() {
+    Map<String, Object> getRedactedDiff() {
         return redactedDiff;
     }
 }

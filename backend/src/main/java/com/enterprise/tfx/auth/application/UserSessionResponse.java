@@ -1,4 +1,4 @@
-package com.enterprise.tfx.auth.api;
+package com.enterprise.tfx.auth.application;
 
 import java.time.Instant;
 import java.util.UUID;

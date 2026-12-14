@@ -2,7 +2,7 @@
 
 > Consult before changing system boundaries, API contracts, data ownership, or non-functional properties.
 
-- **Current Delivery Status (`[CURRENT]`):** **Phase 0 Completed** (SSOT synced, OpenAPI 3.1 locked, Backend Spring Boot 3.4.5 / Java 17 & Frontend React 18 / TS 5 scaffolded and verified; ready for **Phase 1: Auth & Immutable Audit**). See [../HANDOFF.md](../HANDOFF.md).
+- **Current Delivery Status (`[CURRENT]`):** **Phase 1 Completed** (Auth Option A RS256 RAM JWT + Rotating `HttpOnly` Refresh Cookie + Lockout + Reuse Detection, Flyway `V1__init_auth_and_audit.sql` verified on Neon PostgreSQL, Append-Only `audit_events` DB persistence, Tailwind CSS v4 React Login/Session UI, unified Maven multi-module build; ready for **Phase 2: Idempotency, Outbox & Reference Data + Book STP Config**). See [../HANDOFF.md](../HANDOFF.md).
 - **Open Decisions Tracker:** [open-decisions.md](./open-decisions.md)
 - **Templates:** [ADR-TEMPLATE.md](./ADR-TEMPLATE.md) | [NFR-TEMPLATE.md](./NFR-TEMPLATE.md)
 - **OpenAPI Specifications (`[CURRENT]`):**

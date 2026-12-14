@@ -1,7 +1,8 @@
 package com.enterprise.tfx.common.security;
 
-import com.enterprise.tfx.common.api.ApiErrorCode;
+import com.enterprise.tfx.common.api.CommonErrorCode;
 import com.enterprise.tfx.common.api.DomainException;
+import com.enterprise.tfx.common.api.ErrorCode;
 import com.enterprise.tfx.common.api.ProblemDetailFactory;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.FilterChain;
@@ -13,7 +14,6 @@ import java.util.ArrayList;
 import java.util.List;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
@@ -37,28 +37,32 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private final ObjectProvider<SessionStatusChecker> sessionStatusCheckerProvider;
     private final ProblemDetailFactory problemDetailFactory;
     private final ObjectMapper objectMapper;
+    private final List<PublicEndpoint> publicEndpoints;
 
     public JwtAuthenticationFilter(
             JwtTokenVerifier jwtTokenVerifier,
             ObjectProvider<SessionStatusChecker> sessionStatusCheckerProvider,
             ProblemDetailFactory problemDetailFactory,
-            ObjectMapper objectMapper
+            ObjectMapper objectMapper,
+            List<PublicEndpoint> publicEndpoints
     ) {
         this.jwtTokenVerifier = jwtTokenVerifier;
         this.sessionStatusCheckerProvider = sessionStatusCheckerProvider;
         this.problemDetailFactory = problemDetailFactory;
         this.objectMapper = objectMapper;
+        this.publicEndpoints = publicEndpoints == null ? List.of() : List.copyOf(publicEndpoints);
     }
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
+        String method = request.getMethod();
         String path = request.getServletPath();
-        if (HttpMethod.POST.matches(request.getMethod())
-                && ("/api/v1/auth/login".equals(path) || "/api/v1/auth/refresh".equals(path))) {
-            return true;
+        for (PublicEndpoint endpoint : publicEndpoints) {
+            if (endpoint.method().matches(method) && endpoint.path().equals(path)) {
+                return true;
+            }
         }
-        return HttpMethod.GET.matches(request.getMethod())
-                && ("/actuator/health/liveness".equals(path) || "/actuator/health/readiness".equals(path));
+        return false;
     }
 
     @Override
@@ -77,7 +81,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             writeUnauthorized(
                     request,
                     response,
-                    ApiErrorCode.AUTH_INVALID_CREDENTIALS,
+                    CommonErrorCode.AUTH_INVALID_CREDENTIALS,
                     "Authorization header must use Bearer scheme."
             );
             return;
@@ -88,7 +92,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             writeUnauthorized(
                     request,
                     response,
-                    ApiErrorCode.AUTH_INVALID_CREDENTIALS,
+                    CommonErrorCode.AUTH_INVALID_CREDENTIALS,
                     "Bearer access token is missing."
             );
             return;
@@ -96,6 +100,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         try {
             AuthenticatedUser authenticatedUser = jwtTokenVerifier.verifyAccessToken(rawToken);
+            // Optional revocation check: stays in-process in monolith; decoupled from RS256 verification when extracted.
             SessionStatusChecker sessionChecker = sessionStatusCheckerProvider.getIfAvailable();
             if (sessionChecker != null
                     && authenticatedUser.sessionId() != null
@@ -104,7 +109,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 writeUnauthorized(
                         request,
                         response,
-                        ApiErrorCode.AUTH_TOKEN_EXPIRED,
+                        CommonErrorCode.AUTH_TOKEN_EXPIRED,
                         "Session has been revoked or expired. Please sign in again."
                 );
                 return;
@@ -129,7 +134,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private void writeUnauthorized(
             HttpServletRequest request,
             HttpServletResponse response,
-            ApiErrorCode errorCode,
+            ErrorCode errorCode,
             String detail
     ) throws IOException {
         ProblemDetail problem = problemDetailFactory.create(

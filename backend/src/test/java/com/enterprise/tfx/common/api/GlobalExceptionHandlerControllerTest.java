@@ -18,6 +18,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
@@ -46,7 +47,7 @@ class GlobalExceptionHandlerControllerTest {
 
     @Test
     void unauthenticatedRequestReturnsRfc7807UnauthorizedWithTraceId() throws Exception {
-        mockMvc.perform(get("/api/v1/test-probe/maker-checker")
+        mockMvc.perform(get("/api/v1/test-probe/forbidden-scope")
                         .header(TraceCorrelationFilter.TRACEPARENT_HEADER, SAMPLE_TRACEPARENT))
                 .andExpect(status().isUnauthorized())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
@@ -73,19 +74,19 @@ class GlobalExceptionHandlerControllerTest {
 
     @Test
     @WithMockUser
-    void makerCheckerViolationReturns403WithStandardErrorCode() throws Exception {
-        mockMvc.perform(get("/api/v1/test-probe/maker-checker")
+    void forbiddenScopeExceptionReturns403WithStandardErrorCode() throws Exception {
+        mockMvc.perform(get("/api/v1/test-probe/forbidden-scope")
                         .header(TraceCorrelationFilter.TRACEPARENT_HEADER, SAMPLE_TRACEPARENT))
                 .andExpect(status().isForbidden())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
-                .andExpect(jsonPath("$.errorCode").value("MAKER_CHECKER_VIOLATION"))
+                .andExpect(jsonPath("$.errorCode").value("FORBIDDEN_DESK_SCOPE"))
                 .andExpect(jsonPath("$.traceId").value(SAMPLE_TRACE_ID));
     }
 
     @Test
     @WithMockUser
-    void conflictExceptionReturns409WithIdempotencyErrorCode() throws Exception {
-        mockMvc.perform(get("/api/v1/test-probe/conflict"))
+    void moduleSpecificErrorCodeMapsCleanlyToRfc7807() throws Exception {
+        mockMvc.perform(get("/api/v1/test-probe/module-conflict"))
                 .andExpect(status().isConflict())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.errorCode").value("IDEMPOTENCY_CONFLICT"))
@@ -114,14 +115,30 @@ class GlobalExceptionHandlerControllerTest {
             return payload.currencyPair();
         }
 
-        @GetMapping("/maker-checker")
-        String makerChecker() {
-            throw new MakerCheckerViolationException("Creator cannot approve own deal.");
+        @GetMapping("/forbidden-scope")
+        String forbiddenScope() {
+            throw new ForbiddenScopeException("Resource is outside assigned desk scope.");
         }
 
-        @GetMapping("/conflict")
-        String conflict() {
-            throw new ConflictException(ApiErrorCode.IDEMPOTENCY_CONFLICT, "Idempotency key reused with different body.");
+        @GetMapping("/module-conflict")
+        String moduleConflict() {
+            ErrorCode sampleModuleError = new ErrorCode() {
+                @Override
+                public String code() {
+                    return "IDEMPOTENCY_CONFLICT";
+                }
+
+                @Override
+                public String typeUri() {
+                    return "https://errors.enterprise.internal/idempotency-conflict";
+                }
+
+                @Override
+                public String defaultTitle() {
+                    return "Idempotency Conflict";
+                }
+            };
+            throw new DomainException(HttpStatus.CONFLICT, sampleModuleError, "Idempotency key reused with different body.");
         }
 
         @GetMapping("/crash")

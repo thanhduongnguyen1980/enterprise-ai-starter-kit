@@ -1,5 +1,6 @@
-package com.enterprise.tfx.common.observability;
+package com.enterprise.tfx.audit;
 
+import com.enterprise.tfx.common.observability.MaskingUtils;
 import java.time.Instant;
 import java.util.Map;
 import java.util.UUID;

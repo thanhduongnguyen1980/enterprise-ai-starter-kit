@@ -3,11 +3,11 @@
   <target name="main">
     <exec failonerror="true" dir="D:\enterprise-ai-starter-kit\frontend" executable="npm.cmd" osfamily="windows">
       <arg value="run" />
-      <arg value="build" />
+      <arg value="dev" />
     </exec>
     <exec failonerror="true" dir="D:\enterprise-ai-starter-kit\frontend" executable="npm" osfamily="unix">
       <arg value="run" />
-      <arg value="build" />
+      <arg value="dev" />
     </exec>
   </target>
 </project>

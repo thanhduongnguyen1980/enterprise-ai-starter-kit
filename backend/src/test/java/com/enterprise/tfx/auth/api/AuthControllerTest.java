@@ -17,12 +17,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.enterprise.tfx.auth.application.AuthService;
 import com.enterprise.tfx.auth.application.AuthTokenResult;
-import com.enterprise.tfx.auth.application.DeskSummaryView;
-import com.enterprise.tfx.auth.application.UserProfileView;
+import com.enterprise.tfx.auth.application.DeskSummaryResponse;
+import com.enterprise.tfx.auth.application.UserProfileResponse;
+import com.enterprise.tfx.auth.application.UserSessionService;
 import com.enterprise.tfx.auth.domain.AccountLockedException;
 import com.enterprise.tfx.auth.domain.InvalidCredentialsException;
 import com.enterprise.tfx.auth.domain.TokenReuseDetectedException;
 import com.enterprise.tfx.auth.infrastructure.AuthProperties;
+import com.enterprise.tfx.auth.infrastructure.AuthSecurityConfig;
 import com.enterprise.tfx.auth.infrastructure.ClientMetadataSanitizer;
 import com.enterprise.tfx.auth.infrastructure.JwtTokenService;
 import com.enterprise.tfx.auth.infrastructure.RefreshTokenCookieHelper;
@@ -53,8 +55,8 @@ import org.springframework.test.web.servlet.MockMvc;
 @WebMvcTest(controllers = AuthController.class)
 @Import({
         AuthController.class,
-        AuthMapper.class,
         AuthControllerTest.TestPropsConfig.class,
+        AuthSecurityConfig.class,
         RefreshTokenCookieHelper.class,
         ClientMetadataSanitizer.class,
         JwtTokenService.class,
@@ -88,11 +90,14 @@ class AuthControllerTest {
     private AuthService authService;
 
     @MockitoBean
+    private UserSessionService userSessionService;
+
+    @MockitoBean
     private SessionStatusChecker sessionStatusChecker;
 
     @Test
     void loginSuccessReturnsAccessTokenProfileAndSecureHttpOnlyCookie() throws Exception {
-        UserProfileView profile = sampleProfile();
+        UserProfileResponse profile = sampleProfile();
         when(authService.login(eq("trader_hcm01"), eq("Synthetic#2026Login!"), any()))
                 .thenReturn(new AuthTokenResult("jwt-access-token", 900L, "opaque-refresh-token", profile));
 
@@ -169,7 +174,7 @@ class AuthControllerTest {
         // 2. Valid RS256 token + active session -> 200 OK
         String validJwt = issueSampleJwt();
         when(sessionStatusChecker.isSessionActive(SESSION_ID)).thenReturn(true);
-        when(authService.getCurrentUserProfile(any())).thenReturn(sampleProfile());
+        when(userSessionService.getCurrentUserProfile(any())).thenReturn(sampleProfile());
 
         mockMvc.perform(get("/api/v1/auth/me")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + validJwt))
@@ -235,7 +240,7 @@ class AuthControllerTest {
         verify(authService).logout(any(), eq("active-rt"), any());
 
         UUID foreignSessionId = UUID.randomUUID();
-        when(authService.revokeSession(any(), eq(foreignSessionId), any()))
+        when(userSessionService.revokeSession(any(), eq(foreignSessionId), any()))
                 .thenThrow(new ForbiddenScopeException("You are not permitted to revoke another user's session."));
 
         mockMvc.perform(delete("/api/v1/auth/sessions/" + foreignSessionId)
@@ -264,14 +269,14 @@ class AuthControllerTest {
         return jwtTokenService.issueAccessToken(principal, SESSION_ID);
     }
 
-    private UserProfileView sampleProfile() {
-        return new UserProfileView(
+    private UserProfileResponse sampleProfile() {
+        return new UserProfileResponse(
                 USER_ID,
                 "trader_hcm01",
                 "Nguyen Minh An (Synthetic)",
                 List.of("FO_TRADER"),
                 List.of("FX_DEAL_CREATE", "FX_DEAL_READ", "REF_DATA_READ"),
-                List.of(new DeskSummaryView(DESK_ID, "FX_HCM", "Ho Chi Minh FX Spot Desk"))
+                List.of(new DeskSummaryResponse(DESK_ID, "FX_HCM", "Ho Chi Minh FX Spot Desk"))
         );
     }
 }

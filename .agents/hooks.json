@@ -1,0 +1,23 @@
+{
+  "git-branch-guard": {
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "node ./hooks/git-branch-guard.mjs",
+        "timeout": 5
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": ".*(edit|write|replace).*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node ./hooks/git-branch-guard.mjs",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}

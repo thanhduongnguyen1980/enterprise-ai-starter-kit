@@ -1,11 +1,13 @@
 package com.enterprise.tfx.common.security;
 
-import com.enterprise.tfx.common.api.ApiErrorCode;
+import com.enterprise.tfx.common.api.CommonErrorCode;
+import com.enterprise.tfx.common.api.ErrorCode;
 import com.enterprise.tfx.common.api.ProblemDetailFactory;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import org.springframework.beans.factory.ObjectProvider;
@@ -23,8 +25,6 @@ import org.springframework.security.config.annotation.web.configurers.AbstractHt
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.web.cors.CorsConfiguration;
@@ -35,27 +35,29 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 @EnableMethodSecurity
 public class SecurityConfig {
 
+    private static final List<PublicEndpoint> PLATFORM_PUBLIC_ENDPOINTS = List.of(
+            new PublicEndpoint(HttpMethod.GET, "/actuator/health/liveness"),
+            new PublicEndpoint(HttpMethod.GET, "/actuator/health/readiness")
+    );
+
     private final ProblemDetailFactory problemDetailFactory;
     private final ObjectMapper objectMapper;
     private final ObjectProvider<JwtTokenVerifier> jwtTokenVerifierProvider;
     private final ObjectProvider<SessionStatusChecker> sessionStatusCheckerProvider;
+    private final List<PublicEndpoints> modulePublicEndpoints;
 
     public SecurityConfig(
             ProblemDetailFactory problemDetailFactory,
             ObjectMapper objectMapper,
             ObjectProvider<JwtTokenVerifier> jwtTokenVerifierProvider,
-            ObjectProvider<SessionStatusChecker> sessionStatusCheckerProvider
+            ObjectProvider<SessionStatusChecker> sessionStatusCheckerProvider,
+            List<PublicEndpoints> modulePublicEndpoints
     ) {
         this.problemDetailFactory = problemDetailFactory;
         this.objectMapper = objectMapper;
         this.jwtTokenVerifierProvider = jwtTokenVerifierProvider;
         this.sessionStatusCheckerProvider = sessionStatusCheckerProvider;
-    }
-
-    @Bean
-    public PasswordEncoder passwordEncoder() {
-        // BR-AUTH-01: BCrypt cost >= 12
-        return new BCryptPasswordEncoder(12);
+        this.modulePublicEndpoints = modulePublicEndpoints == null ? List.of() : List.copyOf(modulePublicEndpoints);
     }
 
     @Bean
@@ -97,23 +99,26 @@ public class SecurityConfig {
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
-        // CSRF disabled for stateless JSON bearer API; /api/v1/auth/refresh enforces SameSite=Strict cookie + Origin check.
+        List<PublicEndpoint> publicEndpoints = resolvePublicEndpoints();
+
+        // CSRF disabled for stateless JSON bearer API; refresh cookies enforce SameSite=Strict + Origin verification.
         http.cors(Customizer.withDefaults())
                 .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                .authorizeHttpRequests(auth -> auth
-                        .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/v1/auth/login", "/api/v1/auth/refresh").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/actuator/health/liveness", "/actuator/health/readiness").permitAll()
-                        .anyRequest().authenticated()
-                )
+                .authorizeHttpRequests(auth -> {
+                    auth.requestMatchers(HttpMethod.OPTIONS, "/**").permitAll();
+                    for (PublicEndpoint endpoint : publicEndpoints) {
+                        auth.requestMatchers(endpoint.method(), endpoint.path()).permitAll();
+                    }
+                    auth.anyRequest().authenticated();
+                })
                 .exceptionHandling(ex -> ex
                         .authenticationEntryPoint((request, response, authException) ->
                                 writeProblem(
                                         request,
                                         response,
                                         HttpStatus.UNAUTHORIZED,
-                                        ApiErrorCode.AUTH_INVALID_CREDENTIALS,
+                                        CommonErrorCode.AUTH_INVALID_CREDENTIALS,
                                         "Authentication is required to access this resource."
                                 )
                         )
@@ -122,7 +127,7 @@ public class SecurityConfig {
                                         request,
                                         response,
                                         HttpStatus.FORBIDDEN,
-                                        ApiErrorCode.FORBIDDEN_ACCESS,
+                                        CommonErrorCode.FORBIDDEN_ACCESS,
                                         "You do not have permission to perform this action."
                                 )
                         )
@@ -134,7 +139,8 @@ public class SecurityConfig {
                     verifier,
                     sessionStatusCheckerProvider,
                     problemDetailFactory,
-                    objectMapper
+                    objectMapper,
+                    publicEndpoints
             );
             http.addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);
         }
@@ -142,11 +148,19 @@ public class SecurityConfig {
         return http.build();
     }
 
+    private List<PublicEndpoint> resolvePublicEndpoints() {
+        List<PublicEndpoint> resolved = new ArrayList<>(PLATFORM_PUBLIC_ENDPOINTS);
+        for (PublicEndpoints group : modulePublicEndpoints) {
+            resolved.addAll(group.endpoints());
+        }
+        return List.copyOf(resolved);
+    }
+
     private void writeProblem(
             HttpServletRequest request,
             HttpServletResponse response,
             HttpStatus status,
-            ApiErrorCode errorCode,
+            ErrorCode errorCode,
             String detail
     ) throws IOException {
         ProblemDetail problem = problemDetailFactory.create(status, errorCode, detail, request, List.of());

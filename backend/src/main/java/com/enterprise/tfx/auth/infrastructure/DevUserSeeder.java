@@ -25,7 +25,7 @@ import org.springframework.transaction.annotation.Transactional;
  */
 @Component
 @ConditionalOnProperty(name = "tfx.auth.dev-seed.enabled", havingValue = "true")
-public class DevUserSeeder implements ApplicationRunner {
+class DevUserSeeder implements ApplicationRunner {
 
     private static final Logger log = LoggerFactory.getLogger(DevUserSeeder.class);
 

@@ -6,16 +6,16 @@ import org.springframework.http.HttpStatus;
 public class DomainException extends RuntimeException {
 
     private final HttpStatus httpStatus;
-    private final ApiErrorCode errorCode;
+    private final ErrorCode errorCode;
     private final List<FieldValidationError> errors;
 
-    public DomainException(HttpStatus httpStatus, ApiErrorCode errorCode, String detail) {
+    public DomainException(HttpStatus httpStatus, ErrorCode errorCode, String detail) {
         this(httpStatus, errorCode, detail, List.of());
     }
 
     public DomainException(
             HttpStatus httpStatus,
-            ApiErrorCode errorCode,
+            ErrorCode errorCode,
             String detail,
             List<FieldValidationError> errors
     ) {
@@ -29,7 +29,7 @@ public class DomainException extends RuntimeException {
         return httpStatus;
     }
 
-    public ApiErrorCode getErrorCode() {
+    public ErrorCode getErrorCode() {
         return errorCode;
     }
 

@@ -8,7 +8,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 @Component
-public class JpaSessionStatusChecker implements SessionStatusChecker {
+class JpaSessionStatusChecker implements SessionStatusChecker {
 
     private final UserSessionRepository userSessionRepository;
     private final Clock clock;

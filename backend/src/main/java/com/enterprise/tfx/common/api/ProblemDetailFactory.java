@@ -14,7 +14,7 @@ public class ProblemDetailFactory {
 
     public ProblemDetail create(
             HttpStatus status,
-            ApiErrorCode errorCode,
+            ErrorCode errorCode,
             String detail,
             HttpServletRequest request,
             List<FieldValidationError> errors
@@ -25,7 +25,7 @@ public class ProblemDetailFactory {
         if (request != null && request.getRequestURI() != null) {
             problem.setInstance(URI.create(request.getRequestURI()));
         }
-        problem.setProperty("errorCode", errorCode.name());
+        problem.setProperty("errorCode", errorCode.code());
         problem.setProperty("traceId", resolveTraceId(request));
         problem.setProperty("errors", errors == null ? List.of() : List.copyOf(errors));
         return problem;

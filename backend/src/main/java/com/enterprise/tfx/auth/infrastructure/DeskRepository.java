@@ -5,7 +5,7 @@ import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
 
-public interface DeskRepository extends JpaRepository<DeskEntity, UUID> {
+interface DeskRepository extends JpaRepository<DeskEntity, UUID> {
 
     Optional<DeskEntity> findByCode(String code);
 }

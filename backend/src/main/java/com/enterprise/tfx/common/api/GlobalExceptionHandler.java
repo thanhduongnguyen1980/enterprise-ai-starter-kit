@@ -48,7 +48,7 @@ public class GlobalExceptionHandler {
                 .toList();
         return respond(
                 HttpStatus.BAD_REQUEST,
-                ApiErrorCode.VALIDATION_ERROR,
+                CommonErrorCode.VALIDATION_ERROR,
                 "One or more fields failed validation.",
                 request,
                 fieldErrors
@@ -65,7 +65,7 @@ public class GlobalExceptionHandler {
                 .toList();
         return respond(
                 HttpStatus.BAD_REQUEST,
-                ApiErrorCode.VALIDATION_ERROR,
+                CommonErrorCode.VALIDATION_ERROR,
                 "Request parameters failed validation.",
                 request,
                 fieldErrors
@@ -80,7 +80,7 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ProblemDetail> handleMalformedRequest(Exception ex, HttpServletRequest request) {
         return respond(
                 HttpStatus.BAD_REQUEST,
-                ApiErrorCode.VALIDATION_ERROR,
+                CommonErrorCode.VALIDATION_ERROR,
                 "Malformed request body, parameter, or missing required header.",
                 request,
                 List.of()
@@ -94,7 +94,7 @@ public class GlobalExceptionHandler {
     ) {
         return respond(
                 HttpStatus.CONFLICT,
-                ApiErrorCode.CONCURRENT_MODIFICATION,
+                CommonErrorCode.CONCURRENT_MODIFICATION,
                 "The resource was modified by another request. Reload and retry.",
                 request,
                 List.of()
@@ -108,7 +108,7 @@ public class GlobalExceptionHandler {
     ) {
         return respond(
                 HttpStatus.UNAUTHORIZED,
-                ApiErrorCode.AUTH_INVALID_CREDENTIALS,
+                CommonErrorCode.AUTH_INVALID_CREDENTIALS,
                 "Authentication is required or credentials are invalid.",
                 request,
                 List.of()
@@ -122,7 +122,7 @@ public class GlobalExceptionHandler {
     ) {
         return respond(
                 HttpStatus.FORBIDDEN,
-                ApiErrorCode.FORBIDDEN_ACCESS,
+                CommonErrorCode.FORBIDDEN_ACCESS,
                 "You do not have permission to perform this action.",
                 request,
                 List.of()
@@ -134,7 +134,7 @@ public class GlobalExceptionHandler {
         log.error("Unhandled exception while processing request uri={}", request.getRequestURI(), ex);
         return respond(
                 HttpStatus.INTERNAL_SERVER_ERROR,
-                ApiErrorCode.INTERNAL_SERVER_ERROR,
+                CommonErrorCode.INTERNAL_SERVER_ERROR,
                 "An unexpected error occurred. Reference the traceId when contacting support.",
                 request,
                 List.of()
@@ -143,7 +143,7 @@ public class GlobalExceptionHandler {
 
     private ResponseEntity<ProblemDetail> respond(
             HttpStatus status,
-            ApiErrorCode errorCode,
+            ErrorCode errorCode,
             String detail,
             HttpServletRequest request,
             List<FieldValidationError> errors

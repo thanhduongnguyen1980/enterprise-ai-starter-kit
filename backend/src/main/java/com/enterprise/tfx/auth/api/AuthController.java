@@ -3,6 +3,9 @@ package com.enterprise.tfx.auth.api;
 import com.enterprise.tfx.auth.application.AuthService;
 import com.enterprise.tfx.auth.application.AuthTokenResult;
 import com.enterprise.tfx.auth.application.ClientContext;
+import com.enterprise.tfx.auth.application.UserProfileResponse;
+import com.enterprise.tfx.auth.application.UserSessionResponse;
+import com.enterprise.tfx.auth.application.UserSessionService;
 import com.enterprise.tfx.auth.domain.InvalidTokenException;
 import com.enterprise.tfx.auth.domain.TokenReuseDetectedException;
 import com.enterprise.tfx.auth.infrastructure.ClientMetadataSanitizer;
@@ -31,20 +34,20 @@ import org.springframework.web.bind.annotation.RestController;
 public class AuthController {
 
     private final AuthService authService;
-    private final AuthMapper authMapper;
+    private final UserSessionService userSessionService;
     private final CurrentUserProvider currentUserProvider;
     private final RefreshTokenCookieHelper cookieHelper;
     private final ClientMetadataSanitizer clientMetadataSanitizer;
 
     public AuthController(
             AuthService authService,
-            AuthMapper authMapper,
+            UserSessionService userSessionService,
             CurrentUserProvider currentUserProvider,
             RefreshTokenCookieHelper cookieHelper,
             ClientMetadataSanitizer clientMetadataSanitizer
     ) {
         this.authService = authService;
-        this.authMapper = authMapper;
+        this.userSessionService = userSessionService;
         this.currentUserProvider = currentUserProvider;
         this.cookieHelper = cookieHelper;
         this.clientMetadataSanitizer = clientMetadataSanitizer;
@@ -62,7 +65,7 @@ public class AuthController {
                 buildClientContext(servletRequest)
         );
         cookieHelper.attachRefreshCookie(servletResponse, result.rawRefreshToken());
-        return ResponseEntity.ok(authMapper.toLoginResponse(result));
+        return ResponseEntity.ok(LoginResponse.from(result));
     }
 
     @PostMapping("/refresh")
@@ -81,7 +84,7 @@ public class AuthController {
         try {
             AuthTokenResult result = authService.refresh(rawRefreshToken, buildClientContext(servletRequest));
             cookieHelper.attachRefreshCookie(servletResponse, result.rawRefreshToken());
-            return ResponseEntity.ok(authMapper.toLoginResponse(result));
+            return ResponseEntity.ok(LoginResponse.from(result));
         } catch (TokenReuseDetectedException | InvalidTokenException ex) {
             cookieHelper.clearRefreshCookie(servletResponse);
             throw ex;
@@ -117,17 +120,14 @@ public class AuthController {
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<UserProfileResponse> getCurrentUser() {
         AuthenticatedUser currentUser = currentUserProvider.requireCurrentUser();
-        return ResponseEntity.ok(authMapper.toUserProfileResponse(authService.getCurrentUserProfile(currentUser)));
+        return ResponseEntity.ok(userSessionService.getCurrentUserProfile(currentUser));
     }
 
     @GetMapping("/sessions")
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<List<UserSessionResponse>> listUserSessions() {
         AuthenticatedUser currentUser = currentUserProvider.requireCurrentUser();
-        List<UserSessionResponse> sessions = authService.listActiveSessions(currentUser).stream()
-                .map(authMapper::toUserSessionResponse)
-                .toList();
-        return ResponseEntity.ok(sessions);
+        return ResponseEntity.ok(userSessionService.listActiveSessions(currentUser));
     }
 
     @DeleteMapping("/sessions/{sessionId}")
@@ -138,7 +138,7 @@ public class AuthController {
             HttpServletResponse servletResponse
     ) {
         AuthenticatedUser currentUser = currentUserProvider.requireCurrentUser();
-        boolean revokedCurrentSession = authService.revokeSession(
+        boolean revokedCurrentSession = userSessionService.revokeSession(
                 currentUser,
                 sessionId,
                 buildClientContext(servletRequest)

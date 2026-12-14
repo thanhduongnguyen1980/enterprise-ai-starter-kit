@@ -15,7 +15,9 @@
 # Java / Maven / Gradle
 backend/target/
 backend/.mvn/timing.properties
+logs/
 *.log
+*.log.*.gz
 
 # Node / Frontend
 frontend/node_modules/

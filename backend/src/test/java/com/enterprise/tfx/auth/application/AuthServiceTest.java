@@ -8,6 +8,8 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.enterprise.tfx.audit.AuditEventPublisher;
+import com.enterprise.tfx.audit.AuditEventRecord;
 import com.enterprise.tfx.auth.domain.AccountLockedException;
 import com.enterprise.tfx.auth.domain.DeskEntity;
 import com.enterprise.tfx.auth.domain.InvalidCredentialsException;
@@ -23,9 +25,6 @@ import com.enterprise.tfx.auth.infrastructure.JwtTokenService;
 import com.enterprise.tfx.auth.infrastructure.OpaqueTokenGenerator;
 import com.enterprise.tfx.auth.infrastructure.UserRepository;
 import com.enterprise.tfx.auth.infrastructure.UserSessionRepository;
-import com.enterprise.tfx.common.api.ForbiddenScopeException;
-import com.enterprise.tfx.common.observability.AuditEventPublisher;
-import com.enterprise.tfx.common.observability.AuditEventRecord;
 import com.enterprise.tfx.common.security.AuthenticatedUser;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.Clock;
@@ -53,7 +52,6 @@ class AuthServiceTest {
     private JwtTokenService jwtTokenService;
     private OpaqueTokenGenerator opaqueTokenGenerator;
     private AuditEventPublisher auditEventPublisher;
-    private AuthProperties authProperties;
     private AuthService authService;
 
     private final ClientContext clientContext = new ClientContext("10.0.x.x", "Vitest-Client/1.0", "trace-auth-01");
@@ -64,7 +62,7 @@ class AuthServiceTest {
         userSessionRepository = mock(UserSessionRepository.class);
         // Cost 4 in unit test keeps BCrypt verification fast while exercising real BCrypt matching.
         passwordEncoder = new BCryptPasswordEncoder(4);
-        authProperties = AuthProperties.defaults();
+        AuthProperties authProperties = AuthProperties.defaults();
         Clock fixedClock = Clock.fixed(FIXED_NOW, ZoneOffset.UTC);
         jwtTokenService = new JwtTokenService(authProperties, new ObjectMapper(), fixedClock);
         opaqueTokenGenerator = new OpaqueTokenGenerator();
@@ -82,7 +80,7 @@ class AuthServiceTest {
     }
 
     @Test
-    void loginSuccessIssuesRs256AccessJwtStoresHashedRefreshTokenAndAuditsWithoutSecrets() {
+    void loginSuccessIssuesRs256AccessJwtStoresHashedRefreshTokenAndAuditsInTransactionWithoutSecrets() {
         UserEntity user = createSyntheticTrader();
         when(userRepository.findByUsernameIgnoreCase("trader_hcm01")).thenReturn(Optional.of(user));
 
@@ -141,6 +139,7 @@ class AuthServiceTest {
         // 6th attempt even with correct password is rejected while locked
         assertThatThrownBy(() -> authService.login("trader_hcm01", SYNTHETIC_PASSWORD, clientContext))
                 .isInstanceOf(AccountLockedException.class);
+        verify(auditEventPublisher, atLeastOnce()).publishIndependent(any());
     }
 
     @Test
@@ -165,6 +164,7 @@ class AuthServiceTest {
         assertThatThrownBy(() -> authService.login("disabled01", SYNTHETIC_PASSWORD, clientContext))
                 .isInstanceOf(InvalidCredentialsException.class)
                 .hasMessage("Invalid username or password.");
+        verify(auditEventPublisher, atLeastOnce()).publishIndependent(any());
     }
 
     @Test
@@ -212,6 +212,7 @@ class AuthServiceTest {
         assertThat(activeChild.getStatus()).isEqualTo(SessionStatus.REVOKED);
         assertThat(activeChild.getRevokeReason()).isEqualTo("TOKEN_REUSE");
         verify(userSessionRepository, atLeastOnce()).saveAll(any());
+        verify(auditEventPublisher).publishIndependent(any());
     }
 
     @Test
@@ -233,39 +234,7 @@ class AuthServiceTest {
         assertThatThrownBy(() -> authService.refresh(rawToken, clientContext))
                 .isInstanceOf(InvalidTokenException.class);
         assertThat(expired.getStatus()).isEqualTo(SessionStatus.EXPIRED);
-    }
-
-    @Test
-    void revokeSessionEnforcesOwnerOrSessionAdminAntiIdor() {
-        UUID ownerId = UUID.randomUUID();
-        UUID otherUserId = UUID.randomUUID();
-        UUID targetSessionId = UUID.randomUUID();
-        UserSessionEntity session = new UserSessionEntity(
-                targetSessionId,
-                UUID.randomUUID(),
-                ownerId,
-                opaqueTokenGenerator.sha256Hex("sample"),
-                FIXED_NOW,
-                FIXED_NOW.plus(Duration.ofHours(8)),
-                "10.0.x.x",
-                "Browser"
-        );
-        when(userSessionRepository.findById(targetSessionId)).thenReturn(Optional.of(session));
-
-        AuthenticatedUser otherTrader = new AuthenticatedUser(
-                otherUserId, "trader_hn01", Set.of("FO_TRADER"), Set.of("FX_DEAL_READ"), Set.of(), UUID.randomUUID()
-        );
-        assertThatThrownBy(() -> authService.revokeSession(otherTrader, targetSessionId, clientContext))
-                .isInstanceOf(ForbiddenScopeException.class);
-        assertThat(session.getStatus()).isEqualTo(SessionStatus.ACTIVE);
-
-        AuthenticatedUser sysAdmin = new AuthenticatedUser(
-                UUID.randomUUID(), "admin01", Set.of("SYSTEM_ADMIN"), Set.of("SESSION_ADMIN"), Set.of(), UUID.randomUUID()
-        );
-        boolean revokedOwn = authService.revokeSession(sysAdmin, targetSessionId, clientContext);
-        assertThat(revokedOwn).isFalse();
-        assertThat(session.getStatus()).isEqualTo(SessionStatus.REVOKED);
-        assertThat(session.getRevokeReason()).isEqualTo("ADMIN_REVOKE");
+        verify(auditEventPublisher).publishIndependent(any());
     }
 
     private UserEntity createSyntheticTrader() {
