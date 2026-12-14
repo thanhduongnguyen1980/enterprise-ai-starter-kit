@@ -45,19 +45,24 @@ public class SecurityConfig {
     private final ObjectProvider<JwtTokenVerifier> jwtTokenVerifierProvider;
     private final ObjectProvider<SessionStatusChecker> sessionStatusCheckerProvider;
     private final List<PublicEndpoints> modulePublicEndpoints;
+    private final List<PasswordChangeAllowedEndpoints> modulePasswordChangeAllowedEndpoints;
 
     public SecurityConfig(
             ProblemDetailFactory problemDetailFactory,
             ObjectMapper objectMapper,
             ObjectProvider<JwtTokenVerifier> jwtTokenVerifierProvider,
             ObjectProvider<SessionStatusChecker> sessionStatusCheckerProvider,
-            List<PublicEndpoints> modulePublicEndpoints
+            List<PublicEndpoints> modulePublicEndpoints,
+            List<PasswordChangeAllowedEndpoints> modulePasswordChangeAllowedEndpoints
     ) {
         this.problemDetailFactory = problemDetailFactory;
         this.objectMapper = objectMapper;
         this.jwtTokenVerifierProvider = jwtTokenVerifierProvider;
         this.sessionStatusCheckerProvider = sessionStatusCheckerProvider;
         this.modulePublicEndpoints = modulePublicEndpoints == null ? List.of() : List.copyOf(modulePublicEndpoints);
+        this.modulePasswordChangeAllowedEndpoints = modulePasswordChangeAllowedEndpoints == null
+                ? List.of()
+                : List.copyOf(modulePasswordChangeAllowedEndpoints);
     }
 
     @Bean
@@ -140,7 +145,8 @@ public class SecurityConfig {
                     sessionStatusCheckerProvider,
                     problemDetailFactory,
                     objectMapper,
-                    publicEndpoints
+                    publicEndpoints,
+                    resolvePasswordChangeAllowedEndpoints()
             );
             http.addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);
         }
@@ -151,6 +157,14 @@ public class SecurityConfig {
     private List<PublicEndpoint> resolvePublicEndpoints() {
         List<PublicEndpoint> resolved = new ArrayList<>(PLATFORM_PUBLIC_ENDPOINTS);
         for (PublicEndpoints group : modulePublicEndpoints) {
+            resolved.addAll(group.endpoints());
+        }
+        return List.copyOf(resolved);
+    }
+
+    private List<PublicEndpoint> resolvePasswordChangeAllowedEndpoints() {
+        List<PublicEndpoint> resolved = new ArrayList<>();
+        for (PasswordChangeAllowedEndpoints group : modulePasswordChangeAllowedEndpoints) {
             resolved.addAll(group.endpoints());
         }
         return List.copyOf(resolved);

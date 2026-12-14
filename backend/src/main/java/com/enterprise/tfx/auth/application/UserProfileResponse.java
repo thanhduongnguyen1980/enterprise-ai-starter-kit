@@ -10,8 +10,20 @@ public record UserProfileResponse(
         String fullName,
         List<String> roles,
         List<String> authorities,
-        List<DeskSummaryResponse> desks
+        List<DeskSummaryResponse> desks,
+        boolean mustChangePassword
 ) {
+    public UserProfileResponse(
+            UUID userId,
+            String username,
+            String fullName,
+            List<String> roles,
+            List<String> authorities,
+            List<DeskSummaryResponse> desks
+    ) {
+        this(userId, username, fullName, roles, authorities, desks, false);
+    }
+
     public static UserProfileResponse from(UserEntity user) {
         List<DeskSummaryResponse> desks = user.getActiveDesksSorted().stream()
                 .map(desk -> new DeskSummaryResponse(desk.getDeskId(), desk.getCode(), desk.getName()))
@@ -22,7 +34,8 @@ public record UserProfileResponse(
                 user.getFullName(),
                 List.copyOf(user.resolveRoleCodes()),
                 List.copyOf(user.resolveAuthorities()),
-                desks
+                desks,
+                user.isMustChangePassword()
         );
     }
 }

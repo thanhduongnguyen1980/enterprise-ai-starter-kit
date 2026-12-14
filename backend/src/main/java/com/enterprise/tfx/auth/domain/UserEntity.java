@@ -51,6 +51,24 @@ public class UserEntity {
     @Column(name = "locked_until_utc")
     private Instant lockedUntilUtc;
 
+    @Column(name = "locked_at_utc")
+    private Instant lockedAtUtc;
+
+    @Column(name = "locked_by")
+    private UUID lockedBy;
+
+    @Column(name = "locked_reason", length = 500)
+    private String lockedReason;
+
+    @Column(name = "must_change_password", nullable = false)
+    private boolean mustChangePassword;
+
+    @Column(name = "temp_password_expires_at_utc")
+    private Instant tempPasswordExpiresAtUtc;
+
+    @Column(name = "password_changed_at_utc")
+    private Instant passwordChangedAtUtc;
+
     @Column(name = "last_login_at_utc")
     private Instant lastLoginAtUtc;
 
@@ -58,8 +76,14 @@ public class UserEntity {
     @Column(name = "version", nullable = false)
     private Long version;
 
+    @Column(name = "created_by", updatable = false)
+    private UUID createdBy;
+
     @Column(name = "created_at_utc", nullable = false, updatable = false)
     private Instant createdAtUtc;
+
+    @Column(name = "updated_by")
+    private UUID updatedBy;
 
     @Column(name = "updated_at_utc", nullable = false)
     private Instant updatedAtUtc;
@@ -107,11 +131,91 @@ public class UserEntity {
         return status == UserStatus.DISABLED;
     }
 
+    public boolean isPermanentlyLocked() {
+        return status == UserStatus.LOCKED && lockedUntilUtc == null;
+    }
+
     public boolean isLockedAt(Instant now) {
-        if (status == UserStatus.LOCKED && lockedUntilUtc == null) {
+        if (isPermanentlyLocked()) {
             return true;
         }
         return lockedUntilUtc != null && now.isBefore(lockedUntilUtc);
+    }
+
+    public UserLockType resolveLockTypeAt(Instant now) {
+        if (isPermanentlyLocked()) {
+            return UserLockType.PERMANENT_ADMIN;
+        }
+        if (lockedUntilUtc != null && now.isBefore(lockedUntilUtc)) {
+            return UserLockType.TEMPORARY_BRUTE_FORCE;
+        }
+        return UserLockType.NONE;
+    }
+
+    public boolean isTemporaryPasswordExpiredAt(Instant now) {
+        return mustChangePassword && tempPasswordExpiresAtUtc != null && !now.isBefore(tempPasswordExpiresAtUtc);
+    }
+
+    public void initializeCreatedBy(UUID actorId) {
+        this.createdBy = actorId;
+        this.updatedBy = actorId;
+    }
+
+    public void updateProfile(String newFullName, String newEmail, UUID actorId, Instant now) {
+        this.fullName = newFullName.trim();
+        this.email = newEmail.trim().toLowerCase(Locale.ROOT);
+        this.updatedBy = actorId;
+        this.updatedAtUtc = now;
+    }
+
+    public void adminLock(UUID actorId, String reason, Instant now) {
+        this.status = UserStatus.LOCKED;
+        this.lockedUntilUtc = null;
+        this.lockedAtUtc = now;
+        this.lockedBy = actorId;
+        this.lockedReason = reason.trim();
+        this.updatedBy = actorId;
+        this.updatedAtUtc = now;
+    }
+
+    public void adminUnlock(UUID actorId, Instant now) {
+        this.status = UserStatus.ACTIVE;
+        this.failedLoginAttempts = 0;
+        this.lockedUntilUtc = null;
+        this.lockedAtUtc = null;
+        this.lockedBy = null;
+        this.lockedReason = null;
+        this.updatedBy = actorId;
+        this.updatedAtUtc = now;
+    }
+
+    public void applyTemporaryPassword(String encodedPasswordHash, Instant expiresAtUtc, UUID actorId, Instant now) {
+        this.passwordHash = encodedPasswordHash;
+        this.mustChangePassword = true;
+        this.tempPasswordExpiresAtUtc = expiresAtUtc;
+        this.passwordChangedAtUtc = now;
+        // Clear temporary brute-force lockout if user forgot password, without ever overriding admin lock/disabled.
+        if (this.status == UserStatus.LOCKED && this.lockedUntilUtc != null) {
+            this.status = UserStatus.ACTIVE;
+            this.failedLoginAttempts = 0;
+            this.lockedUntilUtc = null;
+        }
+        this.updatedBy = actorId;
+        this.updatedAtUtc = now;
+    }
+
+    public void changePassword(String encodedPasswordHash, Instant now) {
+        this.passwordHash = encodedPasswordHash;
+        this.mustChangePassword = false;
+        this.tempPasswordExpiresAtUtc = null;
+        this.passwordChangedAtUtc = now;
+        this.updatedBy = this.userId;
+        this.updatedAtUtc = now;
+    }
+
+    public void touchUpdatedBy(UUID actorId, Instant now) {
+        this.updatedBy = actorId;
+        this.updatedAtUtc = now;
     }
 
     /**
@@ -222,12 +326,52 @@ public class UserEntity {
         return lockedUntilUtc;
     }
 
+    public Instant getLockedAtUtc() {
+        return lockedAtUtc;
+    }
+
+    public UUID getLockedBy() {
+        return lockedBy;
+    }
+
+    public String getLockedReason() {
+        return lockedReason;
+    }
+
+    public boolean isMustChangePassword() {
+        return mustChangePassword;
+    }
+
+    public Instant getTempPasswordExpiresAtUtc() {
+        return tempPasswordExpiresAtUtc;
+    }
+
+    public Instant getPasswordChangedAtUtc() {
+        return passwordChangedAtUtc;
+    }
+
     public Instant getLastLoginAtUtc() {
         return lastLoginAtUtc;
     }
 
     public Long getVersion() {
         return version;
+    }
+
+    public UUID getCreatedBy() {
+        return createdBy;
+    }
+
+    public Instant getCreatedAtUtc() {
+        return createdAtUtc;
+    }
+
+    public UUID getUpdatedBy() {
+        return updatedBy;
+    }
+
+    public Instant getUpdatedAtUtc() {
+        return updatedAtUtc;
     }
 
     public Set<RoleEntity> getRoles() {

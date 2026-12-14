@@ -4,6 +4,10 @@ public enum CommonErrorCode implements ErrorCode {
     VALIDATION_ERROR("https://errors.enterprise.internal/validation-failed", "Validation Failed"),
     AUTH_INVALID_CREDENTIALS("https://errors.enterprise.internal/auth-invalid-credentials", "Authentication Failed"),
     AUTH_TOKEN_EXPIRED("https://errors.enterprise.internal/auth-token-expired", "Token Expired"),
+    AUTH_PASSWORD_CHANGE_REQUIRED(
+            "https://errors.enterprise.internal/auth-password-change-required",
+            "Password Change Required"
+    ),
     FORBIDDEN_ACCESS("https://errors.enterprise.internal/forbidden-access", "Forbidden"),
     FORBIDDEN_DESK_SCOPE("https://errors.enterprise.internal/forbidden-desk-scope", "Desk Scope Violation"),
     RESOURCE_NOT_FOUND("https://errors.enterprise.internal/resource-not-found", "Resource Not Found"),

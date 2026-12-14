@@ -10,13 +10,20 @@ import {
 import { registerAccessTokenRefresher, setInMemoryAccessToken } from '../../../api/client';
 import { ApiProblemError } from '../../../lib/problemDetailMapper';
 import {
+  changePasswordApi,
   getCurrentUserApi,
   loginApi,
   logoutAllApi,
   logoutApi,
   refreshSessionApi,
 } from '../api/authApi';
-import type { AuthStatus, LoginRequest, LoginResponse, UserProfile } from '../types';
+import type {
+  AuthStatus,
+  ChangePasswordRequest,
+  LoginRequest,
+  LoginResponse,
+  UserProfile,
+} from '../types';
 
 export interface AuthContextValue {
   status: AuthStatus;
@@ -26,6 +33,7 @@ export interface AuthContextValue {
   login: (credentials: LoginRequest) => Promise<LoginResponse>;
   logout: () => Promise<void>;
   logoutAll: () => Promise<void>;
+  changePassword: (payload: ChangePasswordRequest) => Promise<void>;
   refreshProfile: () => Promise<UserProfile>;
 }
 
@@ -151,6 +159,14 @@ export function AuthProvider({
     }
   }, [clearAuthState]);
 
+  const changePassword = useCallback(
+    async (payload: ChangePasswordRequest): Promise<void> => {
+      await changePasswordApi(payload);
+      clearAuthState('Password changed successfully. Please sign in with your new password.');
+    },
+    [clearAuthState],
+  );
+
   const refreshProfile = useCallback(async (): Promise<UserProfile> => {
     const profile = await getCurrentUserApi();
     setUser(profile);
@@ -170,9 +186,10 @@ export function AuthProvider({
       login,
       logout,
       logoutAll,
+      changePassword,
       refreshProfile,
     }),
-    [status, user, sessionNotice, clearSessionNotice, login, logout, logoutAll, refreshProfile],
+    [status, user, sessionNotice, clearSessionNotice, login, logout, logoutAll, changePassword, refreshProfile],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

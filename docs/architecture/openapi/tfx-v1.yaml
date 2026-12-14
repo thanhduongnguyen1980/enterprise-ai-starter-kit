@@ -15,7 +15,9 @@ security:
   - bearerAuth: []
 tags:
   - name: Auth
-    description: Built-in authentication (Option A), rotating HttpOnly refresh cookies, and session management
+    description: Built-in authentication (Option A), rotating HttpOnly refresh cookies, password change, and session management
+  - name: UserManagement
+    description: Administrative user lifecycle, RBAC role/desk assignment, account lock/unlock, password reset, and read-only audit lookup (SYSTEM_ADMIN / AUDITOR)
   - name: ReferenceData
     description: Currencies, currency pairs, counterparties, books, and Book-level STP configuration
   - name: FxDeals
@@ -140,6 +142,388 @@ paths:
       responses:
         '204':
           description: Session revoked
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/auth/change-password:
+    post:
+      tags: [Auth]
+      operationId: changePassword
+      summary: Change current user password (allowed when mustChangePassword is true; revokes active sessions)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangePasswordRequest'
+      responses:
+        '204':
+          description: Password changed successfully; all active sessions revoked and refresh cookie cleared
+          headers:
+            Set-Cookie:
+              description: Clears `tfx_rt` refresh token cookie
+              schema:
+                type: string
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+
+  /api/v1/users:
+    get:
+      tags: [UserManagement]
+      operationId: listUsers
+      summary: List, search, filter, and sort users (USER_READ authority required)
+      parameters:
+        - name: query
+          in: query
+          required: false
+          description: Case-insensitive keyword search across username, fullName, and email
+          schema:
+            type: string
+            maxLength: 128
+        - name: username
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 64
+        - name: email
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 160
+        - name: status
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/UserStatus'
+        - name: roleCode
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 32
+        - name: deskId
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: sortBy
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/UserSortField'
+            default: createdAtUtc
+        - name: sortDir
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/SortDirection'
+            default: DESC
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/SizeParam'
+      responses:
+        '200':
+          description: Paginated list of users
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminUserPageResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+    post:
+      tags: [UserManagement]
+      operationId: createUser
+      summary: Create a new user with server-generated temporary password (USER_ADMIN authority required)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateUserRequest'
+      responses:
+        '201':
+          description: User created with one-time temporary password (must change on first login)
+          headers:
+            Location:
+              description: Canonical URI of the created user
+              schema:
+                type: string
+            Cache-Control:
+              description: Set to `no-store` so temporary credentials are never cached
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreateUserResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+
+  /api/v1/users/roles:
+    get:
+      tags: [UserManagement]
+      operationId: listRoles
+      summary: List canonical RBAC roles and derived authorities (USER_READ authority required)
+      responses:
+        '200':
+          description: Canonical RBAC roles
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RoleSummaryResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/users/desks:
+    get:
+      tags: [UserManagement]
+      operationId: listDesks
+      summary: List trading desks available for user scope assignment (USER_READ authority required)
+      responses:
+        '200':
+          description: Trading desks
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DeskDetailResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/users/{userId}:
+    get:
+      tags: [UserManagement]
+      operationId: getUser
+      summary: Retrieve detailed user status, lock metadata, roles, desks, and active session count (USER_READ authority required)
+      parameters:
+        - $ref: '#/components/parameters/UserIdPath'
+      responses:
+        '200':
+          description: User details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminUserDetailResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    put:
+      tags: [UserManagement]
+      operationId: updateUser
+      summary: Update user profile details and desk assignments with optimistic lock (USER_ADMIN authority required)
+      parameters:
+        - $ref: '#/components/parameters/UserIdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateUserRequest'
+      responses:
+        '200':
+          description: Updated user details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminUserDetailResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+
+  /api/v1/users/{userId}/roles:
+    put:
+      tags: [UserManagement]
+      operationId: updateUserRoles
+      summary: Replace user roles (and optional desks) enforcing Role SoD, self-demotion, last-admin protection, and immediate session revocation (USER_ADMIN authority required)
+      parameters:
+        - $ref: '#/components/parameters/UserIdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateUserRolesRequest'
+      responses:
+        '200':
+          description: User roles updated and active sessions revoked
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminUserDetailResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+
+  /api/v1/users/{userId}/lock:
+    post:
+      tags: [UserManagement]
+      operationId: lockUser
+      summary: Administratively lock a user account and immediately revoke all active sessions (USER_ADMIN authority required)
+      parameters:
+        - $ref: '#/components/parameters/UserIdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserStatusActionRequest'
+      responses:
+        '200':
+          description: User locked and active sessions revoked
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminUserDetailResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/v1/users/{userId}/unlock:
+    post:
+      tags: [UserManagement]
+      operationId: unlockUser
+      summary: Unlock a locked user account and reset failed login counters (USER_ADMIN authority required)
+      parameters:
+        - $ref: '#/components/parameters/UserIdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserStatusActionRequest'
+      responses:
+        '200':
+          description: User unlocked
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminUserDetailResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/v1/users/{userId}/reset-password:
+    post:
+      tags: [UserManagement]
+      operationId: resetUserPassword
+      summary: Generate a one-time 24h temporary password, force password change on next login, and revoke all active sessions (USER_ADMIN authority required)
+      parameters:
+        - $ref: '#/components/parameters/UserIdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserStatusActionRequest'
+      responses:
+        '200':
+          description: Temporary password issued once and active sessions revoked
+          headers:
+            Cache-Control:
+              description: Set to `no-store` so temporary credentials are never cached
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResetUserPasswordResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/v1/users/{userId}/sessions:
+    get:
+      tags: [UserManagement]
+      operationId: listTargetUserSessions
+      summary: List active sessions for a specific user (USER_READ authority required)
+      parameters:
+        - $ref: '#/components/parameters/UserIdPath'
+      responses:
+        '200':
+          description: Active sessions owned by target user
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/UserSessionResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -622,6 +1006,13 @@ components:
       schema:
         type: string
         format: uuid
+    UserIdPath:
+      name: userId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
     PageParam:
       name: page
       in: query
@@ -738,6 +1129,21 @@ components:
             - AUTH_TOKEN_EXPIRED
             - AUTH_TOKEN_REUSE_DETECTED
             - AUTH_ACCOUNT_LOCKED
+            - AUTH_PASSWORD_CHANGE_REQUIRED
+            - AUTH_TEMP_PASSWORD_EXPIRED
+            - PASSWORD_POLICY_VIOLATION
+            - USER_NOT_FOUND
+            - USER_ALREADY_EXISTS
+            - USER_ALREADY_LOCKED
+            - USER_NOT_LOCKED
+            - INVALID_USER_STATUS_TRANSITION
+            - SELF_ACCOUNT_LOCK_NOT_ALLOWED
+            - SELF_ROLE_DOWNGRADE_NOT_ALLOWED
+            - SELF_PASSWORD_RESET_NOT_ALLOWED
+            - LAST_ADMIN_PROTECTION
+            - ROLE_SOD_VIOLATION
+            - DESK_ASSIGNMENT_REQUIRED
+            - INVALID_ROLE_OR_DESK
             - FORBIDDEN_ACCESS
             - FORBIDDEN_DESK_SCOPE
             - MAKER_CHECKER_VIOLATION
@@ -772,7 +1178,7 @@ components:
 
     UserProfileResponse:
       type: object
-      required: [userId, username, fullName, roles, authorities, desks]
+      required: [userId, username, fullName, roles, authorities, desks, mustChangePassword]
       properties:
         userId:
           type: string
@@ -793,6 +1199,343 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/DeskSummary'
+        mustChangePassword:
+          type: boolean
+
+    ChangePasswordRequest:
+      type: object
+      required: [currentPassword, newPassword]
+      properties:
+        currentPassword:
+          type: string
+          format: password
+          minLength: 1
+          maxLength: 128
+        newPassword:
+          type: string
+          format: password
+          minLength: 12
+          maxLength: 128
+
+    UserStatus:
+      type: string
+      enum: [ACTIVE, LOCKED, DISABLED]
+
+    UserLockType:
+      type: string
+      enum: [NONE, TEMPORARY_BRUTE_FORCE, PERMANENT_ADMIN]
+
+    UserSortField:
+      type: string
+      enum: [createdAtUtc, username, fullName, status, lastLoginAtUtc, updatedAtUtc]
+
+    SortDirection:
+      type: string
+      enum: [ASC, DESC]
+
+    RoleSummaryResponse:
+      type: object
+      required: [roleId, code, name, authorities]
+      properties:
+        roleId:
+          type: string
+          format: uuid
+        code:
+          type: string
+        name:
+          type: string
+        authorities:
+          type: array
+          items:
+            type: string
+
+    DeskDetailResponse:
+      type: object
+      required: [deskId, code, name, legalEntityCode, status]
+      properties:
+        deskId:
+          type: string
+          format: uuid
+        code:
+          type: string
+        name:
+          type: string
+        legalEntityCode:
+          type: string
+        status:
+          type: string
+          enum: [ACTIVE, INACTIVE]
+
+    CreateUserRequest:
+      type: object
+      required: [username, fullName, email, roleCodes]
+      properties:
+        username:
+          type: string
+          minLength: 3
+          maxLength: 64
+          pattern: '^[a-zA-Z0-9._-]+$'
+        fullName:
+          type: string
+          minLength: 2
+          maxLength: 128
+        email:
+          type: string
+          format: email
+          maxLength: 160
+        roleCodes:
+          type: array
+          minItems: 1
+          uniqueItems: true
+          items:
+            type: string
+            minLength: 1
+            maxLength: 32
+        deskIds:
+          type: array
+          uniqueItems: true
+          items:
+            type: string
+            format: uuid
+
+    UpdateUserRequest:
+      type: object
+      required: [fullName, email, expectedVersion]
+      properties:
+        fullName:
+          type: string
+          minLength: 2
+          maxLength: 128
+        email:
+          type: string
+          format: email
+          maxLength: 160
+        deskIds:
+          type: array
+          uniqueItems: true
+          items:
+            type: string
+            format: uuid
+        expectedVersion:
+          type: integer
+          format: int64
+          minimum: 0
+
+    UpdateUserRolesRequest:
+      type: object
+      required: [roleCodes, reason, expectedVersion]
+      properties:
+        roleCodes:
+          type: array
+          minItems: 1
+          uniqueItems: true
+          items:
+            type: string
+            minLength: 1
+            maxLength: 32
+        deskIds:
+          type: [array, "null"]
+          uniqueItems: true
+          items:
+            type: string
+            format: uuid
+        reason:
+          type: string
+          minLength: 3
+          maxLength: 500
+        expectedVersion:
+          type: integer
+          format: int64
+          minimum: 0
+
+    UserStatusActionRequest:
+      type: object
+      required: [expectedVersion, reason]
+      properties:
+        expectedVersion:
+          type: integer
+          format: int64
+          minimum: 0
+        reason:
+          type: string
+          minLength: 3
+          maxLength: 500
+
+    AdminUserSummaryResponse:
+      type: object
+      required: [userId, username, fullName, email, status, lockType, mustChangePassword, roles, desks, createdAtUtc, updatedAtUtc, version]
+      properties:
+        userId:
+          type: string
+          format: uuid
+        username:
+          type: string
+        fullName:
+          type: string
+        email:
+          type: string
+        status:
+          $ref: '#/components/schemas/UserStatus'
+        lockType:
+          $ref: '#/components/schemas/UserLockType'
+        mustChangePassword:
+          type: boolean
+        roles:
+          type: array
+          items:
+            type: string
+        desks:
+          type: array
+          items:
+            $ref: '#/components/schemas/DeskSummary'
+        lastLoginAtUtc:
+          type: [string, "null"]
+          format: date-time
+        createdAtUtc:
+          type: string
+          format: date-time
+        updatedAtUtc:
+          type: string
+          format: date-time
+        version:
+          type: integer
+          format: int64
+
+    AdminUserDetailResponse:
+      type: object
+      required:
+        - userId
+        - username
+        - fullName
+        - email
+        - status
+        - lockType
+        - failedLoginAttempts
+        - mustChangePassword
+        - roles
+        - authorities
+        - desks
+        - activeSessionCount
+        - createdAtUtc
+        - updatedAtUtc
+        - version
+      properties:
+        userId:
+          type: string
+          format: uuid
+        username:
+          type: string
+        fullName:
+          type: string
+        email:
+          type: string
+        status:
+          $ref: '#/components/schemas/UserStatus'
+        lockType:
+          $ref: '#/components/schemas/UserLockType'
+        failedLoginAttempts:
+          type: integer
+        lockedUntilUtc:
+          type: [string, "null"]
+          format: date-time
+        lockedAtUtc:
+          type: [string, "null"]
+          format: date-time
+        lockedBy:
+          type: [string, "null"]
+          format: uuid
+        lockedReason:
+          type: [string, "null"]
+        mustChangePassword:
+          type: boolean
+        tempPasswordExpiresAtUtc:
+          type: [string, "null"]
+          format: date-time
+        passwordChangedAtUtc:
+          type: [string, "null"]
+          format: date-time
+        lastLoginAtUtc:
+          type: [string, "null"]
+          format: date-time
+        roles:
+          type: array
+          items:
+            type: string
+        authorities:
+          type: array
+          items:
+            type: string
+        desks:
+          type: array
+          items:
+            $ref: '#/components/schemas/DeskSummary'
+        activeSessionCount:
+          type: integer
+          format: int64
+        createdBy:
+          type: [string, "null"]
+          format: uuid
+        createdAtUtc:
+          type: string
+          format: date-time
+        updatedBy:
+          type: [string, "null"]
+          format: uuid
+        updatedAtUtc:
+          type: string
+          format: date-time
+        version:
+          type: integer
+          format: int64
+
+    AdminUserPageResponse:
+      type: object
+      required: [items, page, size, totalElements, totalPages]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminUserSummaryResponse'
+        page:
+          type: integer
+        size:
+          type: integer
+        totalElements:
+          type: integer
+          format: int64
+        totalPages:
+          type: integer
+
+    CreateUserResponse:
+      type: object
+      required: [user, temporaryPassword, temporaryPasswordExpiresAtUtc]
+      properties:
+        user:
+          $ref: '#/components/schemas/AdminUserDetailResponse'
+        temporaryPassword:
+          type: string
+          format: password
+        temporaryPasswordExpiresAtUtc:
+          type: string
+          format: date-time
+
+    ResetUserPasswordResponse:
+      type: object
+      required: [userId, temporaryPassword, expiresAtUtc, mustChangePassword, revokedSessionsCount]
+      properties:
+        userId:
+          type: string
+          format: uuid
+        temporaryPassword:
+          type: string
+          format: password
+        expiresAtUtc:
+          type: string
+          format: date-time
+        mustChangePassword:
+          type: boolean
+        revokedSessionsCount:
+          type: integer
 
     LoginRequest:
       type: object

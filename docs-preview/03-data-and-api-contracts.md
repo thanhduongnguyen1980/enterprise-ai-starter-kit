@@ -19,7 +19,7 @@ Tuân thủ Doc 2 (Mục 6.2 & Phụ lục B) và `docs/standards/api-and-db-sta
 | **Thời điểm kỹ thuật** | `TIMESTAMPTZ NOT NULL DEFAULT NOW()` (UTC) | `java.time.Instant` / ISO-8601 UTC (`...Z`) | Đồng nhất dấu vết kiểm toán xuyên múi giờ |
 | **Ngày nghiệp vụ** | `DATE` (`trade_date`, `value_date`) | `java.time.LocalDate` / `"YYYY-MM-DD"` | Không lệch ngày khi quy đổi UTC <-> `Asia/Ho_Chi_Minh` |
 | **Khóa lạc quan** | `version BIGINT NOT NULL DEFAULT 0` | JPA `@Version` | Chống ghi đè đồng thời trên giao dịch & dữ liệu tham chiếu |
-| **Migration Flyway** | `V1..V4` cho MVP (`V5` cho Wave 2B Limits) | Expand-and-contract (cấm sửa file đã chạy) | Giữ schema MVP gọn sạch, không tạo bảng thừa chưa dùng |
+| **Migration Flyway** | `V1..V5` cho MVP (`V2` User Management, `V3` Idempotency/Outbox, `V4` RefData, `V5` FX Deals; `V6` cho Wave 2B Limits) | Expand-and-contract (cấm sửa file đã chạy) | Giữ schema MVP gọn sạch, không tạo bảng thừa chưa dùng |
 
 ---
 
@@ -50,7 +50,7 @@ erDiagram
     FX_DEALS ||--o{ OUTBOX_EVENTS : publishes
 ```
 
-*(Lưu ý: Bảng `audit_events` là bảng append-only độc lập ghi nhận mọi hành động qua `(resource_type, resource_id)` và `trace_id`. Bảng `counterparty_limits` và `limit_reservations` thuộc **Wave 2B (`V5__init_limits.sql`)**, không tạo bảng chết trong MVP.)*
+*(Lưu ý: Bảng `audit_events` là bảng append-only độc lập ghi nhận mọi hành động qua `(resource_type, resource_id)` và `trace_id`. Bảng `counterparty_limits` và `limit_reservations` thuộc **Wave 2B (`V6__init_limits.sql`)**, không tạo bảng chết trong MVP.)*
 
 ---
 
@@ -120,7 +120,7 @@ CREATE INDEX idx_audit_events_actor    ON audit_events (actor_id, occurred_at_ut
 
 ---
 
-### 3.3. Nhóm 3 — Idempotency & Transactional Outbox (`V2__init_idempotency_and_outbox.sql`, Owner: `common/`)
+### 3.3. Nhóm 3 — Idempotency & Transactional Outbox (`V3__init_idempotency_and_outbox.sql`, Owner: `common/`)
 
 #### Bảng `idempotency_records` (Khớp `docs/standards/api-and-db-standards.md`)
 | Cột | Kiểu dữ liệu | Ràng buộc | Mô tả |
@@ -151,7 +151,7 @@ CREATE INDEX idx_audit_events_actor    ON audit_events (actor_id, occurred_at_ut
 
 ---
 
-### 3.4. Nhóm 4 — Reference Data & Cấu hình STP (`V3__init_reference_data.sql`, Owner: `referencedata/`)
+### 3.4. Nhóm 4 — Reference Data & Cấu hình STP (`V4__init_reference_data.sql`, Owner: `referencedata/`)
 
 - **`currencies`:** `(code CHAR(3) PK, name VARCHAR(64), minor_unit SMALLINT NOT NULL, rounding_mode VARCHAR(16) NOT NULL DEFAULT 'HALF_UP', status VARCHAR(16) NOT NULL)`. Ví dụ: `VND (0)`, `USD (2)`, `EUR (2)`, `JPY (0)`.
 - **`currency_pairs`:** `(pair_id UUID PK, symbol VARCHAR(7) UNIQUE NOT NULL, base_currency CHAR(3) FK, quote_currency CHAR(3) FK, spot_lag_days SMALLINT NOT NULL DEFAULT 2, rate_scale SMALLINT NOT NULL DEFAULT 6, market_reference_rate NUMERIC(19,6), max_tolerance_bps INT NOT NULL DEFAULT 200, status VARCHAR(16) NOT NULL, version BIGINT NOT NULL DEFAULT 0)` — `CHECK (base_currency <> quote_currency)`.
@@ -171,7 +171,7 @@ CREATE INDEX idx_audit_events_actor    ON audit_events (actor_id, occurred_at_ut
 
 ---
 
-### 3.5. Nhóm 5 — FX Trade Core (`V4__init_fx_deals.sql`, Owner: `fxdeal/`)
+### 3.5. Nhóm 5 — FX Trade Core (`V5__init_fx_deals.sql`, Owner: `fxdeal/`)
 
 #### Bảng `fx_deals`
 | Cột | Kiểu dữ liệu | Ràng buộc | Mô tả |
@@ -211,7 +211,7 @@ CREATE INDEX idx_audit_events_actor    ON audit_events (actor_id, occurred_at_ut
 - **`trade_events` (Append-Only):** `(event_id UUID PK, deal_id UUID FK NOT NULL, trade_version INT NOT NULL, event_type VARCHAR(32) NOT NULL /* CREATED | UPDATED | SUBMITTED | AUTO_BOOKED_STP | APPROVED | REJECTED | CANCELLED */, from_status VARCHAR(24), to_status VARCHAR(24) NOT NULL, actor_id UUID NOT NULL, reason VARCHAR(500), trace_id VARCHAR(64) NOT NULL, snapshot_json JSONB NOT NULL, occurred_at_utc TIMESTAMPTZ NOT NULL DEFAULT NOW())`.
 
 ### 3.6. Khung Mở rộng Schema cho Wave 2B, Wave 3 & Wave 4 (`[TARGET]` — Chưa tạo ở MVP)
-- **Wave 2B (`V5__init_limits.sql` — cắm trực tiếp vào `PreTradeLimitPort`):**
+- **Wave 2B (`V6__init_limits.sql` — cắm trực tiếp vào `PreTradeLimitPort`):**
   - `counterparty_limits (limit_id UUID PK, counterparty_id UUID FK, product_group VARCHAR(32), limit_currency CHAR(3), limit_amount NUMERIC(19,4), reserved_amount NUMERIC(19,4), utilized_amount NUMERIC(19,4), effective_from DATE, effective_to DATE, status VARCHAR(16), version BIGINT, CHECK (reserved_amount + utilized_amount <= limit_amount))`
   - `limit_reservations (reservation_id UUID PK, limit_id UUID FK, deal_id UUID UNIQUE, exposure_amount NUMERIC(19,4), currency CHAR(3), status VARCHAR(16))`
 - **Wave 3 (`settlement/`):** `settlement_obligations`, `ssi_instructions` (versioned), `payment_instructions`, `payment_messages` (ISO 20022), `external_payment_statuses`, `bank_statement_entries`, `reconciliation_breaks`.

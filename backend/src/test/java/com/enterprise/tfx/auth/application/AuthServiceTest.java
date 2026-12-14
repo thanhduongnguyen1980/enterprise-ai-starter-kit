@@ -14,8 +14,10 @@ import com.enterprise.tfx.auth.domain.AccountLockedException;
 import com.enterprise.tfx.auth.domain.DeskEntity;
 import com.enterprise.tfx.auth.domain.InvalidCredentialsException;
 import com.enterprise.tfx.auth.domain.InvalidTokenException;
+import com.enterprise.tfx.auth.domain.PasswordPolicyViolationException;
 import com.enterprise.tfx.auth.domain.RoleEntity;
 import com.enterprise.tfx.auth.domain.SessionStatus;
+import com.enterprise.tfx.auth.domain.TempPasswordExpiredException;
 import com.enterprise.tfx.auth.domain.TokenReuseDetectedException;
 import com.enterprise.tfx.auth.domain.UserEntity;
 import com.enterprise.tfx.auth.domain.UserSessionEntity;
@@ -48,6 +50,7 @@ class AuthServiceTest {
 
     private UserRepository userRepository;
     private UserSessionRepository userSessionRepository;
+    private UserSessionService userSessionService;
     private PasswordEncoder passwordEncoder;
     private JwtTokenService jwtTokenService;
     private OpaqueTokenGenerator opaqueTokenGenerator;
@@ -67,9 +70,16 @@ class AuthServiceTest {
         jwtTokenService = new JwtTokenService(authProperties, new ObjectMapper(), fixedClock);
         opaqueTokenGenerator = new OpaqueTokenGenerator();
         auditEventPublisher = mock(AuditEventPublisher.class);
+        userSessionService = new UserSessionService(
+                userRepository,
+                userSessionRepository,
+                auditEventPublisher,
+                fixedClock
+        );
         authService = new AuthService(
                 userRepository,
                 userSessionRepository,
+                userSessionService,
                 passwordEncoder,
                 jwtTokenService,
                 opaqueTokenGenerator,
@@ -235,6 +245,98 @@ class AuthServiceTest {
                 .isInstanceOf(InvalidTokenException.class);
         assertThat(expired.getStatus()).isEqualTo(SessionStatus.EXPIRED);
         verify(auditEventPublisher).publishIndependent(any());
+    }
+
+    @Test
+    void loginRejectsAdminLockedAccountAndExpiredTemporaryPassword() {
+        UserEntity adminLocked = createSyntheticTrader();
+        adminLocked.adminLock(UUID.randomUUID(), "Security investigation", FIXED_NOW.minus(Duration.ofHours(1)));
+        when(userRepository.findByUsernameIgnoreCase("trader_hcm01")).thenReturn(Optional.of(adminLocked));
+
+        assertThatThrownBy(() -> authService.login("trader_hcm01", SYNTHETIC_PASSWORD, clientContext))
+                .isInstanceOf(AccountLockedException.class)
+                .hasMessageContaining("administrator");
+
+        UserEntity expiredTempUser = createSyntheticTrader();
+        expiredTempUser.applyTemporaryPassword(
+                passwordEncoder.encode(SYNTHETIC_PASSWORD),
+                FIXED_NOW.minus(Duration.ofMinutes(1)),
+                UUID.randomUUID(),
+                FIXED_NOW.minus(Duration.ofHours(25))
+        );
+        when(userRepository.findByUsernameIgnoreCase("trader_hcm01")).thenReturn(Optional.of(expiredTempUser));
+
+        assertThatThrownBy(() -> authService.login("trader_hcm01", SYNTHETIC_PASSWORD, clientContext))
+                .isInstanceOf(TempPasswordExpiredException.class);
+    }
+
+    @Test
+    void changePasswordClearsMustChangeFlagRevokesSessionsAndAuditsWithoutSecrets() {
+        UserEntity user = createSyntheticTrader();
+        user.applyTemporaryPassword(
+                passwordEncoder.encode(SYNTHETIC_PASSWORD),
+                FIXED_NOW.plus(Duration.ofHours(24)),
+                UUID.randomUUID(),
+                FIXED_NOW
+        );
+        UserSessionEntity activeSession = new UserSessionEntity(
+                UUID.randomUUID(),
+                UUID.randomUUID(),
+                user.getUserId(),
+                opaqueTokenGenerator.sha256Hex("active-rt"),
+                FIXED_NOW,
+                FIXED_NOW.plus(Duration.ofHours(8)),
+                "10.0.x.x",
+                "Browser"
+        );
+        when(userRepository.findWithRolesAndDesksByUserId(user.getUserId())).thenReturn(Optional.of(user));
+        when(userSessionRepository.findByUserIdAndStatusOrderByIssuedAtUtcDesc(user.getUserId(), SessionStatus.ACTIVE))
+                .thenReturn(List.of(activeSession));
+
+        AuthenticatedUser principal = new AuthenticatedUser(
+                user.getUserId(),
+                user.getUsername(),
+                Set.of("FO_TRADER"),
+                Set.of("FX_DEAL_READ"),
+                Set.of(),
+                activeSession.getSessionId(),
+                true
+        );
+
+        String newPassword = "BrandNew#2026Strong!";
+        authService.changePassword(principal, SYNTHETIC_PASSWORD, newPassword, clientContext);
+
+        assertThat(user.isMustChangePassword()).isFalse();
+        assertThat(user.getTempPasswordExpiresAtUtc()).isNull();
+        assertThat(passwordEncoder.matches(newPassword, user.getPasswordHash())).isTrue();
+        assertThat(activeSession.getStatus()).isEqualTo(SessionStatus.REVOKED);
+        assertThat(activeSession.getRevokeReason()).isEqualTo("PASSWORD_CHANGED");
+
+        ArgumentCaptor<AuditEventRecord> auditCaptor = ArgumentCaptor.forClass(AuditEventRecord.class);
+        verify(auditEventPublisher).publish(auditCaptor.capture());
+        AuditEventRecord audit = auditCaptor.getValue();
+        assertThat(audit.action()).isEqualTo("PASSWORD_CHANGED");
+        assertThat(audit.redactedDiff().toString())
+                .doesNotContain(SYNTHETIC_PASSWORD)
+                .doesNotContain(newPassword);
+    }
+
+    @Test
+    void changePasswordRejectsWrongCurrentPasswordWeakNewPasswordAndReusedPassword() {
+        UserEntity user = createSyntheticTrader();
+        when(userRepository.findWithRolesAndDesksByUserId(user.getUserId())).thenReturn(Optional.of(user));
+        AuthenticatedUser principal = new AuthenticatedUser(
+                user.getUserId(), user.getUsername(), Set.of("FO_TRADER"), Set.of("FX_DEAL_READ"), Set.of(), UUID.randomUUID()
+        );
+
+        assertThatThrownBy(() -> authService.changePassword(principal, "WrongCurrent#1", "NewValid#2026Pass!", clientContext))
+                .isInstanceOf(InvalidCredentialsException.class);
+
+        assertThatThrownBy(() -> authService.changePassword(principal, SYNTHETIC_PASSWORD, "weak", clientContext))
+                .isInstanceOf(PasswordPolicyViolationException.class);
+
+        assertThatThrownBy(() -> authService.changePassword(principal, SYNTHETIC_PASSWORD, SYNTHETIC_PASSWORD, clientContext))
+                .isInstanceOf(PasswordPolicyViolationException.class);
     }
 
     private UserEntity createSyntheticTrader() {

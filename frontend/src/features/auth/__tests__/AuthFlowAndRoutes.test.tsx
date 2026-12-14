@@ -26,6 +26,7 @@ const SAMPLE_LOGIN_RESPONSE = {
         name: 'Ho Chi Minh FX Spot Desk',
       },
     ],
+    mustChangePassword: false,
   },
 };
 

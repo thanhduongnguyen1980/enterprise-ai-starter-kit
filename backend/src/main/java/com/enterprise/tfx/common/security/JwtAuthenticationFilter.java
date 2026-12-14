@@ -38,6 +38,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private final ProblemDetailFactory problemDetailFactory;
     private final ObjectMapper objectMapper;
     private final List<PublicEndpoint> publicEndpoints;
+    private final List<PublicEndpoint> passwordChangeAllowedEndpoints;
 
     public JwtAuthenticationFilter(
             JwtTokenVerifier jwtTokenVerifier,
@@ -46,23 +47,37 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             ObjectMapper objectMapper,
             List<PublicEndpoint> publicEndpoints
     ) {
+        this(
+                jwtTokenVerifier,
+                sessionStatusCheckerProvider,
+                problemDetailFactory,
+                objectMapper,
+                publicEndpoints,
+                List.of()
+        );
+    }
+
+    public JwtAuthenticationFilter(
+            JwtTokenVerifier jwtTokenVerifier,
+            ObjectProvider<SessionStatusChecker> sessionStatusCheckerProvider,
+            ProblemDetailFactory problemDetailFactory,
+            ObjectMapper objectMapper,
+            List<PublicEndpoint> publicEndpoints,
+            List<PublicEndpoint> passwordChangeAllowedEndpoints
+    ) {
         this.jwtTokenVerifier = jwtTokenVerifier;
         this.sessionStatusCheckerProvider = sessionStatusCheckerProvider;
         this.problemDetailFactory = problemDetailFactory;
         this.objectMapper = objectMapper;
         this.publicEndpoints = publicEndpoints == null ? List.of() : List.copyOf(publicEndpoints);
+        this.passwordChangeAllowedEndpoints = passwordChangeAllowedEndpoints == null
+                ? List.of()
+                : List.copyOf(passwordChangeAllowedEndpoints);
     }
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        String method = request.getMethod();
-        String path = request.getServletPath();
-        for (PublicEndpoint endpoint : publicEndpoints) {
-            if (endpoint.method().matches(method) && endpoint.path().equals(path)) {
-                return true;
-            }
-        }
-        return false;
+        return matchesAnyEndpoint(request, publicEndpoints);
     }
 
     @Override
@@ -115,6 +130,18 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 return;
             }
 
+            if (authenticatedUser.mustChangePassword() && !isAllowedDuringPasswordChange(request)) {
+                SecurityContextHolder.clearContext();
+                writeProblem(
+                        request,
+                        response,
+                        HttpStatus.FORBIDDEN,
+                        CommonErrorCode.AUTH_PASSWORD_CHANGE_REQUIRED,
+                        "Password change is required before accessing this resource."
+                );
+                return;
+            }
+
             List<GrantedAuthority> grantedAuthorities = new ArrayList<>();
             authenticatedUser.roles().forEach(role -> grantedAuthorities.add(new SimpleGrantedAuthority("ROLE_" + role)));
             authenticatedUser.authorities().forEach(auth -> grantedAuthorities.add(new SimpleGrantedAuthority(auth)));
@@ -131,20 +158,61 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         }
     }
 
+    private boolean isAllowedDuringPasswordChange(HttpServletRequest request) {
+        return matchesAnyEndpoint(request, passwordChangeAllowedEndpoints);
+    }
+
+    private static boolean matchesAnyEndpoint(HttpServletRequest request, List<PublicEndpoint> endpoints) {
+        String method = request.getMethod();
+        String path = resolveRequestPath(request);
+        for (PublicEndpoint endpoint : endpoints) {
+            if (endpoint.method().matches(method) && endpoint.path().equals(path)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static String resolveRequestPath(HttpServletRequest request) {
+        String servletPath = request.getServletPath();
+        if (servletPath != null && !servletPath.isEmpty()) {
+            return servletPath;
+        }
+        String uri = request.getRequestURI();
+        if (uri == null) {
+            return "";
+        }
+        String contextPath = request.getContextPath();
+        if (contextPath != null && !contextPath.isEmpty() && uri.startsWith(contextPath)) {
+            return uri.substring(contextPath.length());
+        }
+        return uri;
+    }
+
     private void writeUnauthorized(
             HttpServletRequest request,
             HttpServletResponse response,
             ErrorCode errorCode,
             String detail
     ) throws IOException {
+        writeProblem(request, response, HttpStatus.UNAUTHORIZED, errorCode, detail);
+    }
+
+    private void writeProblem(
+            HttpServletRequest request,
+            HttpServletResponse response,
+            HttpStatus status,
+            ErrorCode errorCode,
+            String detail
+    ) throws IOException {
         ProblemDetail problem = problemDetailFactory.create(
-                HttpStatus.UNAUTHORIZED,
+                status,
                 errorCode,
                 detail,
                 request,
                 List.of()
         );
-        response.setStatus(HttpStatus.UNAUTHORIZED.value());
+        response.setStatus(status.value());
         response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
         objectMapper.writeValue(response.getWriter(), problem);
     }

@@ -1,5 +1,11 @@
 import { apiFetch } from '../../../api/client';
-import type { LoginRequest, LoginResponse, UserProfile, UserSession } from '../types';
+import type {
+  ChangePasswordRequest,
+  LoginRequest,
+  LoginResponse,
+  UserProfile,
+  UserSession,
+} from '../types';
 
 export function loginApi(payload: LoginRequest): Promise<LoginResponse> {
   return apiFetch<LoginResponse>('/api/v1/auth/login', {
@@ -45,5 +51,13 @@ export function listSessionsApi(): Promise<UserSession[]> {
 export function revokeSessionApi(sessionId: string): Promise<void> {
   return apiFetch<void>(`/api/v1/auth/sessions/${encodeURIComponent(sessionId)}`, {
     method: 'DELETE',
+  });
+}
+
+export function changePasswordApi(payload: ChangePasswordRequest): Promise<void> {
+  return apiFetch<void>('/api/v1/auth/change-password', {
+    method: 'POST',
+    body: payload,
+    skipAuthRefresh: true,
   });
 }

@@ -17,8 +17,10 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingRequestHeaderException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 @RestControllerAdvice
@@ -72,9 +74,35 @@ public class GlobalExceptionHandler {
         );
     }
 
+    @ExceptionHandler(HandlerMethodValidationException.class)
+    public ResponseEntity<ProblemDetail> handleMethodValidation(
+            HandlerMethodValidationException ex,
+            HttpServletRequest request
+    ) {
+        List<FieldValidationError> fieldErrors = ex.getParameterValidationResults().stream()
+                .flatMap(result -> {
+                    String paramName = result.getMethodParameter().getParameterName();
+                    String field = (paramName == null || paramName.isBlank()) ? "parameter" : paramName;
+                    return result.getResolvableErrors().stream()
+                            .map(err -> new FieldValidationError(
+                                    field,
+                                    err.getDefaultMessage() == null ? "invalid value" : err.getDefaultMessage()
+                            ));
+                })
+                .toList();
+        return respond(
+                HttpStatus.BAD_REQUEST,
+                CommonErrorCode.VALIDATION_ERROR,
+                "Request parameters failed validation.",
+                request,
+                fieldErrors
+        );
+    }
+
     @ExceptionHandler({
             HttpMessageNotReadableException.class,
             MissingRequestHeaderException.class,
+            MissingServletRequestParameterException.class,
             MethodArgumentTypeMismatchException.class
     })
     public ResponseEntity<ProblemDetail> handleMalformedRequest(Exception ex, HttpServletRequest request) {

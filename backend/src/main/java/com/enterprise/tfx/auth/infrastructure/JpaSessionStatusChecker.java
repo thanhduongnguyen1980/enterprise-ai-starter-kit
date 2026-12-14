@@ -25,8 +25,6 @@ class JpaSessionStatusChecker implements SessionStatusChecker {
             return false;
         }
         Instant now = Instant.now(clock);
-        return userSessionRepository.findById(sessionId)
-                .map(session -> session.isActiveAt(now))
-                .orElse(false);
+        return userSessionRepository.existsActiveSessionForActiveUser(sessionId, now);
     }
 }

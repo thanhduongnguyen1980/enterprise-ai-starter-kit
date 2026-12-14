@@ -123,6 +123,178 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/change-password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Change current user password (allowed when mustChangePassword is true; revokes active sessions) */
+        post: operations["changePassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List, search, filter, and sort users (USER_READ authority required) */
+        get: operations["listUsers"];
+        put?: never;
+        /** Create a new user with server-generated temporary password (USER_ADMIN authority required) */
+        post: operations["createUser"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/roles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List canonical RBAC roles and derived authorities (USER_READ authority required) */
+        get: operations["listRoles"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/desks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List trading desks available for user scope assignment (USER_READ authority required) */
+        get: operations["listDesks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/{userId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Retrieve detailed user status, lock metadata, roles, desks, and active session count (USER_READ authority required) */
+        get: operations["getUser"];
+        /** Update user profile details and desk assignments with optimistic lock (USER_ADMIN authority required) */
+        put: operations["updateUser"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/{userId}/roles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Replace user roles (and optional desks) enforcing Role SoD, self-demotion, last-admin protection, and immediate session revocation (USER_ADMIN authority required) */
+        put: operations["updateUserRoles"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/{userId}/lock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Administratively lock a user account and immediately revoke all active sessions (USER_ADMIN authority required) */
+        post: operations["lockUser"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/{userId}/unlock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Unlock a locked user account and reset failed login counters (USER_ADMIN authority required) */
+        post: operations["unlockUser"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/{userId}/reset-password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Generate a one-time 24h temporary password, force password change on next login, and revoke all active sessions (USER_ADMIN authority required) */
+        post: operations["resetUserPassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/{userId}/sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List active sessions for a specific user (USER_READ authority required) */
+        get: operations["listTargetUserSessions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/reference-data/currency-pairs": {
         parameters: {
             query?: never;
@@ -345,7 +517,7 @@ export interface components {
             detail: string;
             instance: string;
             /** @enum {string} */
-            errorCode: "VALIDATION_ERROR" | "AUTH_INVALID_CREDENTIALS" | "AUTH_TOKEN_EXPIRED" | "AUTH_TOKEN_REUSE_DETECTED" | "AUTH_ACCOUNT_LOCKED" | "FORBIDDEN_ACCESS" | "FORBIDDEN_DESK_SCOPE" | "MAKER_CHECKER_VIOLATION" | "RESOURCE_NOT_FOUND" | "IDEMPOTENCY_CONFLICT" | "IDEMPOTENCY_IN_PROGRESS" | "CONCURRENT_MODIFICATION" | "INVALID_STATE_TRANSITION" | "BUSINESS_RULE_VIOLATION" | "LIMIT_EXCEEDED" | "LIMIT_SERVICE_UNAVAILABLE" | "INTERNAL_SERVER_ERROR";
+            errorCode: "VALIDATION_ERROR" | "AUTH_INVALID_CREDENTIALS" | "AUTH_TOKEN_EXPIRED" | "AUTH_TOKEN_REUSE_DETECTED" | "AUTH_ACCOUNT_LOCKED" | "AUTH_PASSWORD_CHANGE_REQUIRED" | "AUTH_TEMP_PASSWORD_EXPIRED" | "PASSWORD_POLICY_VIOLATION" | "USER_NOT_FOUND" | "USER_ALREADY_EXISTS" | "USER_ALREADY_LOCKED" | "USER_NOT_LOCKED" | "INVALID_USER_STATUS_TRANSITION" | "SELF_ACCOUNT_LOCK_NOT_ALLOWED" | "SELF_ROLE_DOWNGRADE_NOT_ALLOWED" | "SELF_PASSWORD_RESET_NOT_ALLOWED" | "LAST_ADMIN_PROTECTION" | "ROLE_SOD_VIOLATION" | "DESK_ASSIGNMENT_REQUIRED" | "INVALID_ROLE_OR_DESK" | "FORBIDDEN_ACCESS" | "FORBIDDEN_DESK_SCOPE" | "MAKER_CHECKER_VIOLATION" | "RESOURCE_NOT_FOUND" | "IDEMPOTENCY_CONFLICT" | "IDEMPOTENCY_IN_PROGRESS" | "CONCURRENT_MODIFICATION" | "INVALID_STATE_TRANSITION" | "BUSINESS_RULE_VIOLATION" | "LIMIT_EXCEEDED" | "LIMIT_SERVICE_UNAVAILABLE" | "INTERNAL_SERVER_ERROR";
             /** @example 4bf92f3577b34da6a3ce929d0e0e4736 */
             traceId: string;
             errors?: components["schemas"]["FieldValidationError"][];
@@ -364,6 +536,149 @@ export interface components {
             roles: string[];
             authorities: string[];
             desks: components["schemas"]["DeskSummary"][];
+            mustChangePassword: boolean;
+        };
+        ChangePasswordRequest: {
+            /** Format: password */
+            currentPassword: string;
+            /** Format: password */
+            newPassword: string;
+        };
+        /** @enum {string} */
+        UserStatus: "ACTIVE" | "LOCKED" | "DISABLED";
+        /** @enum {string} */
+        UserLockType: "NONE" | "TEMPORARY_BRUTE_FORCE" | "PERMANENT_ADMIN";
+        /** @enum {string} */
+        UserSortField: "createdAtUtc" | "username" | "fullName" | "status" | "lastLoginAtUtc" | "updatedAtUtc";
+        /** @enum {string} */
+        SortDirection: "ASC" | "DESC";
+        RoleSummaryResponse: {
+            /** Format: uuid */
+            roleId: string;
+            code: string;
+            name: string;
+            authorities: string[];
+        };
+        DeskDetailResponse: {
+            /** Format: uuid */
+            deskId: string;
+            code: string;
+            name: string;
+            legalEntityCode: string;
+            /** @enum {string} */
+            status: "ACTIVE" | "INACTIVE";
+        };
+        CreateUserRequest: {
+            username: string;
+            fullName: string;
+            /** Format: email */
+            email: string;
+            roleCodes: string[];
+            deskIds?: string[];
+        };
+        UpdateUserRequest: {
+            fullName: string;
+            /** Format: email */
+            email: string;
+            deskIds?: string[];
+            /** Format: int64 */
+            expectedVersion: number;
+        };
+        UpdateUserRolesRequest: {
+            roleCodes: string[];
+            deskIds?: string[] | null;
+            reason: string;
+            /** Format: int64 */
+            expectedVersion: number;
+        };
+        UserStatusActionRequest: {
+            /** Format: int64 */
+            expectedVersion: number;
+            reason: string;
+        };
+        AdminUserSummaryResponse: {
+            /** Format: uuid */
+            userId: string;
+            username: string;
+            fullName: string;
+            email: string;
+            status: components["schemas"]["UserStatus"];
+            lockType: components["schemas"]["UserLockType"];
+            mustChangePassword: boolean;
+            roles: string[];
+            desks: components["schemas"]["DeskSummary"][];
+            /** Format: date-time */
+            lastLoginAtUtc?: string | null;
+            /** Format: date-time */
+            createdAtUtc: string;
+            /** Format: date-time */
+            updatedAtUtc: string;
+            /** Format: int64 */
+            version: number;
+        };
+        AdminUserDetailResponse: {
+            /** Format: uuid */
+            userId: string;
+            username: string;
+            fullName: string;
+            email: string;
+            status: components["schemas"]["UserStatus"];
+            lockType: components["schemas"]["UserLockType"];
+            failedLoginAttempts: number;
+            /** Format: date-time */
+            lockedUntilUtc?: string | null;
+            /** Format: date-time */
+            lockedAtUtc?: string | null;
+            /** Format: uuid */
+            lockedBy?: string | null;
+            lockedReason?: string | null;
+            mustChangePassword: boolean;
+            /** Format: date-time */
+            tempPasswordExpiresAtUtc?: string | null;
+            /** Format: date-time */
+            passwordChangedAtUtc?: string | null;
+            /** Format: date-time */
+            lastLoginAtUtc?: string | null;
+            roles: string[];
+            authorities: string[];
+            desks: components["schemas"]["DeskSummary"][];
+            /** Format: int64 */
+            activeSessionCount: number;
+            /** Format: uuid */
+            createdBy?: string | null;
+            /** Format: date-time */
+            createdAtUtc: string;
+            /** Format: uuid */
+            updatedBy?: string | null;
+            /** Format: date-time */
+            updatedAtUtc: string;
+            /** Format: int64 */
+            version: number;
+        };
+        AdminUserPageResponse: {
+            items: components["schemas"]["AdminUserSummaryResponse"][];
+            page: number;
+            size: number;
+            /** Format: int64 */
+            totalElements: number;
+            totalPages: number;
+        };
+        CreateUserResponse: {
+            user: components["schemas"]["AdminUserDetailResponse"];
+            /** Format: password */
+            temporaryPassword: string;
+            /** Format: date-time */
+            temporaryPasswordExpiresAtUtc: string;
+        };
+        ResetUserPasswordResponse: {
+            /** Format: uuid */
+            userId: string;
+            /** Format: password */
+            temporaryPassword: string;
+            /** Format: date-time */
+            expiresAtUtc: string;
+            mustChangePassword: boolean;
+            revokedSessionsCount: number;
         };
         LoginRequest: {
             username: string;
@@ -698,6 +1013,7 @@ export interface components {
         DealIdPath: string;
         BookIdPath: string;
         SessionIdPath: string;
+        UserIdPath: string;
         PageParam: number;
         SizeParam: number;
     };
@@ -857,6 +1173,356 @@ export interface operations {
                 };
                 content?: never;
             };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    changePassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangePasswordRequest"];
+            };
+        };
+        responses: {
+            /** @description Password changed successfully; all active sessions revoked and refresh cookie cleared */
+            204: {
+                headers: {
+                    /** @description Clears `tfx_rt` refresh token cookie */
+                    "Set-Cookie"?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            422: components["responses"]["UnprocessableEntity"];
+        };
+    };
+    listUsers: {
+        parameters: {
+            query?: {
+                /** @description Case-insensitive keyword search across username, fullName, and email */
+                query?: string;
+                username?: string;
+                email?: string;
+                status?: components["schemas"]["UserStatus"];
+                roleCode?: string;
+                deskId?: string;
+                sortBy?: components["schemas"]["UserSortField"];
+                sortDir?: components["schemas"]["SortDirection"];
+                page?: components["parameters"]["PageParam"];
+                size?: components["parameters"]["SizeParam"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paginated list of users */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminUserPageResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    createUser: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateUserRequest"];
+            };
+        };
+        responses: {
+            /** @description User created with one-time temporary password (must change on first login) */
+            201: {
+                headers: {
+                    /** @description Canonical URI of the created user */
+                    Location?: string;
+                    /** @description Set to `no-store` so temporary credentials are never cached */
+                    "Cache-Control"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreateUserResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["UnprocessableEntity"];
+        };
+    };
+    listRoles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Canonical RBAC roles */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoleSummaryResponse"][];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    listDesks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Trading desks */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeskDetailResponse"][];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    getUser: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: components["parameters"]["UserIdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description User details */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminUserDetailResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    updateUser: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: components["parameters"]["UserIdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateUserRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated user details */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminUserDetailResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["UnprocessableEntity"];
+        };
+    };
+    updateUserRoles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: components["parameters"]["UserIdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateUserRolesRequest"];
+            };
+        };
+        responses: {
+            /** @description User roles updated and active sessions revoked */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminUserDetailResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["UnprocessableEntity"];
+        };
+    };
+    lockUser: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: components["parameters"]["UserIdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UserStatusActionRequest"];
+            };
+        };
+        responses: {
+            /** @description User locked and active sessions revoked */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminUserDetailResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    unlockUser: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: components["parameters"]["UserIdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UserStatusActionRequest"];
+            };
+        };
+        responses: {
+            /** @description User unlocked */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminUserDetailResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    resetUserPassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: components["parameters"]["UserIdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UserStatusActionRequest"];
+            };
+        };
+        responses: {
+            /** @description Temporary password issued once and active sessions revoked */
+            200: {
+                headers: {
+                    /** @description Set to `no-store` so temporary credentials are never cached */
+                    "Cache-Control"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResetUserPasswordResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    listTargetUserSessions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: components["parameters"]["UserIdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Active sessions owned by target user */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserSessionResponse"][];
+                };
+            };
+            400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];

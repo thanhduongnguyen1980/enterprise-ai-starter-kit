@@ -49,7 +49,7 @@ public final class MaskingUtils {
             Object value = entry.getValue();
             if (isRestrictedKey(key)) {
                 sanitized.put(key, REDACTED);
-            } else if ("email".equalsIgnoreCase(key) && value instanceof String emailValue) {
+            } else if (isEmailKey(key) && value instanceof String emailValue) {
                 sanitized.put(key, maskEmail(emailValue));
             } else if (value instanceof Map<?, ?> nested) {
                 Map<String, Object> nestedStringMap = new LinkedHashMap<>();
@@ -68,5 +68,13 @@ public final class MaskingUtils {
         }
         String normalized = key.toLowerCase(Locale.ROOT).replace("_", "").replace("-", "");
         return RESTRICTED_KEY_FRAGMENTS.stream().anyMatch(normalized::contains);
+    }
+
+    private static boolean isEmailKey(String key) {
+        if (key == null) {
+            return false;
+        }
+        String normalized = key.toLowerCase(Locale.ROOT).replace("_", "").replace("-", "");
+        return normalized.contains("email");
     }
 }

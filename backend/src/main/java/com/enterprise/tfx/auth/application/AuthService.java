@@ -5,7 +5,10 @@ import com.enterprise.tfx.audit.AuditEventRecord.AuditOutcome;
 import com.enterprise.tfx.auth.domain.AccountLockedException;
 import com.enterprise.tfx.auth.domain.InvalidCredentialsException;
 import com.enterprise.tfx.auth.domain.InvalidTokenException;
+import com.enterprise.tfx.auth.domain.PasswordPolicyValidator;
+import com.enterprise.tfx.auth.domain.PasswordPolicyViolationException;
 import com.enterprise.tfx.auth.domain.SessionStatus;
+import com.enterprise.tfx.auth.domain.TempPasswordExpiredException;
 import com.enterprise.tfx.auth.domain.TokenReuseDetectedException;
 import com.enterprise.tfx.auth.domain.UserEntity;
 import com.enterprise.tfx.auth.domain.UserSessionEntity;
@@ -13,6 +16,7 @@ import com.enterprise.tfx.auth.infrastructure.AuthProperties;
 import com.enterprise.tfx.auth.infrastructure.OpaqueTokenGenerator;
 import com.enterprise.tfx.auth.infrastructure.UserRepository;
 import com.enterprise.tfx.auth.infrastructure.UserSessionRepository;
+import com.enterprise.tfx.common.api.FieldValidationError;
 import com.enterprise.tfx.common.observability.MaskingUtils;
 import com.enterprise.tfx.common.security.AuthenticatedUser;
 import java.time.Clock;
@@ -39,11 +43,14 @@ public class AuthService {
     private static final String GENERIC_INVALID_CREDENTIALS_MSG = "Invalid username or password.";
     private static final String ACCOUNT_LOCKED_MSG =
             "Account is temporarily locked due to repeated failed login attempts. Please try again later.";
+    private static final String ACCOUNT_ADMIN_LOCKED_MSG =
+            "Account is locked by an administrator. Please contact system administration.";
     private static final String TIMING_GUARD_HASH =
             "$2a$12$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy";
 
     private final UserRepository userRepository;
     private final UserSessionRepository userSessionRepository;
+    private final UserSessionService userSessionService;
     private final PasswordEncoder passwordEncoder;
     private final JwtTokenProvider jwtTokenProvider;
     private final OpaqueTokenGenerator opaqueTokenGenerator;
@@ -54,6 +61,7 @@ public class AuthService {
     public AuthService(
             UserRepository userRepository,
             UserSessionRepository userSessionRepository,
+            UserSessionService userSessionService,
             PasswordEncoder passwordEncoder,
             JwtTokenProvider jwtTokenProvider,
             OpaqueTokenGenerator opaqueTokenGenerator,
@@ -63,6 +71,7 @@ public class AuthService {
     ) {
         this.userRepository = userRepository;
         this.userSessionRepository = userSessionRepository;
+        this.userSessionService = userSessionService;
         this.passwordEncoder = passwordEncoder;
         this.jwtTokenProvider = jwtTokenProvider;
         this.opaqueTokenGenerator = opaqueTokenGenerator;
@@ -108,6 +117,21 @@ public class AuthService {
                     Map.of("reason", "ACCOUNT_DISABLED")
             ));
             throw new InvalidCredentialsException(GENERIC_INVALID_CREDENTIALS_MSG);
+        }
+
+        if (user.isPermanentlyLocked()) {
+            auditEventPublisher.publishIndependent(AuthAuditHelper.build(
+                    now,
+                    user.getUserId().toString(),
+                    user.primaryRoleOrDefault(),
+                    "LOGIN_LOCKED",
+                    "AUTH_USER",
+                    user.getUserId().toString(),
+                    AuditOutcome.DENIED,
+                    clientContext,
+                    Map.of("reason", "ACCOUNT_ADMIN_LOCKED")
+            ));
+            throw new AccountLockedException(ACCOUNT_ADMIN_LOCKED_MSG);
         }
 
         if (user.isLockedAt(now)) {
@@ -166,6 +190,23 @@ public class AuthService {
                     )
             ));
             throw new InvalidCredentialsException(GENERIC_INVALID_CREDENTIALS_MSG);
+        }
+
+        if (user.isTemporaryPasswordExpiredAt(now)) {
+            auditEventPublisher.publishIndependent(AuthAuditHelper.build(
+                    now,
+                    user.getUserId().toString(),
+                    user.primaryRoleOrDefault(),
+                    "LOGIN_FAILED",
+                    "AUTH_USER",
+                    user.getUserId().toString(),
+                    AuditOutcome.DENIED,
+                    clientContext,
+                    Map.of("reason", "TEMP_PASSWORD_EXPIRED")
+            ));
+            throw new TempPasswordExpiredException(
+                    "Temporary password has expired. Please contact an administrator to reset your password."
+            );
         }
 
         user.recordSuccessfulLogin(now);
@@ -337,16 +378,7 @@ public class AuthService {
     @Transactional
     public void logoutAll(AuthenticatedUser currentUser, ClientContext clientContext) {
         Instant now = Instant.now(clock);
-        List<UserSessionEntity> activeSessions =
-                userSessionRepository.findByUserIdAndStatusOrderByIssuedAtUtcDesc(
-                        currentUser.userId(),
-                        SessionStatus.ACTIVE
-                );
-
-        for (UserSessionEntity session : activeSessions) {
-            session.markRevoked(now, "LOGOUT_ALL");
-        }
-        userSessionRepository.saveAll(activeSessions);
+        int revokedCount = userSessionService.revokeAllActiveSessions(currentUser.userId(), "LOGOUT_ALL", now);
 
         auditEventPublisher.publish(AuthAuditHelper.build(
                 now,
@@ -357,8 +389,110 @@ public class AuthService {
                 currentUser.userId().toString(),
                 AuditOutcome.SUCCESS,
                 clientContext,
-                Map.of("revokedCount", activeSessions.size())
+                Map.of("revokedCount", revokedCount)
         ));
+    }
+
+    @Transactional(noRollbackFor = {InvalidCredentialsException.class, AccountLockedException.class})
+    public void changePassword(
+            AuthenticatedUser currentUser,
+            String currentPassword,
+            String newPassword,
+            ClientContext clientContext
+    ) {
+        Instant now = Instant.now(clock);
+        UserEntity user = userRepository.findWithRolesAndDesksByUserId(currentUser.userId())
+                .orElseThrow(() -> new InvalidCredentialsException("Authenticated user not found."));
+
+        if (user.isDisabled() || user.isLockedAt(now)) {
+            throw new InvalidCredentialsException("Account is not active.");
+        }
+
+        if (currentPassword == null || !passwordEncoder.matches(currentPassword, user.getPasswordHash())) {
+            boolean newlyLocked = user.recordFailedLogin(
+                    now,
+                    authProperties.maxFailedLoginAttempts(),
+                    authProperties.lockoutDuration()
+            );
+            userRepository.save(user);
+            if (newlyLocked) {
+                userSessionService.revokeAllActiveSessions(user.getUserId(), "MAX_FAILED_ATTEMPTS_EXCEEDED", now);
+                auditEventPublisher.publishIndependent(AuthAuditHelper.build(
+                        now,
+                        user.getUserId().toString(),
+                        AuthAuditHelper.primaryRole(currentUser),
+                        "PASSWORD_CHANGE_LOCKED",
+                        "USER",
+                        user.getUserId().toString(),
+                        AuditOutcome.DENIED,
+                        clientContext,
+                        Map.of(
+                                "reason", "MAX_FAILED_ATTEMPTS_EXCEEDED",
+                                "failedAttempts", user.getFailedLoginAttempts()
+                        )
+                ));
+                throw new AccountLockedException(ACCOUNT_LOCKED_MSG);
+            }
+            auditEventPublisher.publishIndependent(AuthAuditHelper.build(
+                    now,
+                    user.getUserId().toString(),
+                    AuthAuditHelper.primaryRole(currentUser),
+                    "PASSWORD_CHANGE_FAILED",
+                    "USER",
+                    user.getUserId().toString(),
+                    AuditOutcome.FAILED,
+                    clientContext,
+                    Map.of("reason", "INVALID_CURRENT_PASSWORD")
+            ));
+            throw new InvalidCredentialsException("Current password is incorrect.");
+        }
+
+        List<String> policyViolations = PasswordPolicyValidator.validate(newPassword);
+        if (!policyViolations.isEmpty()) {
+            List<FieldValidationError> errors = policyViolations.stream()
+                    .map(msg -> new FieldValidationError("newPassword", msg))
+                    .toList();
+            throw new PasswordPolicyViolationException("New password does not meet security policy.", errors);
+        }
+
+        if (passwordEncoder.matches(newPassword, user.getPasswordHash())) {
+            throw new PasswordPolicyViolationException(
+                    "New password must be different from your current password.",
+                    List.of(new FieldValidationError("newPassword", "must be different from current password"))
+            );
+        }
+
+        boolean forcedChange = user.isMustChangePassword();
+        user.changePassword(passwordEncoder.encode(newPassword), now);
+        userRepository.save(user);
+
+        int revokedSessionsCount = userSessionService.revokeAllActiveSessions(
+                user.getUserId(),
+                "PASSWORD_CHANGED",
+                now
+        );
+
+        auditEventPublisher.publish(AuthAuditHelper.build(
+                now,
+                user.getUserId().toString(),
+                AuthAuditHelper.primaryRole(currentUser),
+                "PASSWORD_CHANGED",
+                "USER",
+                user.getUserId().toString(),
+                AuditOutcome.SUCCESS,
+                clientContext,
+                Map.of(
+                        "forcedChange", forcedChange,
+                        "revokedSessionsCount", revokedSessionsCount
+                )
+        ));
+        log.info(
+                "authPasswordChanged userId={} forcedChange={} revokedSessionsCount={} traceId={}",
+                user.getUserId(),
+                forcedChange,
+                revokedSessionsCount,
+                clientContext.traceId()
+        );
     }
 
     private AuthTokenResult issueSessionAndTokens(
@@ -389,7 +523,8 @@ public class AuthService {
                 user.resolveRoleCodes(),
                 user.resolveAuthorities(),
                 user.resolveDeskIds(),
-                sessionId
+                sessionId,
+                user.isMustChangePassword()
         );
 
         String accessToken = jwtTokenProvider.issueAccessToken(principal, sessionId);

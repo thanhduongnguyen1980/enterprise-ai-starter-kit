@@ -9,6 +9,7 @@ import static org.mockito.Mockito.when;
 
 import com.enterprise.tfx.audit.AuditEventPublisher;
 import com.enterprise.tfx.auth.domain.SessionStatus;
+import com.enterprise.tfx.auth.domain.UserNotFoundException;
 import com.enterprise.tfx.auth.domain.UserSessionEntity;
 import com.enterprise.tfx.auth.infrastructure.OpaqueTokenGenerator;
 import com.enterprise.tfx.auth.infrastructure.UserRepository;
@@ -19,11 +20,13 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.security.access.AccessDeniedException;
 
 class UserSessionServiceTest {
 
@@ -82,5 +85,45 @@ class UserSessionServiceTest {
         assertThat(session.getStatus()).isEqualTo(SessionStatus.REVOKED);
         assertThat(session.getRevokeReason()).isEqualTo("ADMIN_REVOKE");
         verify(auditEventPublisher).publish(any());
+    }
+
+    @Test
+    void revokeAllActiveSessionsAndListActiveSessionsForUserEnforceAuthorityAndExistence() {
+        UUID targetUserId = UUID.randomUUID();
+        UserSessionEntity active = new UserSessionEntity(
+                UUID.randomUUID(),
+                UUID.randomUUID(),
+                targetUserId,
+                opaqueTokenGenerator.sha256Hex("s1"),
+                FIXED_NOW,
+                FIXED_NOW.plus(Duration.ofHours(8)),
+                "10.0.x.x",
+                "Chrome"
+        );
+        when(userSessionRepository.findByUserIdAndStatusOrderByIssuedAtUtcDesc(targetUserId, SessionStatus.ACTIVE))
+                .thenReturn(List.of(active));
+
+        AuthenticatedUser trader = new AuthenticatedUser(
+                UUID.randomUUID(), "trader_hcm01", Set.of("FO_TRADER"), Set.of("FX_DEAL_READ"), Set.of(), UUID.randomUUID()
+        );
+        assertThatThrownBy(() -> userSessionService.listActiveSessionsForUser(trader, targetUserId))
+                .isInstanceOf(AccessDeniedException.class);
+
+        AuthenticatedUser auditor = new AuthenticatedUser(
+                UUID.randomUUID(), "auditor01", Set.of("AUDITOR"), Set.of("USER_READ"), Set.of(), UUID.randomUUID()
+        );
+        when(userRepository.existsById(targetUserId)).thenReturn(false);
+        assertThatThrownBy(() -> userSessionService.listActiveSessionsForUser(auditor, targetUserId))
+                .isInstanceOf(UserNotFoundException.class);
+
+        when(userRepository.existsById(targetUserId)).thenReturn(true);
+        List<UserSessionResponse> sessions = userSessionService.listActiveSessionsForUser(auditor, targetUserId);
+        assertThat(sessions).hasSize(1);
+        assertThat(sessions.get(0).sessionId()).isEqualTo(active.getSessionId());
+
+        int revoked = userSessionService.revokeAllActiveSessions(targetUserId, "ADMIN_USER_LOCKED", FIXED_NOW);
+        assertThat(revoked).isEqualTo(1);
+        assertThat(active.getStatus()).isEqualTo(SessionStatus.REVOKED);
+        assertThat(active.getRevokeReason()).isEqualTo("ADMIN_USER_LOCKED");
     }
 }

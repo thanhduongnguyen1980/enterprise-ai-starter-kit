@@ -50,6 +50,21 @@ class JwtTokenServiceTest {
         assertThat(verified.authorities()).containsExactlyInAnyOrder("FX_DEAL_CREATE", "FX_DEAL_READ");
         assertThat(verified.deskIds()).containsExactly(deskId);
         assertThat(verified.sessionId()).isEqualTo(sessionId);
+        assertThat(verified.mustChangePassword()).isFalse();
+
+        AuthenticatedUser forcedChange = new AuthenticatedUser(
+                userId,
+                "trader_hcm01",
+                Set.of("FO_TRADER"),
+                Set.of("FX_DEAL_READ"),
+                Set.of(deskId),
+                sessionId,
+                true
+        );
+        AuthenticatedUser verifiedForced = tokenService.verifyAccessToken(
+                tokenService.issueAccessToken(forcedChange, sessionId)
+        );
+        assertThat(verifiedForced.mustChangePassword()).isTrue();
     }
 
     @Test

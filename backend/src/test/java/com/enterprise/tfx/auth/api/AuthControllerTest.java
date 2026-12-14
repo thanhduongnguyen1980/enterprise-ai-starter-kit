@@ -257,6 +257,45 @@ class AuthControllerTest {
                 .andExpect(header().string(HttpHeaders.ACCESS_CONTROL_ALLOW_CREDENTIALS, "true"));
     }
 
+    @Test
+    void mustChangePasswordTokenBlocksSessionsEndpointWith403AndAllowsChangePasswordAndMe() throws Exception {
+        AuthenticatedUser forcedChangePrincipal = new AuthenticatedUser(
+                USER_ID,
+                "trader_hcm01",
+                Set.of("FO_TRADER"),
+                Set.of("FX_DEAL_READ"),
+                Set.of(DESK_ID),
+                SESSION_ID,
+                true
+        );
+        String restrictedJwt = jwtTokenService.issueAccessToken(forcedChangePrincipal, SESSION_ID);
+        when(sessionStatusChecker.isSessionActive(SESSION_ID)).thenReturn(true);
+        when(userSessionService.getCurrentUserProfile(any())).thenReturn(sampleProfile());
+
+        // Non-allowlisted endpoint is blocked with 403 AUTH_PASSWORD_CHANGE_REQUIRED
+        mockMvc.perform(get("/api/v1/auth/sessions")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + restrictedJwt)
+                        .header(TraceCorrelationFilter.TRACEPARENT_HEADER, SAMPLE_TRACEPARENT))
+                .andExpect(status().isForbidden())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.errorCode").value("AUTH_PASSWORD_CHANGE_REQUIRED"))
+                .andExpect(jsonPath("$.traceId").value(SAMPLE_TRACE_ID));
+
+        // Allowlisted /me succeeds
+        mockMvc.perform(get("/api/v1/auth/me")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + restrictedJwt))
+                .andExpect(status().isOk());
+
+        // Allowlisted /change-password succeeds and clears refresh cookie
+        mockMvc.perform(post("/api/v1/auth/change-password")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + restrictedJwt)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"currentPassword\":\"Temp#2026Pass!\",\"newPassword\":\"NewStrong#2026Pass!\"}"))
+                .andExpect(status().isNoContent())
+                .andExpect(header().string(HttpHeaders.SET_COOKIE, containsString("Max-Age=0")));
+        verify(authService).changePassword(any(), eq("Temp#2026Pass!"), eq("NewStrong#2026Pass!"), any());
+    }
+
     private String issueSampleJwt() {
         AuthenticatedUser principal = new AuthenticatedUser(
                 USER_ID,

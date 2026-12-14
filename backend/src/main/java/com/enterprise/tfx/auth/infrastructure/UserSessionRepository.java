@@ -3,6 +3,7 @@ package com.enterprise.tfx.auth.infrastructure;
 import com.enterprise.tfx.auth.domain.SessionStatus;
 import com.enterprise.tfx.auth.domain.UserSessionEntity;
 import jakarta.persistence.LockModeType;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -22,4 +23,24 @@ public interface UserSessionRepository extends JpaRepository<UserSessionEntity, 
     List<UserSessionEntity> findByUserIdAndStatusOrderByIssuedAtUtcDesc(UUID userId, SessionStatus status);
 
     List<UserSessionEntity> findByFamilyId(UUID familyId);
+
+    @Query("""
+            SELECT COUNT(s) > 0
+            FROM UserSessionEntity s
+            JOIN UserEntity u ON u.userId = s.userId
+            WHERE s.sessionId = :sessionId
+              AND s.status = com.enterprise.tfx.auth.domain.SessionStatus.ACTIVE
+              AND s.expiresAtUtc > :now
+              AND u.status = com.enterprise.tfx.auth.domain.UserStatus.ACTIVE
+            """)
+    boolean existsActiveSessionForActiveUser(@Param("sessionId") UUID sessionId, @Param("now") Instant now);
+
+    @Query("""
+            SELECT COUNT(s)
+            FROM UserSessionEntity s
+            WHERE s.userId = :userId
+              AND s.status = com.enterprise.tfx.auth.domain.SessionStatus.ACTIVE
+              AND s.expiresAtUtc > :now
+            """)
+    long countActiveSessionsByUserId(@Param("userId") UUID userId, @Param("now") Instant now);
 }

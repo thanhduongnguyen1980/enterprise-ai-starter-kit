@@ -19,6 +19,8 @@ class MaskingUtilsTest {
         Map<String, Object> raw = Map.of(
                 "username", "trader01",
                 "email", "trader01@bank.vn",
+                "oldEmail", "legacy.user@bank.vn",
+                "target_email", "new.user@bank.vn",
                 "password", "SuperSecret!2026",
                 "nested", Map.of(
                         "refresh_token", "raw-token-value",
@@ -30,6 +32,8 @@ class MaskingUtilsTest {
 
         assertThat(sanitized.get("username")).isEqualTo("trader01");
         assertThat(sanitized.get("email")).isEqualTo("t***@bank.vn");
+        assertThat(sanitized.get("oldEmail")).isEqualTo("l***@bank.vn");
+        assertThat(sanitized.get("target_email")).isEqualTo("n***@bank.vn");
         assertThat(sanitized.get("password")).isEqualTo("[REDACTED]");
         @SuppressWarnings("unchecked")
         Map<String, Object> nested = (Map<String, Object>) sanitized.get("nested");

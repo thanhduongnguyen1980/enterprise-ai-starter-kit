@@ -10,7 +10,6 @@ import com.enterprise.tfx.auth.domain.InvalidTokenException;
 import com.enterprise.tfx.auth.domain.TokenReuseDetectedException;
 import com.enterprise.tfx.auth.infrastructure.ClientMetadataSanitizer;
 import com.enterprise.tfx.auth.infrastructure.RefreshTokenCookieHelper;
-import com.enterprise.tfx.common.observability.TraceCorrelationFilter;
 import com.enterprise.tfx.common.security.AuthenticatedUser;
 import com.enterprise.tfx.common.security.CurrentUserProvider;
 import jakarta.servlet.http.HttpServletRequest;
@@ -18,7 +17,6 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import java.util.List;
 import java.util.UUID;
-import org.slf4j.MDC;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -149,18 +147,25 @@ public class AuthController {
         return ResponseEntity.noContent().build();
     }
 
-    private ClientContext buildClientContext(HttpServletRequest request) {
-        String traceId = MDC.get(TraceCorrelationFilter.MDC_TRACE_ID_KEY);
-        if (traceId == null || traceId.isBlank()) {
-            Object attr = request.getAttribute(TraceCorrelationFilter.REQUEST_TRACE_ID_ATTR);
-            if (attr instanceof String attrTrace && !attrTrace.isBlank()) {
-                traceId = attrTrace;
-            }
-        }
-        return new ClientContext(
-                clientMetadataSanitizer.extractMaskedIp(request),
-                clientMetadataSanitizer.sanitizeUserAgent(request),
-                traceId
+    @PostMapping("/change-password")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<Void> changePassword(
+            @Valid @RequestBody ChangePasswordRequest request,
+            HttpServletRequest servletRequest,
+            HttpServletResponse servletResponse
+    ) {
+        AuthenticatedUser currentUser = currentUserProvider.requireCurrentUser();
+        authService.changePassword(
+                currentUser,
+                request.currentPassword(),
+                request.newPassword(),
+                buildClientContext(servletRequest)
         );
+        cookieHelper.clearRefreshCookie(servletResponse);
+        return ResponseEntity.noContent().build();
+    }
+
+    private ClientContext buildClientContext(HttpServletRequest request) {
+        return ClientContextResolver.resolve(request, clientMetadataSanitizer);
     }
 }

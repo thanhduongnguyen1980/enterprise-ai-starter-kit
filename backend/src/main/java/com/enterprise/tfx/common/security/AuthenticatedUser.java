@@ -9,7 +9,8 @@ public record AuthenticatedUser(
         Set<String> roles,
         Set<String> authorities,
         Set<UUID> deskIds,
-        UUID sessionId
+        UUID sessionId,
+        boolean mustChangePassword
 ) {
     public AuthenticatedUser(
             UUID userId,
@@ -18,7 +19,18 @@ public record AuthenticatedUser(
             Set<String> authorities,
             Set<UUID> deskIds
     ) {
-        this(userId, username, roles, authorities, deskIds, null);
+        this(userId, username, roles, authorities, deskIds, null, false);
+    }
+
+    public AuthenticatedUser(
+            UUID userId,
+            String username,
+            Set<String> roles,
+            Set<String> authorities,
+            Set<UUID> deskIds,
+            UUID sessionId
+    ) {
+        this(userId, username, roles, authorities, deskIds, sessionId, false);
     }
 
     public AuthenticatedUser {

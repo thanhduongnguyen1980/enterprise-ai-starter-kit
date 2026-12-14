@@ -82,6 +82,7 @@ public class JwtTokenService implements JwtTokenProvider, JwtTokenVerifier {
         payload.put("authorities", user.authorities().stream().sorted().toList());
         payload.put("deskIds", user.deskIds().stream().map(UUID::toString).sorted().toList());
         payload.put("sid", sessionId.toString());
+        payload.put("pwdChangeRequired", user.mustChangePassword());
         payload.put("jti", UUID.randomUUID().toString());
         payload.put("iat", iat);
         payload.put("nbf", iat);
@@ -140,8 +141,9 @@ public class JwtTokenService implements JwtTokenProvider, JwtTokenVerifier {
             Set<String> roles = readStringSet(claims.path("roles"));
             Set<String> authorities = readStringSet(claims.path("authorities"));
             Set<UUID> deskIds = readUuidSet(claims.path("deskIds"));
+            boolean mustChangePassword = claims.path("pwdChangeRequired").asBoolean(false);
 
-            return new AuthenticatedUser(userId, username, roles, authorities, deskIds, sessionId);
+            return new AuthenticatedUser(userId, username, roles, authorities, deskIds, sessionId, mustChangePassword);
         } catch (InvalidTokenException ex) {
             throw ex;
         } catch (Exception ex) {

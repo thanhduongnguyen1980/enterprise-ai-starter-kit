@@ -12,10 +12,21 @@ import java.util.Set;
  */
 public final class RoleAuthorityRegistry {
 
+    public static final String ROLE_FO_TRADER = "FO_TRADER";
+    public static final String ROLE_FO_SUPERVISOR = "FO_SUPERVISOR";
+    public static final String ROLE_MO_RISK = "MO_RISK";
+    public static final String ROLE_BO_OPERATOR = "BO_OPERATOR";
+    public static final String ROLE_FINANCE_VIEWER = "FINANCE_VIEWER";
+    public static final String ROLE_AUDITOR = "AUDITOR";
+    public static final String ROLE_SYSTEM_ADMIN = "SYSTEM_ADMIN";
+
     public static final String AUTHORITY_SESSION_ADMIN = "SESSION_ADMIN";
+    public static final String AUTHORITY_USER_READ = "USER_READ";
+    public static final String AUTHORITY_USER_ADMIN = "USER_ADMIN";
+    public static final String AUTHORITY_AUDIT_READ = "AUDIT_READ";
 
     private static final Map<String, Set<String>> ROLE_TO_AUTHORITIES = Map.of(
-            "FO_TRADER", Set.of(
+            ROLE_FO_TRADER, Set.of(
                     "REF_DATA_READ",
                     "FX_DEAL_CREATE",
                     "FX_DEAL_UPDATE",
@@ -23,42 +34,52 @@ public final class RoleAuthorityRegistry {
                     "FX_DEAL_CANCEL",
                     "FX_DEAL_READ"
             ),
-            "FO_SUPERVISOR", Set.of(
+            ROLE_FO_SUPERVISOR, Set.of(
                     "REF_DATA_READ",
                     "FX_DEAL_APPROVE",
                     "FX_DEAL_CANCEL",
                     "FX_DEAL_READ"
             ),
-            "MO_RISK", Set.of(
+            ROLE_MO_RISK, Set.of(
                     "REF_DATA_READ",
                     "FX_DEAL_READ",
                     "FX_DEAL_GLOBAL_READ"
             ),
-            "BO_OPERATOR", Set.of(
+            ROLE_BO_OPERATOR, Set.of(
                     "REF_DATA_READ",
                     "FX_DEAL_READ",
                     "FX_DEAL_GLOBAL_READ"
             ),
-            "FINANCE_VIEWER", Set.of(
+            ROLE_FINANCE_VIEWER, Set.of(
                     "REF_DATA_READ",
                     "FX_DEAL_READ",
                     "FX_DEAL_GLOBAL_READ"
             ),
-            "AUDITOR", Set.of(
+            ROLE_AUDITOR, Set.of(
                     "REF_DATA_READ",
                     "FX_DEAL_READ",
                     "FX_DEAL_GLOBAL_READ",
-                    "AUDIT_READ"
+                    AUTHORITY_AUDIT_READ,
+                    AUTHORITY_USER_READ
             ),
-            "SYSTEM_ADMIN", Set.of(
+            ROLE_SYSTEM_ADMIN, Set.of(
                     "REF_DATA_READ",
                     "BOOK_STP_ADMIN",
-                    "AUDIT_READ",
-                    AUTHORITY_SESSION_ADMIN
+                    AUTHORITY_AUDIT_READ,
+                    AUTHORITY_SESSION_ADMIN,
+                    AUTHORITY_USER_READ,
+                    AUTHORITY_USER_ADMIN
             )
     );
 
     private RoleAuthorityRegistry() {
+    }
+
+    public static Set<String> resolveAuthorities(String roleCode) {
+        if (roleCode == null || roleCode.isBlank()) {
+            return Set.of();
+        }
+        return ROLE_TO_AUTHORITIES.getOrDefault(roleCode, Set.of());
     }
 
     public static Set<String> resolveAuthorities(Collection<String> roleCodes) {

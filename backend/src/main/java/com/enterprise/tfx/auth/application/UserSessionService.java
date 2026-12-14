@@ -5,6 +5,7 @@ import com.enterprise.tfx.audit.AuditEventRecord.AuditOutcome;
 import com.enterprise.tfx.auth.domain.RoleAuthorityRegistry;
 import com.enterprise.tfx.auth.domain.SessionStatus;
 import com.enterprise.tfx.auth.domain.UserEntity;
+import com.enterprise.tfx.auth.domain.UserNotFoundException;
 import com.enterprise.tfx.auth.domain.UserSessionEntity;
 import com.enterprise.tfx.auth.infrastructure.UserRepository;
 import com.enterprise.tfx.auth.infrastructure.UserSessionRepository;
@@ -16,6 +17,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -113,5 +115,53 @@ public class UserSessionService {
                 Map.of("revokedByAdmin", !isOwner)
         ));
         return targetSessionId.equals(currentUser.sessionId());
+    }
+
+    @Transactional(readOnly = true)
+    public List<UserSessionResponse> listActiveSessionsForUser(AuthenticatedUser currentUser, UUID targetUserId) {
+        if (!currentUser.hasAuthority(RoleAuthorityRegistry.AUTHORITY_USER_READ)) {
+            throw new AccessDeniedException("USER_READ authority is required to inspect another user's sessions.");
+        }
+        if (!userRepository.existsById(targetUserId)) {
+            throw new UserNotFoundException("User not found: " + targetUserId);
+        }
+        Instant now = Instant.now(clock);
+        return userSessionRepository
+                .findByUserIdAndStatusOrderByIssuedAtUtcDesc(targetUserId, SessionStatus.ACTIVE)
+                .stream()
+                .filter(session -> !session.isExpiredAt(now))
+                .map(session -> new UserSessionResponse(
+                        session.getSessionId(),
+                        session.getStatus().name(),
+                        session.getIssuedAtUtc(),
+                        session.getExpiresAtUtc(),
+                        session.getClientIpMasked(),
+                        session.getUserAgentSummary(),
+                        session.getSessionId().equals(currentUser.sessionId())
+                ))
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public long countActiveSessions(UUID targetUserId, Instant now) {
+        return userSessionRepository.countActiveSessionsByUserId(targetUserId, now);
+    }
+
+    /**
+     * Immediately revokes all active sessions for a user inside the caller's active transaction.
+     * Reused by logoutAll, password change, admin lock, admin role/desk change, and admin password reset.
+     */
+    @Transactional
+    public int revokeAllActiveSessions(UUID targetUserId, String reason, Instant now) {
+        List<UserSessionEntity> activeSessions =
+                userSessionRepository.findByUserIdAndStatusOrderByIssuedAtUtcDesc(targetUserId, SessionStatus.ACTIVE);
+        if (activeSessions.isEmpty()) {
+            return 0;
+        }
+        for (UserSessionEntity session : activeSessions) {
+            session.markRevoked(now, reason);
+        }
+        userSessionRepository.saveAll(activeSessions);
+        return activeSessions.size();
     }
 }

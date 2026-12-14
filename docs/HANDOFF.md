@@ -2,7 +2,7 @@
 
 - **Project:** Treasury FX Engine (`TFX`) — Base Package `com.enterprise.tfx`
 - **Last Updated:** `2026-12-14`
-- **Current Stage:** **`Phase 1 Completed`** -> Ready to start **`Phase 2 (Idempotency & Outbox V2, Reference Data + Book STP Config V3, BusinessDayCalculator)`**
+- **Current Stage:** **`Phase 1 + User Management (V2) Active`** -> Next: **`Phase 2 (Idempotency & Outbox V3, Reference Data + Book STP Config V4, BusinessDayCalculator)`**
 - **Confirmed MVP Scope:** FX Spot only (extensible legs schema), 4-eyes Maker-Checker mandatory by default + optional Book-level STP when configured, Built-in Auth Option A (RS256 RAM JWT + Rotating `HttpOnly` Refresh Cookie), architecture-ready `PreTradeLimitPort` (`SKIPPED_MVP`, engine deferred to Wave 2B), `ISO/IEC 27001` + NHNN controls (`PCI-DSS` removed), Anti-IDOR scoped to same `DESK`.
 - **Important Scope Boundary Maintained:** Zero FX deal / trading code implemented in Phase 1.
 
@@ -96,7 +96,7 @@ See template [.env.example](../.env.example). Local `.env` is configured and ver
 - `TFX_DB_URL`: Neon `-pooler` JDBC URL (`sslmode=require&channelBinding=require`) used by HikariCP at runtime.
 - `TFX_FLYWAY_URL` (**`OD-10` Resolved**): Direct Neon JDBC URL (remove `-pooler` from hostname) bound to `spring.flyway.url` so Flyway advisory locks are never blocked by PgBouncer.
 - `TFX_DB_USERNAME` / `TFX_DB_PASSWORD`: Neon DB credentials (never commit or log).
-- `TFX_FLYWAY_BASELINE_ON_MIGRATE` / `TFX_FLYWAY_BASELINE_VERSION`: Defaults to `false` / `1` in `application.yml`. Set to `true` / `1` in local `.env` because Neon `public` already contained `playing_with_neon` + `V1` tables before `flyway_schema_history` existed; Neon now has `flyway_schema_history` at version `1` (`BASELINE`, `success=true`), so `V2`, `V3`, `V4` will migrate automatically.
+- `TFX_FLYWAY_BASELINE_ON_MIGRATE` / `TFX_FLYWAY_BASELINE_VERSION`: Defaults to `false` / `1` in `application.yml`. Set to `true` / `1` in local `.env` because Neon `public` already contained `playing_with_neon` + `V1` tables before `flyway_schema_history` existed; Neon now has `flyway_schema_history` at version `1` (`BASELINE`, `success=true`), so `V2` (User Management), `V3` (Idempotency/Outbox), `V4` (Reference Data), and `V5` (FX Deals) will migrate automatically.
 - `TFX_DEV_SEED_ENABLED`: Defaults to `false` in `application.yml`; set `true` locally to run idempotent `DevUserSeeder`.
 - `TFX_DEV_SEED_PASSWORD`: Random local DEV password meeting `BR-AUTH-01` (>= 12 chars, upper/lower/digit/special), stored **only** in local gitignored `.env`.
 - `TFX_CORS_ALLOWED_ORIGINS`: Defaults to `http://localhost:5173`.
@@ -126,11 +126,11 @@ Password is read from `TFX_DEV_SEED_PASSWORD` in local `.env`:
 
 ### Skipped Items, Tracked Shortcuts & Risks
 1. **Skipped Automated Checks:** No `@DataJpaTest`/Testcontainers persistence test suite executed (per `.agents/local-env.md`); interactive `Read-Host` mode of `run-active-test.ps1` and live manual Chrome visual QA of `TC-01..TC-10` remain for developer execution.
-2. **PostgreSQL 18.7 vs Flyway 10.20 Warning:** Neon runs PostgreSQL `18.7` while Spring Boot 3.4.5 ships Flyway 10.20 (supports up to PG 17). Baseline/validate succeeded cleanly; watch Flyway behavior closely when running `V2`/`V3`/`V4` migrations on Neon.
+2. **PostgreSQL 18.7 vs Flyway 10.20 Warning:** Neon runs PostgreSQL `18.7` while Spring Boot 3.4.5 ships Flyway 10.20 (supports up to PG 17). Baseline/validate succeeded cleanly; watch Flyway behavior closely when running `V2`/`V3`/`V4`/`V5` migrations on Neon.
 3. **Security Actions Before Staging/Prod:**
    - Rotate `TFX_DB_PASSWORD` in Neon Console (initial password was shared in Phase 0 chat).
    - Provide KMS/Vault-managed `TFX_JWT_PRIVATE_KEY_PEM` / `TFX_JWT_PUBLIC_KEY_PEM` (replaces ephemeral RSA-2048 `// shortcut:` in `JwtTokenService`).
-   - Keep `NoOpPreTradeLimitAdapter` returning `SKIPPED_MVP` through MVP; replace with `DatabasePreTradeLimitAdapter` (`V5__init_limits.sql`, `SELECT ... FOR UPDATE`, Fail-Closed) in **Wave 2B**.
+   - Keep `NoOpPreTradeLimitAdapter` returning `SKIPPED_MVP` through MVP; replace with `DatabasePreTradeLimitAdapter` (`V6__init_limits.sql`, `SELECT ... FOR UPDATE`, Fail-Closed) in **Wave 2B**.
 4. **Git Workspace State:** Core Phase 1 code & tooling are committed at `90aac75` (`feat(auth): implement auth, audit events, dev seed and Tailwind v4 setup`); only the Phase 1 handover doc updates (`docs/HANDOFF.md`, `docs/architecture/INDEX.md`, `docs-preview/04-mvp-roadmap-and-tasks.md`) remain uncommitted locally per `AGENTS.md` Gate 5.
 
 ---
@@ -146,17 +146,17 @@ Password is read from `TFX_DEV_SEED_PASSWORD` in local `.env`:
 - **Contract-First Discipline:** Do NOT modify `docs/architecture/openapi/tfx-v1.yaml` unless approved (Gate 5); all Phase 2 & Phase 3 endpoints are already defined there.
 
 ### Phase 2 Scope (`T2.1` – `T2.3` — Next Session)
-1. **Flyway `V2__init_idempotency_and_outbox.sql` + Common Infrastructure:**
+1. **Flyway `V3__init_idempotency_and_outbox.sql` + Common Infrastructure:**
    - Tables `idempotency_records` (`UNIQUE (idempotency_key, endpoint, actor_id)`) and `outbox_events` (partial index `idx_outbox_pending`) matching `docs-preview/03-data-and-api-contracts.md` Section 3.3.
    - `IdempotencyService` (SHA-256 canonical JSON hash, deterministic replay + `Idempotency-Replayed: true`, `409 IDEMPOTENCY_CONFLICT`, `409 IDEMPOTENCY_IN_PROGRESS`) and `OutboxEventWriter`.
-2. **Flyway `V3__init_reference_data.sql` + `referencedata/` Module:**
+2. **Flyway `V4__init_reference_data.sql` + `referencedata/` Module:**
    - Tables `currencies`, `currency_pairs`, `books` (`stp_enabled BOOLEAN NOT NULL DEFAULT FALSE`, `stp_max_amount_vnd`, `@Version`), `counterparties`, `holiday_calendars` + 100% synthetic seed (VND/USD/EUR/JPY, 4 pairs, 3 books across `FX_HCM` & `FX_HN` including 1 STP test book, 4 counterparties, sample holidays).
    - Endpoints matching `tfx-v1.yaml`: `GET /api/v1/reference-data/currency-pairs`, `GET /api/v1/reference-data/counterparties` (paginated, max 100), `GET /api/v1/reference-data/books` (filtered by `CurrentUserProvider.deskIds()` for FO roles), `PATCH /api/v1/reference-data/books/{bookId}/stp-config` (`@PreAuthorize("hasAuthority('BOOK_STP_ADMIN')")`, optimistic lock `expectedVersion`, writes before/after `audit_events`).
    - `BusinessDayCalculator` (weekends + dual-currency `holiday_calendars` for `T+2` spot value dates).
    - Keep `PreTradeLimitPort` + `NoOpPreTradeLimitAdapter` (`SKIPPED_MVP`) untouched and verified.
 
 ### Phase 3 Scope (`T3.1` – `T3.5` — Following Phase 2)
-1. **Flyway `V4__init_fx_deals.sql` + `fxdeal/` Module:**
+1. **Flyway `V5__init_fx_deals.sql` + `fxdeal/` Module:**
    - Tables `fx_deals` (with `chk_fx_deals_approval_sod` & `chk_fx_deals_rejector_sod`), `fx_deal_legs`, `contractual_cashflows`, `trade_events` (append-only).
    - `FxCalculator` (`BigDecimal` + `RoundingMode.HALF_UP` only, string wire money/rates, independent calculation tests), `FxDealStateMachine`, `StpPolicyEvaluator`.
    - `FxDealCommandService` & `FxDealQueryService` enforcing `Idempotency-Key`, `@Version`, `DeskScopeGuard` (same-Desk Anti-IDOR + Maker-Checker), `PreTradeLimitPort` (`SKIPPED_MVP`), atomic 2 `contractual_cashflows` + `outbox_events` (`FxDealBooked`/`FxDealCancelled`) + `audit_events`.
