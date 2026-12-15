@@ -273,7 +273,11 @@ public class UserEntity {
     }
 
     public Set<String> resolveAuthorities() {
-        return RoleAuthorityRegistry.resolveAuthorities(resolveRoleCodes());
+        return roles.stream()
+                .filter(RoleEntity::isActive)
+                .flatMap(role -> role.resolveActivePermissionCodes().stream())
+                .sorted()
+                .collect(Collectors.toCollection(LinkedHashSet::new));
     }
 
     public Set<UUID> resolveDeskIds() {

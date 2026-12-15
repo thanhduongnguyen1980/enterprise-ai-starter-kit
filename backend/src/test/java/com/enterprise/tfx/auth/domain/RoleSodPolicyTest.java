@@ -58,15 +58,21 @@ class RoleSodPolicyTest {
     }
 
     @Test
-    void grantsUserReadAndUserAdminToSystemAdminAndReadOnlyUserReadToAuditor() {
+    void grantsGranularAdminAuthoritiesToSystemAdminAndReadOnlyAuthoritiesToAuditor() {
         Set<String> adminAuthorities = RoleAuthorityRegistry.resolveAuthorities("SYSTEM_ADMIN");
-        assertThat(adminAuthorities).contains("USER_READ", "USER_ADMIN", "AUDIT_READ", "SESSION_ADMIN");
+        assertThat(adminAuthorities)
+                .contains("USER_READ", "USER_CREATE", "USER_ROLE_ASSIGN", "ROLE_PERMISSION_UPDATE", "AUDIT_READ", "SESSION_REVOKE")
+                .doesNotContain("FX_DEAL_READ", "FX_DEAL_CREATE", "FX_DEAL_APPROVE");
 
         Set<String> auditorAuthorities = RoleAuthorityRegistry.resolveAuthorities("AUDITOR");
-        assertThat(auditorAuthorities).contains("USER_READ", "AUDIT_READ").doesNotContain("USER_ADMIN");
+        assertThat(auditorAuthorities)
+                .contains("USER_READ", "ROLE_READ", "AUDIT_READ", "SESSION_GLOBAL_READ")
+                .doesNotContain("USER_CREATE", "ROLE_PERMISSION_UPDATE", "SESSION_REVOKE");
 
         Set<String> traderAuthorities = RoleAuthorityRegistry.resolveAuthorities("FO_TRADER");
-        assertThat(traderAuthorities).doesNotContain("USER_READ", "USER_ADMIN");
+        assertThat(traderAuthorities)
+                .contains("FX_DEAL_READ", "FX_DEAL_CREATE", "FX_DEAL_SUBMIT")
+                .doesNotContain("USER_READ", "USER_CREATE", "FX_DEAL_APPROVE");
     }
 
     private static void assertSodViolation(Set<String> roles) {

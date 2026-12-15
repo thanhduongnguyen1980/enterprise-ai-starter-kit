@@ -78,7 +78,7 @@ class UserSessionServiceTest {
         verify(auditEventPublisher).publishIndependent(any());
 
         AuthenticatedUser sysAdmin = new AuthenticatedUser(
-                UUID.randomUUID(), "admin01", Set.of("SYSTEM_ADMIN"), Set.of("SESSION_ADMIN"), Set.of(), UUID.randomUUID()
+                UUID.randomUUID(), "admin01", Set.of("SYSTEM_ADMIN"), Set.of("SESSION_REVOKE"), Set.of(), UUID.randomUUID()
         );
         boolean revokedOwn = userSessionService.revokeSession(sysAdmin, targetSessionId, clientContext);
         assertThat(revokedOwn).isFalse();
@@ -110,7 +110,7 @@ class UserSessionServiceTest {
                 .isInstanceOf(AccessDeniedException.class);
 
         AuthenticatedUser auditor = new AuthenticatedUser(
-                UUID.randomUUID(), "auditor01", Set.of("AUDITOR"), Set.of("USER_READ"), Set.of(), UUID.randomUUID()
+                UUID.randomUUID(), "auditor01", Set.of("AUDITOR"), Set.of("USER_READ", "SESSION_GLOBAL_READ"), Set.of(), UUID.randomUUID()
         );
         when(userRepository.existsById(targetUserId)).thenReturn(false);
         assertThatThrownBy(() -> userSessionService.listActiveSessionsForUser(auditor, targetUserId))

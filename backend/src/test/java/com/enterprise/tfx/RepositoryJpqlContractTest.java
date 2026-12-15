@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.enterprise.tfx.auth.domain.SessionStatus;
 import com.enterprise.tfx.auth.domain.UserStatus;
 import com.enterprise.tfx.auth.infrastructure.DeskRepository;
+import com.enterprise.tfx.auth.infrastructure.PermissionRepository;
 import com.enterprise.tfx.auth.infrastructure.RoleRepository;
 import com.enterprise.tfx.auth.infrastructure.UserRepository;
 import com.enterprise.tfx.auth.infrastructure.UserSessionRepository;
@@ -38,6 +39,7 @@ class RepositoryJpqlContractTest {
                 UserRepository.class,
                 UserSessionRepository.class,
                 RoleRepository.class,
+                PermissionRepository.class,
                 DeskRepository.class
         );
 

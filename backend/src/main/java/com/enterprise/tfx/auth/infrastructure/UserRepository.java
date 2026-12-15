@@ -13,14 +13,23 @@ import org.springframework.data.repository.query.Param;
 
 public interface UserRepository extends JpaRepository<UserEntity, UUID> {
 
-    @EntityGraph(attributePaths = {"roles", "desks"})
+    @EntityGraph(attributePaths = {"roles", "roles.permissions", "desks"})
     Optional<UserEntity> findByUsernameIgnoreCase(String username);
 
-    @EntityGraph(attributePaths = {"roles", "desks"})
+    @EntityGraph(attributePaths = {"roles", "roles.permissions", "desks"})
     Optional<UserEntity> findWithRolesAndDesksByUserId(UUID userId);
 
-    @EntityGraph(attributePaths = {"roles", "desks"})
+    @EntityGraph(attributePaths = {"roles", "roles.permissions", "desks"})
     List<UserEntity> findWithRolesAndDesksByUserIdIn(Collection<UUID> userIds);
+
+    @EntityGraph(attributePaths = {"roles", "roles.permissions", "desks"})
+    @Query("""
+            SELECT DISTINCT u
+            FROM UserEntity u
+            JOIN u.roles r
+            WHERE r.roleId = :roleId
+            """)
+    List<UserEntity> findAllWithRolesAndDesksByRoleId(@Param("roleId") UUID roleId);
 
     boolean existsByUsernameIgnoreCase(String username);
 
@@ -40,4 +49,12 @@ public interface UserRepository extends JpaRepository<UserEntity, UUID> {
     default long countActiveUsersByRoleCode(String roleCode) {
         return countUsersByRoleCodeAndStatus(roleCode, UserStatus.ACTIVE);
     }
+
+    @Query("""
+            SELECT COUNT(DISTINCT u.userId)
+            FROM UserEntity u
+            JOIN u.roles r
+            WHERE r.roleId = :roleId
+            """)
+    long countAllUsersByRoleId(@Param("roleId") UUID roleId);
 }

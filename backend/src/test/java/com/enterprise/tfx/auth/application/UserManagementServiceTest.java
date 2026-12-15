@@ -13,9 +13,15 @@ import com.enterprise.tfx.auth.domain.AdminProtectionException;
 import com.enterprise.tfx.auth.domain.DeskEntity;
 import com.enterprise.tfx.auth.domain.InvalidUserStatusTransitionException;
 import com.enterprise.tfx.auth.domain.PasswordPolicyValidator;
+import com.enterprise.tfx.auth.domain.PermissionEntity;
+import com.enterprise.tfx.auth.domain.PermissionPolicy;
+import com.enterprise.tfx.auth.domain.PermissionScope;
 import com.enterprise.tfx.auth.domain.RoleAuthorityRegistry;
 import com.enterprise.tfx.auth.domain.RoleEntity;
+import com.enterprise.tfx.auth.domain.RoleManagementErrorCode;
+import com.enterprise.tfx.auth.domain.RoleManagementException;
 import com.enterprise.tfx.auth.domain.RoleSodViolationException;
+import com.enterprise.tfx.auth.domain.RoleStatus;
 import com.enterprise.tfx.auth.domain.SessionStatus;
 import com.enterprise.tfx.auth.domain.TemporaryPasswordGenerator;
 import com.enterprise.tfx.auth.domain.UserAlreadyExistsException;
@@ -88,20 +94,48 @@ class UserManagementServiceTest {
             UUID.randomUUID()
     );
 
-    private final RoleEntity traderRole = new RoleEntity(
-            UUID.fromString("10000000-0000-4000-8000-000000000001"), "FO_TRADER", "Front Office FX Trader"
+    private final RoleEntity traderRole = roleWithBaselinePermissions(
+            "10000000-0000-4000-8000-000000000001", "FO_TRADER", "Front Office FX Trader", PermissionPolicy.MODIFIABLE_WITH_SOD
     );
-    private final RoleEntity supervisorRole = new RoleEntity(
-            UUID.fromString("10000000-0000-4000-8000-000000000002"), "FO_SUPERVISOR", "Front Office FX Supervisor"
+    private final RoleEntity supervisorRole = roleWithBaselinePermissions(
+            "10000000-0000-4000-8000-000000000002", "FO_SUPERVISOR", "Front Office FX Supervisor", PermissionPolicy.MODIFIABLE_WITH_SOD
     );
-    private final RoleEntity moRiskRole = new RoleEntity(
-            UUID.fromString("10000000-0000-4000-8000-000000000003"), "MO_RISK", "Middle Office Risk Officer"
+    private final RoleEntity moRiskRole = roleWithBaselinePermissions(
+            "10000000-0000-4000-8000-000000000003", "MO_RISK", "Middle Office Risk Officer", PermissionPolicy.MODIFIABLE_WITH_SOD
     );
-    private final RoleEntity adminRole = new RoleEntity(
-            UUID.fromString("10000000-0000-4000-8000-000000000007"), "SYSTEM_ADMIN", "System & Security Administrator"
+    private final RoleEntity adminRole = roleWithBaselinePermissions(
+            "10000000-0000-4000-8000-000000000007", "SYSTEM_ADMIN", "System & Security Administrator", PermissionPolicy.LOCKED_CORE_ADMIN
     );
     private final DeskEntity deskHcm = new DeskEntity(DESK_HCM_ID, "FX_HCM", "HCM Desk", "VN_HO", "ACTIVE", FIXED_NOW);
     private final DeskEntity deskHn = new DeskEntity(DESK_HN_ID, "FX_HN", "HN Desk", "VN_HO", "ACTIVE", FIXED_NOW);
+
+    private static RoleEntity roleWithBaselinePermissions(
+            String id,
+            String code,
+            String name,
+            PermissionPolicy policy
+    ) {
+        RoleEntity role = new RoleEntity(
+                UUID.fromString(id), code, name, null, true, policy, RoleStatus.ACTIVE, null, FIXED_NOW
+        );
+        List<PermissionEntity> perms = RoleAuthorityRegistry.resolveAuthorities(code).stream()
+                .map(permCode -> new PermissionEntity(
+                        UUID.nameUUIDFromBytes(permCode.getBytes()),
+                        permCode,
+                        permCode.substring(0, permCode.indexOf('_')),
+                        "ACTION",
+                        permCode.startsWith("FX_DEAL_") && !permCode.equals("FX_DEAL_GLOBAL_READ")
+                                ? PermissionScope.DESK
+                                : PermissionScope.GLOBAL,
+                        permCode,
+                        false,
+                        true,
+                        FIXED_NOW
+                ))
+                .toList();
+        role.replacePermissions(perms, null, FIXED_NOW);
+        return role;
+    }
 
     @BeforeEach
     void setUp() {
@@ -187,14 +221,16 @@ class UserManagementServiceTest {
 
     @Test
     void createUserRejectsDuplicatesConcurrentInsertRaceAndSodViolationsWithIndependentAudit() {
-        // SoD conflict: FO_TRADER + MO_RISK
+        // SoD conflict: FO_TRADER + MO_RISK (SOD-05: FO writers + FX_DEAL_GLOBAL_READ)
+        when(roleRepository.findByCodeIn(Set.of("FO_TRADER", "MO_RISK"))).thenReturn(List.of(traderRole, moRiskRole));
+        when(deskRepository.findAllById(Set.of(DESK_HCM_ID))).thenReturn(List.of(deskHcm));
         assertThatThrownBy(() -> service.createUser(
                 systemAdmin, "conflict01", "Conflict User", "conflict@tfx.local",
                 List.of("FO_TRADER", "MO_RISK"), List.of(DESK_HCM_ID), clientContext
         ))
-                .isInstanceOf(RoleSodViolationException.class)
-                .extracting(ex -> ((RoleSodViolationException) ex).getErrorCode())
-                .isEqualTo(UserManagementErrorCode.ROLE_SOD_VIOLATION);
+                .isInstanceOf(RoleManagementException.class)
+                .extracting(ex -> ((RoleManagementException) ex).getErrorCode())
+                .isEqualTo(RoleManagementErrorCode.PERMISSION_SOD_VIOLATION);
 
         // Concurrent DB unique violation -> 409 USER_ALREADY_EXISTS
         when(roleRepository.findByCodeIn(Set.of("FO_TRADER"))).thenReturn(List.of(traderRole));

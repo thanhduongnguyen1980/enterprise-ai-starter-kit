@@ -15,6 +15,9 @@ import com.enterprise.tfx.auth.domain.DeskEntity;
 import com.enterprise.tfx.auth.domain.InvalidCredentialsException;
 import com.enterprise.tfx.auth.domain.InvalidTokenException;
 import com.enterprise.tfx.auth.domain.PasswordPolicyViolationException;
+import com.enterprise.tfx.auth.domain.PermissionEntity;
+import com.enterprise.tfx.auth.domain.PermissionScope;
+import com.enterprise.tfx.auth.domain.RoleAuthorityRegistry;
 import com.enterprise.tfx.auth.domain.RoleEntity;
 import com.enterprise.tfx.auth.domain.SessionStatus;
 import com.enterprise.tfx.auth.domain.TempPasswordExpiredException;
@@ -350,11 +353,29 @@ class AuthServiceTest {
                 UserStatus.ACTIVE,
                 FIXED_NOW
         );
-        user.assignRoles(Set.of(new RoleEntity(
+        RoleEntity traderRole = new RoleEntity(
                 UUID.fromString("10000000-0000-4000-8000-000000000001"),
                 "FO_TRADER",
                 "Front Office FX Trader"
-        )));
+        );
+        traderRole.replacePermissions(
+                RoleAuthorityRegistry.resolveAuthorities("FO_TRADER").stream()
+                        .map(code -> new PermissionEntity(
+                                UUID.nameUUIDFromBytes(code.getBytes()),
+                                code,
+                                "FX_DEAL",
+                                "ACTION",
+                                PermissionScope.DESK,
+                                code,
+                                false,
+                                true,
+                                FIXED_NOW
+                        ))
+                        .toList(),
+                null,
+                FIXED_NOW
+        );
+        user.assignRoles(Set.of(traderRole));
         user.assignDesks(Set.of(new DeskEntity(
                 UUID.fromString("20000000-0000-4000-8000-000000000001"),
                 "FX_HCM",

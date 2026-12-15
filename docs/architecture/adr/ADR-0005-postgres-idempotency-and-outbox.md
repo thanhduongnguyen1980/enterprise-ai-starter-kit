@@ -23,7 +23,7 @@ Retryable mutating FX endpoints (`POST /fx-deals`, `/submit`, `/approve`, `/reje
 - **Cons / Risks:** Dual-write inconsistency between PostgreSQL and Redis/Kafka; unnecessary infra overhead in MVP.
 
 ## 4. Decision
-Adopt **Option 1** using Flyway `V3__init_idempotency_and_outbox.sql` inside PostgreSQL 16 (shifted from `V2` after approving `V2__add_user_management_columns.sql`).
+Adopt **Option 1** using Flyway `V4__init_idempotency_and_outbox.sql` inside PostgreSQL 16 *(Addendum `2026-12-16`: shifted from `V3` to `V4` after approving `V3__init_dynamic_rbac.sql` under `ADR-0007` / `DEC-RBAC-03`; subsequent Phase 2/3 migrations shift to `V5` RefData, `V6` FX Deals, `V7` Wave 2B Limits)*.
 
 ## 5. Consequences & Migration Plan
 - **Trade-offs:** Outbox rows remain `PENDING` / `ARCHIVED_MVP` until Wave 3 consumer relay activates.

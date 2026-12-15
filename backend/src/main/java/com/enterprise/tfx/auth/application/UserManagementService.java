@@ -4,9 +4,11 @@ import com.enterprise.tfx.audit.AuditEventRecord.AuditOutcome;
 import com.enterprise.tfx.auth.domain.AdminProtectionException;
 import com.enterprise.tfx.auth.domain.DeskEntity;
 import com.enterprise.tfx.auth.domain.InvalidUserStatusTransitionException;
+import com.enterprise.tfx.auth.domain.PermissionCatalog;
+import com.enterprise.tfx.auth.domain.PermissionSodPolicy;
 import com.enterprise.tfx.auth.domain.RoleAuthorityRegistry;
 import com.enterprise.tfx.auth.domain.RoleEntity;
-import com.enterprise.tfx.auth.domain.RoleSodPolicy;
+import com.enterprise.tfx.auth.domain.RoleManagementException;
 import com.enterprise.tfx.auth.domain.RoleSodViolationException;
 import com.enterprise.tfx.auth.domain.TemporaryPasswordGenerator;
 import com.enterprise.tfx.auth.domain.UserAlreadyExistsException;
@@ -21,6 +23,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -83,7 +86,7 @@ public class UserManagementService {
             Collection<UUID> rawDeskIds,
             ClientContext clientContext
     ) {
-        accessGuard.requireAuthority(currentUser, RoleAuthorityRegistry.AUTHORITY_USER_ADMIN);
+        accessGuard.requireAuthority(currentUser, PermissionCatalog.USER_CREATE);
         Instant now = Instant.now(clock);
 
         String username = rawUsername.trim().toLowerCase(Locale.ROOT);
@@ -91,11 +94,19 @@ public class UserManagementService {
         String email = rawEmail.trim().toLowerCase(Locale.ROOT);
         Set<String> normalizedRoleCodes = accessGuard.normalizeRoleCodes(rawRoleCodes);
 
-        validateRoleCombinationForCreate(currentUser, username, normalizedRoleCodes, now, clientContext);
+        if (normalizedRoleCodes.isEmpty()) {
+            auditCreateDenied(currentUser, username, normalizedRoleCodes, "INVALID_ROLE_OR_DESK", now, clientContext);
+            throw new RoleSodViolationException(
+                    UserManagementErrorCode.INVALID_ROLE_OR_DESK,
+                    "At least one valid role must be assigned."
+            );
+        }
 
         Set<RoleEntity> resolvedRoles = accessGuard.resolveRolesOrThrow(normalizedRoleCodes);
         Set<DeskEntity> resolvedDesks = accessGuard.resolveDesksOrThrow(rawDeskIds);
-        validateDeskAssignmentForCreate(currentUser, username, normalizedRoleCodes, resolvedDesks, now, clientContext);
+        validateUserEffectivePermissionsForCreate(
+                currentUser, username, normalizedRoleCodes, resolvedRoles, resolvedDesks, now, clientContext
+        );
 
         if (userRepository.existsByUsernameIgnoreCase(username)) {
             auditCreateConflict(currentUser, username, "DUPLICATE_USERNAME", now, clientContext);
@@ -163,7 +174,7 @@ public class UserManagementService {
             long expectedVersion,
             ClientContext clientContext
     ) {
-        accessGuard.requireAuthority(currentUser, RoleAuthorityRegistry.AUTHORITY_USER_ADMIN);
+        accessGuard.requireAuthority(currentUser, PermissionCatalog.USER_UPDATE);
         Instant now = Instant.now(clock);
 
         UserEntity user = accessGuard.loadUserOrThrow(targetUserId);
@@ -191,7 +202,7 @@ public class UserManagementService {
         Set<DeskEntity> updatedDesks = user.getDesks();
         if (rawDeskIds != null) {
             Set<DeskEntity> resolvedDesks = accessGuard.resolveDesksOrThrow(rawDeskIds);
-            RoleSodPolicy.validateDeskAssignment(user.resolveRoleCodes(), resolvedDesks);
+            PermissionSodPolicy.validateDeskScope(user.resolveAuthorities(), resolvedDesks);
             Set<UUID> existingDeskIds = user.getDesks().stream()
                     .map(DeskEntity::getDeskId)
                     .collect(Collectors.toSet());
@@ -247,7 +258,7 @@ public class UserManagementService {
             long expectedVersion,
             ClientContext clientContext
     ) {
-        accessGuard.requireAuthority(currentUser, RoleAuthorityRegistry.AUTHORITY_USER_ADMIN);
+        accessGuard.requireAuthority(currentUser, PermissionCatalog.USER_ROLE_ASSIGN);
         Instant now = Instant.now(clock);
 
         UserEntity user = accessGuard.loadUserOrThrow(targetUserId);
@@ -275,18 +286,20 @@ public class UserManagementService {
             );
         }
 
-        try {
-            RoleSodPolicy.validateRoleCombination(newRoleCodes);
-        } catch (RoleSodViolationException ex) {
-            auditRoleChangeDenied(currentUser, targetUserId, newRoleCodes, ex.getErrorCode().code(), now, clientContext);
-            throw ex;
+        if (newRoleCodes.isEmpty()) {
+            auditRoleChangeDenied(currentUser, targetUserId, newRoleCodes, "INVALID_ROLE_OR_DESK", now, clientContext);
+            throw new RoleSodViolationException(
+                    UserManagementErrorCode.INVALID_ROLE_OR_DESK,
+                    "At least one valid role must be assigned."
+            );
         }
 
         Set<RoleEntity> resolvedRoles = accessGuard.resolveRolesOrThrow(newRoleCodes);
         Set<DeskEntity> effectiveDesks = rawDeskIds != null ? accessGuard.resolveDesksOrThrow(rawDeskIds) : user.getDesks();
+        Set<String> effectivePermissions = resolveUnionPermissions(resolvedRoles);
         try {
-            RoleSodPolicy.validateDeskAssignment(newRoleCodes, effectiveDesks);
-        } catch (RoleSodViolationException ex) {
+            PermissionSodPolicy.validateUserEffectivePermissions(newRoleCodes, effectivePermissions, effectiveDesks);
+        } catch (RoleManagementException | RoleSodViolationException ex) {
             auditRoleChangeDenied(currentUser, targetUserId, newRoleCodes, ex.getErrorCode().code(), now, clientContext);
             throw ex;
         }
@@ -336,7 +349,7 @@ public class UserManagementService {
             long expectedVersion,
             ClientContext clientContext
     ) {
-        accessGuard.requireAuthority(currentUser, RoleAuthorityRegistry.AUTHORITY_USER_ADMIN);
+        accessGuard.requireAuthority(currentUser, PermissionCatalog.USER_LOCK);
         Instant now = Instant.now(clock);
 
         if (targetUserId.equals(currentUser.userId())) {
@@ -407,7 +420,7 @@ public class UserManagementService {
             long expectedVersion,
             ClientContext clientContext
     ) {
-        accessGuard.requireAuthority(currentUser, RoleAuthorityRegistry.AUTHORITY_USER_ADMIN);
+        accessGuard.requireAuthority(currentUser, PermissionCatalog.USER_LOCK);
         Instant now = Instant.now(clock);
 
         UserEntity user = accessGuard.loadUserOrThrow(targetUserId);
@@ -456,7 +469,7 @@ public class UserManagementService {
             long expectedVersion,
             ClientContext clientContext
     ) {
-        accessGuard.requireAuthority(currentUser, RoleAuthorityRegistry.AUTHORITY_USER_ADMIN);
+        accessGuard.requireAuthority(currentUser, PermissionCatalog.USER_PASSWORD_RESET);
         Instant now = Instant.now(clock);
 
         if (targetUserId.equals(currentUser.userId())) {
@@ -520,43 +533,47 @@ public class UserManagementService {
         );
     }
 
-    private void validateRoleCombinationForCreate(
+    private void validateUserEffectivePermissionsForCreate(
             AuthenticatedUser currentUser,
             String username,
             Set<String> normalizedRoleCodes,
-            Instant now,
-            ClientContext clientContext
-    ) {
-        try {
-            RoleSodPolicy.validateRoleCombination(normalizedRoleCodes);
-        } catch (RoleSodViolationException ex) {
-            auditLogger.publishIndependent(
-                    now, currentUser, "USER_CREATE_DENIED", AUDIT_RESOURCE_USER,
-                    username, AuditOutcome.DENIED, clientContext,
-                    Map.of("reason", ex.getErrorCode().code(), "attemptedRoles", List.copyOf(normalizedRoleCodes))
-            );
-            throw ex;
-        }
-    }
-
-    private void validateDeskAssignmentForCreate(
-            AuthenticatedUser currentUser,
-            String username,
-            Set<String> normalizedRoleCodes,
+            Set<RoleEntity> resolvedRoles,
             Set<DeskEntity> resolvedDesks,
             Instant now,
             ClientContext clientContext
     ) {
+        Set<String> effectivePermissions = resolveUnionPermissions(resolvedRoles);
         try {
-            RoleSodPolicy.validateDeskAssignment(normalizedRoleCodes, resolvedDesks);
-        } catch (RoleSodViolationException ex) {
-            auditLogger.publishIndependent(
-                    now, currentUser, "USER_CREATE_DENIED", AUDIT_RESOURCE_USER,
-                    username, AuditOutcome.DENIED, clientContext,
-                    Map.of("reason", ex.getErrorCode().code(), "attemptedRoles", List.copyOf(normalizedRoleCodes))
-            );
+            PermissionSodPolicy.validateUserEffectivePermissions(normalizedRoleCodes, effectivePermissions, resolvedDesks);
+        } catch (RoleManagementException | RoleSodViolationException ex) {
+            auditCreateDenied(currentUser, username, normalizedRoleCodes, ex.getErrorCode().code(), now, clientContext);
             throw ex;
         }
+    }
+
+    private void auditCreateDenied(
+            AuthenticatedUser currentUser,
+            String username,
+            Set<String> attemptedRoles,
+            String reason,
+            Instant now,
+            ClientContext clientContext
+    ) {
+        auditLogger.publishIndependent(
+                now, currentUser, "USER_CREATE_DENIED", AUDIT_RESOURCE_USER,
+                username, AuditOutcome.DENIED, clientContext,
+                Map.of("reason", reason, "attemptedRoles", List.copyOf(attemptedRoles))
+        );
+    }
+
+    private Set<String> resolveUnionPermissions(Collection<RoleEntity> roles) {
+        Set<String> union = new LinkedHashSet<>();
+        for (RoleEntity role : roles) {
+            if (role.isActive()) {
+                union.addAll(role.resolveActivePermissionCodes());
+            }
+        }
+        return union;
     }
 
     private void auditCreateConflict(

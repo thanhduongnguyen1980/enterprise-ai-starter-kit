@@ -138,7 +138,10 @@ class UserManagementControllerTest {
         );
         when(userQueryService.getUser(any(), eq(TRADER_ID))).thenReturn(sampleDetail());
         when(userQueryService.listRoles(any())).thenReturn(List.of(
-                new RoleSummaryResponse(UUID.randomUUID(), "FO_TRADER", "Front Office FX Trader", List.of("FX_DEAL_READ"))
+                new RoleSummaryResponse(
+                        UUID.randomUUID(), "FO_TRADER", "Front Office FX Trader", "Trader role",
+                        true, "MODIFIABLE_WITH_SOD", "ACTIVE", 0L, 1L, List.of("FX_DEAL_READ")
+                )
         ));
         when(userQueryService.listDesks(any())).thenReturn(List.of(
                 new DeskDetailResponse(DESK_ID, "FX_HCM", "HCM Desk", "VN_HO", "ACTIVE")

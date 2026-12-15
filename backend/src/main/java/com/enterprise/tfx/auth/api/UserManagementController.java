@@ -86,7 +86,7 @@ public class UserManagementController {
     }
 
     @PostMapping
-    @PreAuthorize("hasAuthority('USER_ADMIN')")
+    @PreAuthorize("hasAuthority('USER_CREATE')")
     public ResponseEntity<CreateUserResponse> createUser(
             @Valid @RequestBody CreateUserRequest request,
             HttpServletRequest servletRequest
@@ -130,7 +130,7 @@ public class UserManagementController {
     }
 
     @PutMapping("/{userId}")
-    @PreAuthorize("hasAuthority('USER_ADMIN')")
+    @PreAuthorize("hasAuthority('USER_UPDATE')")
     public ResponseEntity<AdminUserDetailResponse> updateUser(
             @PathVariable UUID userId,
             @Valid @RequestBody UpdateUserRequest request,
@@ -150,7 +150,7 @@ public class UserManagementController {
     }
 
     @PutMapping("/{userId}/roles")
-    @PreAuthorize("hasAuthority('USER_ADMIN')")
+    @PreAuthorize("hasAuthority('USER_ROLE_ASSIGN')")
     public ResponseEntity<AdminUserDetailResponse> updateUserRoles(
             @PathVariable UUID userId,
             @Valid @RequestBody UpdateUserRolesRequest request,
@@ -170,7 +170,7 @@ public class UserManagementController {
     }
 
     @PostMapping("/{userId}/lock")
-    @PreAuthorize("hasAuthority('USER_ADMIN')")
+    @PreAuthorize("hasAuthority('USER_LOCK')")
     public ResponseEntity<AdminUserDetailResponse> lockUser(
             @PathVariable UUID userId,
             @Valid @RequestBody UserStatusActionRequest request,
@@ -188,7 +188,7 @@ public class UserManagementController {
     }
 
     @PostMapping("/{userId}/unlock")
-    @PreAuthorize("hasAuthority('USER_ADMIN')")
+    @PreAuthorize("hasAuthority('USER_LOCK')")
     public ResponseEntity<AdminUserDetailResponse> unlockUser(
             @PathVariable UUID userId,
             @Valid @RequestBody UserStatusActionRequest request,
@@ -206,7 +206,7 @@ public class UserManagementController {
     }
 
     @PostMapping("/{userId}/reset-password")
-    @PreAuthorize("hasAuthority('USER_ADMIN')")
+    @PreAuthorize("hasAuthority('USER_PASSWORD_RESET')")
     public ResponseEntity<ResetUserPasswordResponse> resetUserPassword(
             @PathVariable UUID userId,
             @Valid @RequestBody UserStatusActionRequest request,
@@ -227,7 +227,7 @@ public class UserManagementController {
     }
 
     @GetMapping("/{userId}/sessions")
-    @PreAuthorize("hasAuthority('USER_READ')")
+    @PreAuthorize("hasAuthority('SESSION_GLOBAL_READ')")
     public ResponseEntity<List<UserSessionResponse>> listTargetUserSessions(@PathVariable UUID userId) {
         AuthenticatedUser currentUser = currentUserProvider.requireCurrentUser();
         return ResponseEntity.ok(userQueryService.listTargetUserSessions(currentUser, userId));

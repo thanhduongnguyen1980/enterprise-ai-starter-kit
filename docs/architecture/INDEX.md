@@ -15,3 +15,4 @@
   - [ADR-0004](./adr/ADR-0004-pre-trade-limit-port-deferred-wave-2b.md) — Architecture-Ready Pre-Trade Limit Port (Deferred Engine to Wave 2B)
   - [ADR-0005](./adr/ADR-0005-postgres-idempotency-and-outbox.md) — PostgreSQL-Backed Idempotency Store and Transactional Outbox
   - [ADR-0006](./adr/ADR-0006-contract-first-openapi-rfc7807.md) — Contract-First OpenAPI 3.1, RFC 7807 Errors & Local-First Deployment
+  - [ADR-0007](./adr/ADR-0007-dynamic-rbac-permission-governance.md) — Dynamic DB-Backed RBAC, Role Lifecycle & Standardized Permission Catalog (`Approved`)
