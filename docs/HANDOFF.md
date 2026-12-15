@@ -1,8 +1,8 @@
-# Project Handover Summary — Phase 1 Complete (`docs/HANDOFF.md`)
+# Project Handover Summary — Phase 1 + User Management (`docs/HANDOFF.md`)
 
 - **Project:** Treasury FX Engine (`TFX`) — Base Package `com.enterprise.tfx`
-- **Last Updated:** `2026-12-14`
-- **Current Stage:** **`Phase 1 + User Management (V2) Active`** -> Next: **`Phase 2 (Idempotency & Outbox V3, Reference Data + Book STP Config V4, BusinessDayCalculator)`**
+- **Last Updated:** `2026-12-15`
+- **Current Stage:** **`Phase 1 + User Management (V2) Completed`** -> Next: **`Phase 2 (Idempotency & Outbox V3, Reference Data + Book STP Config V4, BusinessDayCalculator)`**
 - **Confirmed MVP Scope:** FX Spot only (extensible legs schema), 4-eyes Maker-Checker mandatory by default + optional Book-level STP when configured, Built-in Auth Option A (RS256 RAM JWT + Rotating `HttpOnly` Refresh Cookie), architecture-ready `PreTradeLimitPort` (`SKIPPED_MVP`, engine deferred to Wave 2B), `ISO/IEC 27001` + NHNN controls (`PCI-DSS` removed), Anti-IDOR scoped to same `DESK`.
 - **Important Scope Boundary Maintained:** Zero FX deal / trading code implemented in Phase 1.
 
@@ -13,8 +13,8 @@
 ### A. SSOT, ADRs & OpenAPI 3.1 Contract
 - `project-profile.yaml` — `lifecycle_stage: "active-dev"`, `maker_checker_required: true`, `ISO/IEC 27001` + NHNN (`PCI-DSS` removed), `architecture.style: "Modular Monolith"`.
 - `docs/architecture/adr/ADR-0001..0006` — 6 Approved ADRs (do NOT alter without human approval per `AGENTS.md` Gate 5).
-- `docs/architecture/open-decisions.md` — `OD-01..OD-06`, **`OD-10` (Neon Flyway Direct Endpoint)**, and **`OD-11` (Tailwind CSS v4 + JDK 17 RS256 JWT)** are **Closed**. `OD-07` defaulted; `OD-08`/`OD-09` post-MVP.
-- `docs/architecture/openapi/tfx-v1.yaml` — Locked Contract-First OpenAPI 3.1 specification (all 7 `/api/v1/auth/*` endpoints match implementation 100%).
+- `docs/architecture/open-decisions.md` — `OD-01..OD-06`, **`OD-10` (Neon Flyway Direct Endpoint)**, **`OD-11` (Tailwind CSS v4 + JDK 17 RS256 JWT)**, and **`OD-12` (Admin User Management & Flyway V2 Numbering)** are **Closed**. `OD-07` defaulted; `OD-08`/`OD-09` post-MVP.
+- `docs/architecture/openapi/tfx-v1.yaml` — Locked Contract-First OpenAPI 3.1 specification (8 `/api/v1/auth/*` endpoints including `/change-password`, 11 `/api/v1/users/**` endpoints, and `GET /api/v1/audit-events` match implementation 100%).
 - `frontend/src/api/generated/tfx-v1.d.ts` — Auto-generated strict TypeScript types (**never hand-edit**; regenerate via `.\mvnw.cmd -pl frontend validate -Popenapi` or `npm --prefix frontend run generate:openapi`).
 - `frontend/AGENTS.md` — Updated with concise **Tailwind CSS v4 Styling Conventions**.
 - `docs/operations/local-manual-test-guide.md` & `docs/operations/INDEX.md` — Active local testing runbook (`TC-01..TC-10`) and unified Maven commands.
@@ -22,21 +22,22 @@
 ### B. Backend (`backend/` — Java 17 / Spring Boot 3.4.5 / PostgreSQL + Flyway)
 - **Migration (`backend/src/main/resources/db/migration/`):**
   - `V1__init_auth_and_audit.sql` — Creates `desks`, `roles`, `users`, `user_roles`, `user_desks`, `user_sessions`, `audit_events` (`JSONB` `redacted_diff`, `CHAR(64)` `refresh_token_hash`), trigger `trg_audit_events_immutable` blocking `UPDATE`/`DELETE` on `audit_events` (plus `tfx_app` privilege guard), and seeds 7 canonical roles + 2 desks (`FX_HCM`, `FX_HN`). **Zero passwords in SQL migrations.**
+  - `V2__add_user_management_columns.sql` — Expand-and-contract migration adding `locked_at_utc`, `locked_by`, `locked_reason`, `must_change_password DEFAULT FALSE`, `temp_password_expires_at_utc`, `password_changed_at_utc`, `created_by`, `updated_by`, `CHECK` constraints, `uq_users_email_lower`, and directory/lock indexes on `users`.
 - **Common Infrastructure (`com.enterprise.tfx.common.*`):**
-  - `common/api/` — `GlobalExceptionHandler` (`@Order(HIGHEST_PRECEDENCE)`, handles `MethodArgumentTypeMismatchException` -> `400 VALIDATION_ERROR`), `ProblemDetailFactory`, `ApiErrorCode`, `FieldValidationError`, `PageResponse`, typed domain exceptions.
+  - `common/api/` — `GlobalExceptionHandler` (`@Order(HIGHEST_PRECEDENCE)`, handles `MethodArgumentTypeMismatchException` & `HandlerMethodValidationException` -> `400 VALIDATION_ERROR`), `ProblemDetailFactory`, `ErrorCode` interface, `CommonErrorCode`, `FieldValidationError`, `PageResponse<T>`, typed domain exceptions.
   - `common/security/` —
-    - `SecurityConfig` — `BCryptPasswordEncoder(12)`, explicit CORS for React (`allowCredentials=true`), deny-by-default `SecurityFilterChain`, registers `JwtAuthenticationFilter` directly inside the filter chain (avoids double servlet registration), disables Spring Boot auto-generated default password (`disabledDefaultUserDetailsService`), emits RFC 7807 on `401/403`.
-    - `JwtAuthenticationFilter`, `JwtTokenVerifier`, `SessionStatusChecker` (verifies active session per `sid` claim so logout / token reuse revokes Access JWTs immediately).
-    - `AuthenticatedUser` (includes `UUID sessionId` + backwards-compatible 5-arg constructor), `CurrentUserProvider`, `SecurityContextCurrentUserProvider`, `DeskScopeGuard` (same-Desk Anti-IDOR + Maker-Checker SoD).
-  - `common/observability/` — `TraceCorrelationFilter` (W3C `traceparent` + `X-Trace-Id`), `MaskingUtils`, `AuditEventRecord`, `AuditEventPublisher`, `LoggingAuditEventPublisher` (non-primary slice fallback).
-  - `common/config/` — `ClockConfig` (UTC), `JacksonConfig`, `RestClientConfig` (explicit timeouts).
-- **Auth Module (`com.enterprise.tfx.auth.*` — Option A per `ADR-0002`):**
-  - `auth/domain/` — `UserEntity` (`@Version` left `null` for new inserts), `UserSessionEntity` (`Persistable<UUID>`), `RoleEntity`, `DeskEntity`, `UserStatus`, `SessionStatus`, `RoleAuthorityRegistry` (deterministic RBAC + SoD mapping for all 7 roles), `PasswordPolicyValidator` (`BR-AUTH-01` >= 12 chars complexity), `InvalidCredentialsException` (`401`), `InvalidTokenException` (`401`), `TokenReuseDetectedException` (`401`), `AccountLockedException` (`423`).
-  - `auth/application/` — `AuthService` (BCrypt timing-attack equalization, 5-attempt / 15-min lockout with `noRollbackFor`, refresh rotation with `PESSIMISTIC_WRITE` `FOR UPDATE` + `family_id` reuse revocation with `noRollbackFor`, session Anti-IDOR owner/`SESSION_ADMIN` check, audit emission with zero secrets), `JwtTokenProvider`, `AuthTokenResult`, `ClientContext`, `UserProfileView`, `DeskSummaryView`, `UserSessionView`.
-  - `auth/infrastructure/` — `JwtTokenService` (RFC 7519 **RS256** via JDK 17 JCA `SHA256withRSA` + Jackson, zero extra Maven JWT dependency, rejects `alg=none`), `OpaqueTokenGenerator` (256-bit `SecureRandom` + SHA-256 hex), `RefreshTokenCookieHelper` (`tfx_rt` `HttpOnly; Secure; SameSite=Strict; Path=/api/v1/auth` + Origin check), `ClientMetadataSanitizer`, `AuthProperties` (`@ConfigurationProperties("tfx.auth")`), `JpaSessionStatusChecker`, `DevUserSeeder` (opt-in via `tfx.auth.dev-seed.enabled=true`, idempotently seeds 9 synthetic DEV users with BCrypt cost 12), `UserRepository`, `RoleRepository`, `DeskRepository`, `UserSessionRepository`.
-  - `auth/api/` — `AuthController` (implements all 7 `/api/v1/auth/*` endpoints: `POST /login`, `POST /refresh`, `POST /logout`, `POST /logout-all`, `GET /me`, `GET /sessions`, `DELETE /sessions/{sessionId}`), `AuthMapper`, Java `record` DTOs (`LoginRequest` & `LoginResponse` redact sensitive fields in `toString()`).
-- **Immutable Audit Persistence (`com.enterprise.tfx.audit.*`):**
-  - `AuditEventEntity` (`Persistable<UUID>` with `isNew() -> true` for direct append-only `INSERT`, Hibernate 6 `SqlTypes.JSON` -> PostgreSQL `JSONB`), `AuditEventJpaRepository` (exposes `save` & `findById` only — zero `delete*`), `DatabaseAuditEventPublisher` (`@Primary`, `Propagation.REQUIRES_NEW`).
+    - `SecurityConfig` — deny-by-default `SecurityFilterChain`, explicit CORS for React (`allowCredentials=true`), registers `JwtAuthenticationFilter` directly inside the filter chain (avoids double servlet registration), disables Spring Boot auto-generated default password (`disabledDefaultUserDetailsService`), emits RFC 7807 on `401/403`.
+    - `JwtAuthenticationFilter`, `JwtTokenVerifier`, `SessionStatusChecker`, `PasswordChangeAllowedEndpoints` (verifies active session + active user per `sid` claim so logout / token reuse / admin lock revokes Access JWTs immediately, and blocks APIs with `403 AUTH_PASSWORD_CHANGE_REQUIRED` while `mustChangePassword=true`).
+    - `AuthenticatedUser` (includes `UUID sessionId` & `boolean mustChangePassword` with backwards-compatible constructors), `CurrentUserProvider`, `SecurityContextCurrentUserProvider`, `PublicEndpoint`, `PublicEndpoints`.
+  - `common/observability/` — `TraceCorrelationFilter` (W3C `traceparent` + `X-Trace-Id`), `MaskingUtils` (masks all keys containing `email` and redacts restricted keys recursively).
+  - `common/config/` — `ClockConfig` (UTC), `JacksonConfig`.
+- **Auth & User Management Module (`com.enterprise.tfx.auth.*` — Option A per `ADR-0002`):**
+  - `auth/domain/` — `UserEntity` (`@Version` left `null` for new inserts; domain transitions for profile update, admin lock/unlock, temp password, change password), `UserSessionEntity` (`Persistable<UUID>`), `RoleEntity`, `DeskEntity`, `UserStatus`, `UserLockType`, `UserSortField`, `SessionStatus`, `RoleAuthorityRegistry` (deterministic RBAC + SoD mapping for all 7 roles; `SYSTEM_ADMIN` has `USER_READ`/`USER_ADMIN`, `AUDITOR` has read-only `USER_READ`), `RoleSodPolicy`, `TemporaryPasswordGenerator` (16-char `SecureRandom` satisfying `BR-AUTH-01`), `PasswordPolicyValidator` (`BR-AUTH-01` >= 12 chars complexity), `AuthErrorCode`, `UserManagementErrorCode`, and typed domain exceptions.
+  - `auth/application/` — `AuthService` (BCrypt timing-attack equalization, 5-attempt / 15-min lockout with `noRollbackFor`, refresh rotation with `PESSIMISTIC_WRITE` `FOR UPDATE` + `family_id` reuse revocation with `noRollbackFor`, `changePassword` + temp password expiry check), `UserSessionService` (profile, session list/revoke with owner/`SESSION_ADMIN` Anti-IDOR, shared `revokeAllActiveSessions`), `UserManagementService` (UC01–UC05: 2-step search, create with 24h temp password, update profile/desks + `@Version`, update roles with `RoleSodPolicy` + `FOR UPDATE` last-admin protection + self-protection + session revocation, lock/unlock, reset password), `AuthAuditHelper`, `JwtTokenProvider`, `AuthTokenResult`, `ClientContext`, immutable Response DTO records.
+  - `auth/infrastructure/` — `AuthSecurityConfig` (`BCryptPasswordEncoder(12)`, `PublicEndpoints`, `PasswordChangeAllowedEndpoints`), `JwtTokenService` (RFC 7519 **RS256** via JDK 17 JCA `SHA256withRSA` + Jackson, zero extra Maven JWT dependency, rejects `alg=none`, carries `pwdChangeRequired` claim), `OpaqueTokenGenerator` (256-bit `SecureRandom` + SHA-256 hex), `RefreshTokenCookieHelper` (`tfx_rt` `HttpOnly; Secure; SameSite=Strict; Path=/api/v1/auth` + Origin check), `ClientMetadataSanitizer`, `AuthProperties`, `JpaSessionStatusChecker` (checks `user_sessions` `ACTIVE` & non-expired + `users.status = ACTIVE` in one query), `DevUserSeeder` (opt-in via `tfx.auth.dev-seed.enabled=true`), `UserRepository`, `UserSearchRepository` (2-step Criteria pagination avoiding Hibernate `HHH90003004`), `RoleRepository` (`findForUpdateByCode`), `DeskRepository`, `UserSessionRepository`.
+  - `auth/api/` — `AuthController` (8 `/api/v1/auth/*` endpoints including `POST /change-password`), `UserManagementController` (11 `/api/v1/users/**` endpoints with `Cache-Control: no-store` on temporary credentials), `ClientContextResolver`, Java `record` Request DTOs (`toString()` redacts passwords).
+- **Immutable Audit Persistence & Query (`com.enterprise.tfx.audit.*`):**
+  - `AuditEventEntity` (`Persistable<UUID>` with `isNew() -> true` for direct append-only `INSERT`, Hibernate 6 `SqlTypes.JSON` -> PostgreSQL `JSONB`), `AuditEventJpaRepository` (exposes `save` & `findById` only — zero `delete*`), `AuditEventPublisher` / `DatabaseAuditEventPublisher` (`@Primary`, `REQUIRED` for `publish` & `REQUIRES_NEW` for `publishIndependent`), `AuditEventQueryRepository`, `AuditQueryService`, `AuditQueryController` (`GET /api/v1/audit-events`, `@PreAuthorize("hasAuthority('AUDIT_READ')")`).
 - **Limit Hook (`com.enterprise.tfx.limit.*`):**
   - `PreTradeLimitPort`, `LimitCheckCommand`, `LimitCheckResult`, `NoOpPreTradeLimitAdapter` (`tfx.features.limit-check.enabled=false`, returns explicit `SKIPPED_MVP`).
 
@@ -46,14 +47,19 @@
 - **HTTP Client (`frontend/src/api/client.ts`):** In-memory RAM Access JWT holder (zero `localStorage`/`sessionStorage`), `credentials: 'include'`, W3C `traceparent`, `Idempotency-Key`, RFC 7807 `ApiProblemError`, and single-flight `401` silent token refresh retry.
 - **Auth Feature (`frontend/src/features/auth/`):**
   - `types.ts` (wire types imported strictly from `src/api/generated/tfx-v1.d.ts`), `api/authApi.ts`.
-  - `context/AuthProvider.tsx` (bootstraps session via single-flight `POST /api/v1/auth/refresh` safe under React 18 `StrictMode` double-mount; manages `initializing`/`authenticated`/`unauthenticated`, `login`, `logout`, `logoutAll`, `refreshProfile`).
+  - `context/AuthProvider.tsx` (bootstraps session via single-flight `POST /api/v1/auth/refresh` safe under React 18 `StrictMode` double-mount; manages `initializing`/`authenticated`/`unauthenticated`, `login`, `logout`, `logoutAll`, `changePassword`, `refreshProfile`).
   - `components/LoginForm.tsx` (responsive Tailwind form, client + server RFC 7807 validation, loading spinner, password visibility toggle, displays `401`/`423` with `traceId`).
+  - `components/ChangePasswordForm.tsx` (handles mandatory `mustChangePassword` flow and voluntary password changes, client + server RFC 7807 validation, signs out on success).
   - `components/SessionPanel.tsx` (displays profile `/me`, roles, assigned desks, active sessions table `/sessions` with `loading`/`empty`/`error`/`data` states, individual revoke, and `Sign Out All Devices`).
-- **Routing & Guards (`frontend/src/routes/`):** `RouterContext.tsx` (lightweight History API router with open-redirect guard — zero extra npm router dependency), `ProtectedRoute.tsx` (blocks unauthenticated access without flashing protected UI, redirects to `/login`), `AppRoutes.tsx`, `App.tsx`.
+- **User Management Feature (`frontend/src/features/users/`):**
+  - `types.ts` & `api/usersApi.ts` (uses generated `tfx-v1.d.ts` types for all 11 `/api/v1/users/**` endpoints + `/api/v1/audit-events`).
+  - `components/UserManagementPanel.tsx` (paginated directory, search, status/role filters, sort allowlist, `SYSTEM_ADMIN` full controls vs `AUDITOR` read-only mode).
+  - `components/CreateUserModal.tsx`, `components/UserDetailModal.tsx` (5 tabs: Profile & Desks, Roles & Authorities, Lock & Password, Sessions, Audit History), `components/OneTimePasswordBanner.tsx` (one-time temporary password display with Copy & Dismiss).
+- **Routing & Guards (`frontend/src/routes/`):** `RouterContext.tsx` (lightweight History API router with open-redirect guard — zero extra npm router dependency), `ProtectedRoute.tsx` (blocks unauthenticated access without flashing protected UI, redirects to `/login`), `AppRoutes.tsx` (workspace navigation for Sessions & Profile / User Management / Change Password, forces `ChangePasswordForm` when `mustChangePassword=true`), `App.tsx`.
 
 ### D. Unified Maven Build, Active Test Runner & VS Code Debug
 - **Maven Multi-Module Workspace:** Root `pom.xml` (`tfx-workspace`) aggregating `backend/pom.xml` and `frontend/pom.xml` (`maven-antrun-plugin:3.1.0`, offline-capable `-o`), plus `mvnw.cmd`, `mvnw`, `.mvn/jvm.config` (`-Xmx2g`), `.mvn/wrapper/maven-wrapper.properties`.
-- **Sequential Active Test Runner:** `run-test.cmd`, `scripts/run-active-test.ps1` (`-TestsOnly`, `-SkipTests`), `docs/operations/local-manual-test-guide.md`.
+- **Sequential Active Test Runner:** `run-test.cmd`, `stop-test.cmd` (cleanly stops local Backend `8080` & Frontend `5173` listeners), `scripts/run-active-test.ps1` (`-TestsOnly`, `-SkipTests`), `docs/operations/local-manual-test-guide.md`.
 - **VS Code Debugging:** `.vscode/launch.json` (Java launch, Maven JDWP attach on `5005`, Chrome/Edge debug on `5173`, Fullstack compound), `.vscode/tasks.json`, `.vscode/extensions.json`.
 
 ---
@@ -113,12 +119,12 @@ Password is read from `TFX_DEV_SEED_PASSWORD` in local `.env`:
 
 ## 4. Verification Status, Skipped Checks & Known Risks
 
-### Verified Passing
-- **Backend Unit & `@WebMvcTest` Suite (`.\mvnw.cmd -B -o -pl backend test`):** **27/27 PASS** (`AuthControllerTest` 6, `AuthServiceTest` 6, `JwtTokenServiceTest` 2, `PasswordPolicyValidatorTest` 2, `GlobalExceptionHandlerControllerTest` 5, `DeskScopeGuardTest` 3, `MaskingUtilsTest` 2, `NoOpPreTradeLimitAdapterTest` 1).
-- **Frontend Suite (`.\mvnw.cmd -B -o -pl frontend test`):** **PASS** — `tsc --noEmit` (0 errors), `eslint src` (0 errors), Vitest **6/6 files, 14/14 tests** (`LoginForm.test.tsx`, `AuthFlowAndRoutes.test.tsx`, `client.test.ts`, `ErrorBanner.test.tsx`, `formatMoney.test.ts`, `problemDetailMapper.test.ts`).
-- **Full Multi-Module Build (`.\mvnw.cmd -B -o package -DskipTests` & `.\run-test.cmd -TestsOnly`):** **BUILD SUCCESS** (`tfx-backend` JAR + `tfx-frontend` Vite/Tailwind bundle).
+### Verified Passing (Latest Run — `2026-12-15`)
+- **Backend Unit & `@WebMvcTest` Suite (`.\mvnw.cmd -B -o -pl backend clean test`):** **53/53 PASS** (17 test classes: `AuditQueryControllerTest`, `AuditQueryServiceTest`, `AuthControllerTest` 7, `UserManagementControllerTest`, `AuthServiceTest`, `UserManagementServiceTest`, `UserSessionServiceTest`, `PasswordPolicyValidatorTest`, `RoleSodPolicyTest`, `TemporaryPasswordGeneratorTest`, `DevUserSeederTest`, `JpaSessionStatusCheckerTest`, `JwtTokenServiceTest`, `GlobalExceptionHandlerControllerTest`, `LoggingConfigurationTest`, `MaskingUtilsTest`, `NoOpPreTradeLimitAdapterTest`).
+- **Frontend Suite & Production Build (`.\mvnw.cmd -B -o -pl frontend package`):** **PASS** — `tsc --noEmit` (0 errors), `eslint src` (0 errors), Vitest **8/8 files, 18/18 tests** (`LoginForm.test.tsx`, `ChangePasswordFlow.test.tsx`, `AuthFlowAndRoutes.test.tsx`, `UserManagementPanel.test.tsx`, `client.test.ts`, `ErrorBanner.test.tsx`, `formatMoney.test.ts`, `problemDetailMapper.test.ts`), and `vite build` (`dist/` built cleanly).
+- **Backend JAR Packaging (`.\mvnw.cmd -B -o -pl backend package -DskipTests`):** **BUILD SUCCESS** (`tfx-backend-0.1.0-SNAPSHOT.jar`).
 - **Live Neon PostgreSQL 18.7 Verification:**
-  - Flyway `flyway_schema_history` at `v=1` (`BASELINE`, `success=true`) via direct endpoint (`TFX_FLYWAY_URL`); Hibernate 6.6 `ddl-auto: validate` passed on all 7 tables (`CHAR(64)` and `JSONB` validated).
+  - Flyway `flyway_schema_history` migrated cleanly from `v=1` to **`v=2` (`2 - add user management columns`, `0.540s`)** via direct endpoint (`TFX_FLYWAY_URL`); Hibernate 6.6 `ddl-auto: validate` passed on all tables including new `users` columns.
   - `DevUserSeeder` seeded 9/9 synthetic accounts (`$2a$12$`) and verified idempotent (`createdCount=0` on restart).
   - Live HTTP E2E verified: `/actuator/health/readiness` (`200`), unauth `/me` (`401`), `/login` (`200` + `HttpOnly; Secure; SameSite=Strict` cookie), `/me` (`200`), `/sessions` (`200`), `/refresh` rotation (`200`), replayed `R1` reuse detection (`401 AUTH_TOKEN_REUSE_DETECTED` + immediate family revocation blocking `R2` JWT with `401`), `/logout` (`204` + immediate `401`).
   - `trg_audit_events_immutable` verified directly on Neon: both `UPDATE` and `DELETE` on `audit_events` rejected with `ERROR: audit_events is append-only; UPDATE and DELETE are prohibited`.
@@ -131,7 +137,7 @@ Password is read from `TFX_DEV_SEED_PASSWORD` in local `.env`:
    - Rotate `TFX_DB_PASSWORD` in Neon Console (initial password was shared in Phase 0 chat).
    - Provide KMS/Vault-managed `TFX_JWT_PRIVATE_KEY_PEM` / `TFX_JWT_PUBLIC_KEY_PEM` (replaces ephemeral RSA-2048 `// shortcut:` in `JwtTokenService`).
    - Keep `NoOpPreTradeLimitAdapter` returning `SKIPPED_MVP` through MVP; replace with `DatabasePreTradeLimitAdapter` (`V6__init_limits.sql`, `SELECT ... FOR UPDATE`, Fail-Closed) in **Wave 2B**.
-4. **Git Workspace State:** Core Phase 1 code & tooling are committed at `90aac75` (`feat(auth): implement auth, audit events, dev seed and Tailwind v4 setup`); only the Phase 1 handover doc updates (`docs/HANDOFF.md`, `docs/architecture/INDEX.md`, `docs-preview/04-mvp-roadmap-and-tasks.md`) remain uncommitted locally per `AGENTS.md` Gate 5.
+4. **Git Workspace State:** On branch `feat/auth-and-tailwind`, core User Management + Flyway V2 + Audit Query + React UI work is committed at `a9d9af4` (`feat(users): implement admin user management API, Flyway V2, audit query, and React UI`); `stop-test.cmd` and this `docs/HANDOFF.md` update remain uncommitted locally per `AGENTS.md` Gate 5.
 
 ---
 
@@ -160,5 +166,5 @@ Password is read from `TFX_DEV_SEED_PASSWORD` in local `.env`:
    - Tables `fx_deals` (with `chk_fx_deals_approval_sod` & `chk_fx_deals_rejector_sod`), `fx_deal_legs`, `contractual_cashflows`, `trade_events` (append-only).
    - `FxCalculator` (`BigDecimal` + `RoundingMode.HALF_UP` only, string wire money/rates, independent calculation tests), `FxDealStateMachine`, `StpPolicyEvaluator`.
    - `FxDealCommandService` & `FxDealQueryService` enforcing `Idempotency-Key`, `@Version`, `DeskScopeGuard` (same-Desk Anti-IDOR + Maker-Checker), `PreTradeLimitPort` (`SKIPPED_MVP`), atomic 2 `contractual_cashflows` + `outbox_events` (`FxDealBooked`/`FxDealCancelled`) + `audit_events`.
-2. **Audit Query API (`audit/`):** `GET /api/v1/audit-events` (`@PreAuthorize("hasAuthority('AUDIT_READ')")`, paginated filters).
+2. **Audit Query API (`audit/`):** `GET /api/v1/audit-events` (`@PreAuthorize("hasAuthority('AUDIT_READ')")`, paginated filters) is **already implemented** (`AuditQueryController` / `AuditQueryService`); reuse directly in Phase 3.
 3. **Frontend FX & Audit UI:** `frontend/src/features/fx-deals/`, `frontend/src/features/reference-data/`, `frontend/src/features/audit/` using Tailwind CSS v4 primitives, string monetary inputs, `Idempotency-Key`, and `tfx-v1.d.ts`.
