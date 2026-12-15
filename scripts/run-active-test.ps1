@@ -30,11 +30,9 @@ try {
         return
     }
 
-    if (-not (Test-Path $jar)) {
-        Write-Host "[2/3] Dong goi Backend JAR..." -ForegroundColor Cyan
-        & $mvnw -B -o -pl backend package -DskipTests
-        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-    }
+    Write-Host "[2/3] Dong goi Backend JAR moi nhat..." -ForegroundColor Cyan
+    & $mvnw -B -o -pl backend package -DskipTests
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
     Write-Host "[3/3] Khoi chay Backend (8080) & Frontend (5173)..." -ForegroundColor Cyan
     $be = Start-Process $java -ArgumentList '-Xmx1g', '-jar', $jar -WorkingDirectory $root -PassThru -NoNewWindow

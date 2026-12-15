@@ -1,7 +1,7 @@
 package com.enterprise.tfx.auth.application;
 
 import com.enterprise.tfx.audit.AuditEventRecord.AuditOutcome;
-import com.enterprise.tfx.auth.domain.RoleAuthorityRegistry;
+import com.enterprise.tfx.auth.domain.PermissionCatalog;
 import com.enterprise.tfx.auth.domain.SessionStatus;
 import com.enterprise.tfx.auth.domain.UserEntity;
 import com.enterprise.tfx.auth.domain.UserNotFoundException;
@@ -21,7 +21,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Authenticated profile queries and active-session management with owner / SESSION_ADMIN Anti-IDOR enforcement.
+ * Authenticated profile queries and active-session management with owner / SESSION_REVOKE Anti-IDOR enforcement.
  */
 @Service
 public class UserSessionService {
@@ -72,7 +72,7 @@ public class UserSessionService {
                 .orElseThrow(() -> new ResourceNotFoundException("Session not found."));
 
         boolean isOwner = session.getUserId().equals(currentUser.userId());
-        boolean isSessionAdmin = currentUser.hasAuthority(RoleAuthorityRegistry.AUTHORITY_SESSION_ADMIN);
+        boolean isSessionAdmin = currentUser.hasAuthority(PermissionCatalog.SESSION_REVOKE);
         if (!isOwner && !isSessionAdmin) {
             auditLogger.publishIndependent(
                     now, currentUser, "SESSION_REVOKE_DENIED", "AUTH_SESSION", targetSessionId.toString(),
@@ -96,8 +96,8 @@ public class UserSessionService {
 
     @Transactional(readOnly = true)
     public List<UserSessionResponse> listActiveSessionsForUser(AuthenticatedUser currentUser, UUID targetUserId) {
-        if (!currentUser.hasAuthority(RoleAuthorityRegistry.AUTHORITY_USER_READ)) {
-            throw new AccessDeniedException("USER_READ authority is required to inspect another user's sessions.");
+        if (!currentUser.hasAuthority(PermissionCatalog.SESSION_GLOBAL_READ)) {
+            throw new AccessDeniedException("SESSION_GLOBAL_READ authority is required to inspect another user's sessions.");
         }
         if (!userRepository.existsById(targetUserId)) {
             throw new UserNotFoundException("User not found: " + targetUserId);
@@ -116,6 +116,11 @@ public class UserSessionService {
         return userSessionRepository.countActiveSessionsByUserId(targetUserId, now);
     }
 
+    @Transactional(readOnly = true)
+    public long countActiveSessionsByRoleId(UUID roleId, Instant now) {
+        return userSessionRepository.countActiveSessionsByRoleId(roleId, now);
+    }
+
     /**
      * Immediately revokes all active sessions for a user inside the caller's active transaction.
      * Reused by logoutAll, password change, admin lock, admin role/desk change, and admin password reset.
@@ -132,6 +137,14 @@ public class UserSessionService {
         }
         userSessionRepository.saveAll(activeSessions);
         return activeSessions.size();
+    }
+
+    /**
+     * Atomically bulk-revokes all active sessions for every user holding the given roleId (ADR-0007).
+     */
+    @Transactional
+    public int revokeAllActiveSessionsByRoleId(UUID roleId, String reason, Instant now) {
+        return userSessionRepository.revokeActiveSessionsByRoleId(roleId, reason, now);
     }
 
     private UserSessionResponse toSessionResponse(UserSessionEntity session, UUID currentSessionId) {

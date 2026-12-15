@@ -5,6 +5,7 @@ import { LoginForm } from '../features/auth/components/LoginForm';
 import { SessionPanel } from '../features/auth/components/SessionPanel';
 import { useAuth } from '../features/auth/context/AuthProvider';
 import type { ChangePasswordRequest, LoginRequest } from '../features/auth/types';
+import { RoleManagementPanel } from '../features/roles/components/RoleManagementPanel';
 import { UserManagementPanel } from '../features/users/components/UserManagementPanel';
 import { AppLayout } from './AppLayout';
 import { ProtectedRoute } from './ProtectedRoute';
@@ -52,6 +53,7 @@ function AuthenticatedWorkspace() {
   const { pathname, navigate } = useRouter();
 
   const canReadUsers = hasAuthority('USER_READ');
+  const canReadRoles = hasAuthority('ROLE_READ');
   const mustChangePassword = user?.mustChangePassword ?? false;
 
   async function handleLogout() {
@@ -93,6 +95,29 @@ function AuthenticatedWorkspace() {
           <div className="mt-4">
             <Button variant="secondary" onClick={() => navigate('/')}>
               Return to Sessions & Profile
+            </Button>
+          </div>
+        </section>
+      );
+    }
+
+    if (pathname === '/roles') {
+      if (canReadRoles) {
+        return <RoleManagementPanel />;
+      }
+      return (
+        <section
+          role="alert"
+          className="rounded-xl border border-red-200 bg-red-50 p-6 text-sm text-red-900"
+        >
+          <h2 className="text-base font-bold text-red-950">Access Denied</h2>
+          <p className="mt-1">
+            You do not have <code className="font-mono">ROLE_READ</code> authority to view Roles
+            &amp; Permissions.
+          </p>
+          <div className="mt-4">
+            <Button variant="secondary" onClick={() => navigate('/')}>
+              Return to Sessions &amp; Profile
             </Button>
           </div>
         </section>

@@ -18,6 +18,8 @@ tags:
     description: Built-in authentication (Option A), rotating HttpOnly refresh cookies, password change, and session management
   - name: UserManagement
     description: Administrative user lifecycle, RBAC role/desk assignment, account lock/unlock, password reset, and read-only audit lookup (SYSTEM_ADMIN / AUDITOR)
+  - name: RoleManagement
+    description: Dynamic DB-backed RBAC permission catalog, custom role lifecycle, and role-to-permission matrix configuration (ADR-0007)
   - name: ReferenceData
     description: Currencies, currency pairs, counterparties, books, and Book-level STP configuration
   - name: FxDeals
@@ -248,7 +250,7 @@ paths:
     post:
       tags: [UserManagement]
       operationId: createUser
-      summary: Create a new user with server-generated temporary password (USER_ADMIN authority required)
+      summary: Create a new user with server-generated temporary password (USER_CREATE authority required)
       requestBody:
         required: true
         content:
@@ -346,7 +348,7 @@ paths:
     put:
       tags: [UserManagement]
       operationId: updateUser
-      summary: Update user profile details and desk assignments with optimistic lock (USER_ADMIN authority required)
+      summary: Update user profile details and desk assignments with optimistic lock (USER_UPDATE authority required)
       parameters:
         - $ref: '#/components/parameters/UserIdPath'
       requestBody:
@@ -379,7 +381,7 @@ paths:
     put:
       tags: [UserManagement]
       operationId: updateUserRoles
-      summary: Replace user roles (and optional desks) enforcing Role SoD, self-demotion, last-admin protection, and immediate session revocation (USER_ADMIN authority required)
+      summary: Replace user roles (and optional desks) enforcing Permission-Level SoD, self-demotion, last-admin protection, and immediate session revocation (USER_ROLE_ASSIGN authority required)
       parameters:
         - $ref: '#/components/parameters/UserIdPath'
       requestBody:
@@ -412,7 +414,7 @@ paths:
     post:
       tags: [UserManagement]
       operationId: lockUser
-      summary: Administratively lock a user account and immediately revoke all active sessions (USER_ADMIN authority required)
+      summary: Administratively lock a user account and immediately revoke all active sessions (USER_LOCK authority required)
       parameters:
         - $ref: '#/components/parameters/UserIdPath'
       requestBody:
@@ -443,7 +445,7 @@ paths:
     post:
       tags: [UserManagement]
       operationId: unlockUser
-      summary: Unlock a locked user account and reset failed login counters (USER_ADMIN authority required)
+      summary: Unlock a locked user account and reset failed login counters (USER_LOCK authority required)
       parameters:
         - $ref: '#/components/parameters/UserIdPath'
       requestBody:
@@ -474,7 +476,7 @@ paths:
     post:
       tags: [UserManagement]
       operationId: resetUserPassword
-      summary: Generate a one-time 24h temporary password, force password change on next login, and revoke all active sessions (USER_ADMIN authority required)
+      summary: Generate a one-time 24h temporary password, force password change on next login, and revoke all active sessions (USER_PASSWORD_RESET authority required)
       parameters:
         - $ref: '#/components/parameters/UserIdPath'
       requestBody:
@@ -510,7 +512,7 @@ paths:
     get:
       tags: [UserManagement]
       operationId: listTargetUserSessions
-      summary: List active sessions for a specific user (USER_READ authority required)
+      summary: List active sessions for a specific user (SESSION_GLOBAL_READ authority required)
       parameters:
         - $ref: '#/components/parameters/UserIdPath'
       responses:
@@ -530,6 +532,211 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+
+  /api/v1/permissions:
+    get:
+      tags: [RoleManagement]
+      operationId: listPermissions
+      summary: List canonical RBAC permissions catalog (ROLE_READ authority required)
+      parameters:
+        - name: includeInactive
+          in: query
+          required: false
+          description: Include reserved inactive permissions (e.g. Model 2 ROLE_CHANGE_APPROVE)
+          schema:
+            type: boolean
+            default: false
+      responses:
+        '200':
+          description: Canonical RBAC permission catalog
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PermissionResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/roles:
+    get:
+      tags: [RoleManagement]
+      operationId: listDynamicRoles
+      summary: List all system and custom RBAC roles with governance metadata and active permissions (ROLE_READ authority required)
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/RoleStatus'
+      responses:
+        '200':
+          description: RBAC roles
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RoleSummaryResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+    post:
+      tags: [RoleManagement]
+      operationId: createRole
+      summary: Create a new custom RBAC role starting with zero permissions (ROLE_CREATE authority required)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateRoleRequest'
+      responses:
+        '201':
+          description: Custom role created with zero initial permissions
+          headers:
+            Location:
+              description: Canonical URI of the created role
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoleDetailResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+
+  /api/v1/roles/{roleId}:
+    get:
+      tags: [RoleManagement]
+      operationId: getRole
+      summary: Retrieve detailed RBAC role metadata, assigned user/session counts, and permissions (ROLE_READ authority required)
+      parameters:
+        - $ref: '#/components/parameters/RoleIdPath'
+      responses:
+        '200':
+          description: Role details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoleDetailResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    put:
+      tags: [RoleManagement]
+      operationId: updateRole
+      summary: Update role display name, description, or custom role status with optimistic lock (ROLE_UPDATE authority required)
+      parameters:
+        - $ref: '#/components/parameters/RoleIdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateRoleRequest'
+      responses:
+        '200':
+          description: Updated role details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoleDetailResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+    delete:
+      tags: [RoleManagement]
+      operationId: deleteRole
+      summary: Delete an unassigned custom role (is_system=false and 0 assigned users; ROLE_DELETE authority required)
+      parameters:
+        - $ref: '#/components/parameters/RoleIdPath'
+        - name: expectedVersion
+          in: query
+          required: true
+          schema:
+            type: integer
+            format: int64
+            minimum: 0
+        - name: reason
+          in: query
+          required: true
+          schema:
+            type: string
+            minLength: 3
+            maxLength: 500
+      responses:
+        '204':
+          description: Custom role deleted
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/v1/roles/{roleId}/permissions:
+    put:
+      tags: [RoleManagement]
+      operationId: updateRolePermissions
+      summary: Replace permissions bound to a modifiable role with Permission-Level SoD, optimistic lock, and atomic bulk session revocation (ROLE_PERMISSION_UPDATE authority required)
+      parameters:
+        - $ref: '#/components/parameters/RoleIdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateRolePermissionsRequest'
+      responses:
+        '200':
+          description: Role permissions updated and affected active sessions revoked
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UpdateRolePermissionsResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
 
   /api/v1/reference-data/currency-pairs:
     get:
@@ -602,7 +809,7 @@ paths:
     patch:
       tags: [ReferenceData]
       operationId: updateBookStpConfig
-      summary: Configure optional Book-level STP flag and threshold (BOOK_STP_ADMIN only, audited)
+      summary: Configure optional Book-level STP flag and threshold (BOOK_STP_UPDATE only, audited)
       parameters:
         - $ref: '#/components/parameters/BookIdPath'
       requestBody:
@@ -1013,6 +1220,13 @@ components:
       schema:
         type: string
         format: uuid
+    RoleIdPath:
+      name: roleId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
     PageParam:
       name: page
       in: query
@@ -1144,6 +1358,13 @@ components:
             - ROLE_SOD_VIOLATION
             - DESK_ASSIGNMENT_REQUIRED
             - INVALID_ROLE_OR_DESK
+            - ROLE_NOT_FOUND
+            - ROLE_ALREADY_EXISTS
+            - ROLE_IN_USE
+            - SYSTEM_ROLE_PROTECTED
+            - PERMISSION_SOD_VIOLATION
+            - UNKNOWN_PERMISSION_CODE
+            - ROLE_INACTIVE
             - FORBIDDEN_ACCESS
             - FORBIDDEN_DESK_SCOPE
             - MAKER_CHECKER_VIOLATION
@@ -1233,9 +1454,43 @@ components:
       type: string
       enum: [ASC, DESC]
 
+    PermissionScope:
+      type: string
+      enum: [SELF, DESK, GLOBAL]
+
+    PermissionPolicy:
+      type: string
+      enum: [LOCKED_CORE_ADMIN, LOCKED_READ_ONLY, MODIFIABLE_WITH_SOD, CUSTOM]
+
+    RoleStatus:
+      type: string
+      enum: [ACTIVE, INACTIVE]
+
+    PermissionResponse:
+      type: object
+      required: [permissionId, code, resource, action, scope, description, sensitive, active]
+      properties:
+        permissionId:
+          type: string
+          format: uuid
+        code:
+          type: string
+        resource:
+          type: string
+        action:
+          type: string
+        scope:
+          $ref: '#/components/schemas/PermissionScope'
+        description:
+          type: string
+        sensitive:
+          type: boolean
+        active:
+          type: boolean
+
     RoleSummaryResponse:
       type: object
-      required: [roleId, code, name, authorities]
+      required: [roleId, code, name, isSystem, permissionPolicy, status, version, assignedUserCount, authorities]
       properties:
         roleId:
           type: string
@@ -1244,10 +1499,139 @@ components:
           type: string
         name:
           type: string
+        description:
+          type: [string, "null"]
+        isSystem:
+          type: boolean
+        permissionPolicy:
+          $ref: '#/components/schemas/PermissionPolicy'
+        status:
+          $ref: '#/components/schemas/RoleStatus'
+        version:
+          type: integer
+          format: int64
+        assignedUserCount:
+          type: integer
+          format: int64
         authorities:
           type: array
           items:
             type: string
+
+    RoleDetailResponse:
+      type: object
+      required: [roleId, code, name, isSystem, permissionPolicy, status, version, assignedUserCount, activeSessionCount, authorities, createdAtUtc, updatedAtUtc]
+      properties:
+        roleId:
+          type: string
+          format: uuid
+        code:
+          type: string
+        name:
+          type: string
+        description:
+          type: [string, "null"]
+        isSystem:
+          type: boolean
+        permissionPolicy:
+          $ref: '#/components/schemas/PermissionPolicy'
+        status:
+          $ref: '#/components/schemas/RoleStatus'
+        version:
+          type: integer
+          format: int64
+        assignedUserCount:
+          type: integer
+          format: int64
+        activeSessionCount:
+          type: integer
+          format: int64
+        authorities:
+          type: array
+          items:
+            type: string
+        createdAtUtc:
+          type: string
+          format: date-time
+        updatedAtUtc:
+          type: string
+          format: date-time
+
+    CreateRoleRequest:
+      type: object
+      required: [code, name, reason]
+      properties:
+        code:
+          type: string
+          minLength: 3
+          maxLength: 32
+          pattern: '^[A-Z][A-Z0-9_]{2,31}$'
+        name:
+          type: string
+          minLength: 2
+          maxLength: 64
+        description:
+          type: [string, "null"]
+          maxLength: 255
+        reason:
+          type: string
+          minLength: 3
+          maxLength: 500
+
+    UpdateRoleRequest:
+      type: object
+      required: [name, status, reason, expectedVersion]
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 64
+        description:
+          type: [string, "null"]
+          maxLength: 255
+        status:
+          $ref: '#/components/schemas/RoleStatus'
+        reason:
+          type: string
+          minLength: 3
+          maxLength: 500
+        expectedVersion:
+          type: integer
+          format: int64
+          minimum: 0
+
+    UpdateRolePermissionsRequest:
+      type: object
+      required: [permissionCodes, reason, expectedVersion]
+      properties:
+        permissionCodes:
+          type: array
+          uniqueItems: true
+          items:
+            type: string
+            minLength: 1
+            maxLength: 64
+        reason:
+          type: string
+          minLength: 3
+          maxLength: 500
+        expectedVersion:
+          type: integer
+          format: int64
+          minimum: 0
+
+    UpdateRolePermissionsResponse:
+      type: object
+      required: [role, affectedUsersCount, revokedSessionsCount]
+      properties:
+        role:
+          $ref: '#/components/schemas/RoleDetailResponse'
+        affectedUsersCount:
+          type: integer
+          format: int64
+        revokedSessionsCount:
+          type: integer
+          format: int64
 
     DeskDetailResponse:
       type: object

@@ -150,7 +150,7 @@ export interface paths {
         /** List, search, filter, and sort users (USER_READ authority required) */
         get: operations["listUsers"];
         put?: never;
-        /** Create a new user with server-generated temporary password (USER_ADMIN authority required) */
+        /** Create a new user with server-generated temporary password (USER_CREATE authority required) */
         post: operations["createUser"];
         delete?: never;
         options?: never;
@@ -201,7 +201,7 @@ export interface paths {
         };
         /** Retrieve detailed user status, lock metadata, roles, desks, and active session count (USER_READ authority required) */
         get: operations["getUser"];
-        /** Update user profile details and desk assignments with optimistic lock (USER_ADMIN authority required) */
+        /** Update user profile details and desk assignments with optimistic lock (USER_UPDATE authority required) */
         put: operations["updateUser"];
         post?: never;
         delete?: never;
@@ -218,7 +218,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Replace user roles (and optional desks) enforcing Role SoD, self-demotion, last-admin protection, and immediate session revocation (USER_ADMIN authority required) */
+        /** Replace user roles (and optional desks) enforcing Permission-Level SoD, self-demotion, last-admin protection, and immediate session revocation (USER_ROLE_ASSIGN authority required) */
         put: operations["updateUserRoles"];
         post?: never;
         delete?: never;
@@ -236,7 +236,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Administratively lock a user account and immediately revoke all active sessions (USER_ADMIN authority required) */
+        /** Administratively lock a user account and immediately revoke all active sessions (USER_LOCK authority required) */
         post: operations["lockUser"];
         delete?: never;
         options?: never;
@@ -253,7 +253,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Unlock a locked user account and reset failed login counters (USER_ADMIN authority required) */
+        /** Unlock a locked user account and reset failed login counters (USER_LOCK authority required) */
         post: operations["unlockUser"];
         delete?: never;
         options?: never;
@@ -270,7 +270,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Generate a one-time 24h temporary password, force password change on next login, and revoke all active sessions (USER_ADMIN authority required) */
+        /** Generate a one-time 24h temporary password, force password change on next login, and revoke all active sessions (USER_PASSWORD_RESET authority required) */
         post: operations["resetUserPassword"];
         delete?: never;
         options?: never;
@@ -285,9 +285,80 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List active sessions for a specific user (USER_READ authority required) */
+        /** List active sessions for a specific user (SESSION_GLOBAL_READ authority required) */
         get: operations["listTargetUserSessions"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/permissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List canonical RBAC permissions catalog (ROLE_READ authority required) */
+        get: operations["listPermissions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/roles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List all system and custom RBAC roles with governance metadata and active permissions (ROLE_READ authority required) */
+        get: operations["listDynamicRoles"];
+        put?: never;
+        /** Create a new custom RBAC role starting with zero permissions (ROLE_CREATE authority required) */
+        post: operations["createRole"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/roles/{roleId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Retrieve detailed RBAC role metadata, assigned user/session counts, and permissions (ROLE_READ authority required) */
+        get: operations["getRole"];
+        /** Update role display name, description, or custom role status with optimistic lock (ROLE_UPDATE authority required) */
+        put: operations["updateRole"];
+        post?: never;
+        /** Delete an unassigned custom role (is_system=false and 0 assigned users; ROLE_DELETE authority required) */
+        delete: operations["deleteRole"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/roles/{roleId}/permissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Replace permissions bound to a modifiable role with Permission-Level SoD, optimistic lock, and atomic bulk session revocation (ROLE_PERMISSION_UPDATE authority required) */
+        put: operations["updateRolePermissions"];
         post?: never;
         delete?: never;
         options?: never;
@@ -359,7 +430,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Configure optional Book-level STP flag and threshold (BOOK_STP_ADMIN only, audited) */
+        /** Configure optional Book-level STP flag and threshold (BOOK_STP_UPDATE only, audited) */
         patch: operations["updateBookStpConfig"];
         trace?: never;
     };
@@ -517,7 +588,7 @@ export interface components {
             detail: string;
             instance: string;
             /** @enum {string} */
-            errorCode: "VALIDATION_ERROR" | "AUTH_INVALID_CREDENTIALS" | "AUTH_TOKEN_EXPIRED" | "AUTH_TOKEN_REUSE_DETECTED" | "AUTH_ACCOUNT_LOCKED" | "AUTH_PASSWORD_CHANGE_REQUIRED" | "AUTH_TEMP_PASSWORD_EXPIRED" | "PASSWORD_POLICY_VIOLATION" | "USER_NOT_FOUND" | "USER_ALREADY_EXISTS" | "USER_ALREADY_LOCKED" | "USER_NOT_LOCKED" | "INVALID_USER_STATUS_TRANSITION" | "SELF_ACCOUNT_LOCK_NOT_ALLOWED" | "SELF_ROLE_DOWNGRADE_NOT_ALLOWED" | "SELF_PASSWORD_RESET_NOT_ALLOWED" | "LAST_ADMIN_PROTECTION" | "ROLE_SOD_VIOLATION" | "DESK_ASSIGNMENT_REQUIRED" | "INVALID_ROLE_OR_DESK" | "FORBIDDEN_ACCESS" | "FORBIDDEN_DESK_SCOPE" | "MAKER_CHECKER_VIOLATION" | "RESOURCE_NOT_FOUND" | "IDEMPOTENCY_CONFLICT" | "IDEMPOTENCY_IN_PROGRESS" | "CONCURRENT_MODIFICATION" | "INVALID_STATE_TRANSITION" | "BUSINESS_RULE_VIOLATION" | "LIMIT_EXCEEDED" | "LIMIT_SERVICE_UNAVAILABLE" | "INTERNAL_SERVER_ERROR";
+            errorCode: "VALIDATION_ERROR" | "AUTH_INVALID_CREDENTIALS" | "AUTH_TOKEN_EXPIRED" | "AUTH_TOKEN_REUSE_DETECTED" | "AUTH_ACCOUNT_LOCKED" | "AUTH_PASSWORD_CHANGE_REQUIRED" | "AUTH_TEMP_PASSWORD_EXPIRED" | "PASSWORD_POLICY_VIOLATION" | "USER_NOT_FOUND" | "USER_ALREADY_EXISTS" | "USER_ALREADY_LOCKED" | "USER_NOT_LOCKED" | "INVALID_USER_STATUS_TRANSITION" | "SELF_ACCOUNT_LOCK_NOT_ALLOWED" | "SELF_ROLE_DOWNGRADE_NOT_ALLOWED" | "SELF_PASSWORD_RESET_NOT_ALLOWED" | "LAST_ADMIN_PROTECTION" | "ROLE_SOD_VIOLATION" | "DESK_ASSIGNMENT_REQUIRED" | "INVALID_ROLE_OR_DESK" | "ROLE_NOT_FOUND" | "ROLE_ALREADY_EXISTS" | "ROLE_IN_USE" | "SYSTEM_ROLE_PROTECTED" | "PERMISSION_SOD_VIOLATION" | "UNKNOWN_PERMISSION_CODE" | "ROLE_INACTIVE" | "FORBIDDEN_ACCESS" | "FORBIDDEN_DESK_SCOPE" | "MAKER_CHECKER_VIOLATION" | "RESOURCE_NOT_FOUND" | "IDEMPOTENCY_CONFLICT" | "IDEMPOTENCY_IN_PROGRESS" | "CONCURRENT_MODIFICATION" | "INVALID_STATE_TRANSITION" | "BUSINESS_RULE_VIOLATION" | "LIMIT_EXCEEDED" | "LIMIT_SERVICE_UNAVAILABLE" | "INTERNAL_SERVER_ERROR";
             /** @example 4bf92f3577b34da6a3ce929d0e0e4736 */
             traceId: string;
             errors?: components["schemas"]["FieldValidationError"][];
@@ -552,12 +623,85 @@ export interface components {
         UserSortField: "createdAtUtc" | "username" | "fullName" | "status" | "lastLoginAtUtc" | "updatedAtUtc";
         /** @enum {string} */
         SortDirection: "ASC" | "DESC";
+        /** @enum {string} */
+        PermissionScope: "SELF" | "DESK" | "GLOBAL";
+        /** @enum {string} */
+        PermissionPolicy: "LOCKED_CORE_ADMIN" | "LOCKED_READ_ONLY" | "MODIFIABLE_WITH_SOD" | "CUSTOM";
+        /** @enum {string} */
+        RoleStatus: "ACTIVE" | "INACTIVE";
+        PermissionResponse: {
+            /** Format: uuid */
+            permissionId: string;
+            code: string;
+            resource: string;
+            action: string;
+            scope: components["schemas"]["PermissionScope"];
+            description: string;
+            sensitive: boolean;
+            active: boolean;
+        };
         RoleSummaryResponse: {
             /** Format: uuid */
             roleId: string;
             code: string;
             name: string;
+            description?: string | null;
+            isSystem: boolean;
+            permissionPolicy: components["schemas"]["PermissionPolicy"];
+            status: components["schemas"]["RoleStatus"];
+            /** Format: int64 */
+            version: number;
+            /** Format: int64 */
+            assignedUserCount: number;
             authorities: string[];
+        };
+        RoleDetailResponse: {
+            /** Format: uuid */
+            roleId: string;
+            code: string;
+            name: string;
+            description?: string | null;
+            isSystem: boolean;
+            permissionPolicy: components["schemas"]["PermissionPolicy"];
+            status: components["schemas"]["RoleStatus"];
+            /** Format: int64 */
+            version: number;
+            /** Format: int64 */
+            assignedUserCount: number;
+            /** Format: int64 */
+            activeSessionCount: number;
+            authorities: string[];
+            /** Format: date-time */
+            createdAtUtc: string;
+            /** Format: date-time */
+            updatedAtUtc: string;
+        };
+        CreateRoleRequest: {
+            code: string;
+            name: string;
+            description?: string | null;
+            reason: string;
+        };
+        UpdateRoleRequest: {
+            name: string;
+            description?: string | null;
+            status: components["schemas"]["RoleStatus"];
+            reason: string;
+            /** Format: int64 */
+            expectedVersion: number;
+        };
+        UpdateRolePermissionsRequest: {
+            permissionCodes: string[];
+            reason: string;
+            /** Format: int64 */
+            expectedVersion: number;
+        };
+        UpdateRolePermissionsResponse: {
+            role: components["schemas"]["RoleDetailResponse"];
+            /** Format: int64 */
+            affectedUsersCount: number;
+            /** Format: int64 */
+            revokedSessionsCount: number;
         };
         DeskDetailResponse: {
             /** Format: uuid */
@@ -1014,6 +1158,7 @@ export interface components {
         BookIdPath: string;
         SessionIdPath: string;
         UserIdPath: string;
+        RoleIdPath: string;
         PageParam: number;
         SizeParam: number;
     };
@@ -1526,6 +1671,203 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    listPermissions: {
+        parameters: {
+            query?: {
+                /** @description Include reserved inactive permissions (e.g. Model 2 ROLE_CHANGE_APPROVE) */
+                includeInactive?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Canonical RBAC permission catalog */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PermissionResponse"][];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    listDynamicRoles: {
+        parameters: {
+            query?: {
+                status?: components["schemas"]["RoleStatus"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description RBAC roles */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoleSummaryResponse"][];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    createRole: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateRoleRequest"];
+            };
+        };
+        responses: {
+            /** @description Custom role created with zero initial permissions */
+            201: {
+                headers: {
+                    /** @description Canonical URI of the created role */
+                    Location?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoleDetailResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["UnprocessableEntity"];
+        };
+    };
+    getRole: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                roleId: components["parameters"]["RoleIdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Role details */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoleDetailResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    updateRole: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                roleId: components["parameters"]["RoleIdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateRoleRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated role details */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoleDetailResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    deleteRole: {
+        parameters: {
+            query: {
+                expectedVersion: number;
+                reason: string;
+            };
+            header?: never;
+            path: {
+                roleId: components["parameters"]["RoleIdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Custom role deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    updateRolePermissions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                roleId: components["parameters"]["RoleIdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateRolePermissionsRequest"];
+            };
+        };
+        responses: {
+            /** @description Role permissions updated and affected active sessions revoked */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UpdateRolePermissionsResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["UnprocessableEntity"];
         };
     };
     listCurrencyPairs: {

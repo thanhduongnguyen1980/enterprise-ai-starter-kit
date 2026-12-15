@@ -14,6 +14,7 @@ export function AppLayout({ children, onSignOut }: AppLayoutProps) {
   const [signingOut, setSigningOut] = useState(false);
 
   const canReadUsers = hasAuthority('USER_READ');
+  const canReadRoles = hasAuthority('ROLE_READ');
   const mustChangePassword = user?.mustChangePassword ?? false;
 
   async function handleSignOutClick() {
@@ -64,6 +65,19 @@ export function AppLayout({ children, onSignOut }: AppLayoutProps) {
                     }`}
                   >
                     User Management
+                  </button>
+                )}
+                {canReadRoles && (
+                  <button
+                    type="button"
+                    onClick={() => navigate('/roles')}
+                    className={`rounded-lg px-3 py-1.5 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${
+                      pathname === '/roles'
+                        ? 'bg-blue-50 text-blue-800'
+                        : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                    }`}
+                  >
+                    Roles & Permissions
                   </button>
                 )}
                 <button

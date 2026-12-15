@@ -22,8 +22,14 @@ import { UserDetailModal, type UserDetailTab } from './UserDetailModal';
 
 export function UserManagementPanel() {
   const { user, hasAuthority } = useAuth();
-  const canAdmin = hasAuthority('USER_ADMIN');
-  const canRevokeSessions = hasAuthority('SESSION_ADMIN');
+  const canCreateUser = hasAuthority('USER_CREATE');
+  const canAdmin =
+    canCreateUser ||
+    hasAuthority('USER_UPDATE') ||
+    hasAuthority('USER_ROLE_ASSIGN') ||
+    hasAuthority('USER_LOCK') ||
+    hasAuthority('USER_PASSWORD_RESET');
+  const canRevokeSessions = hasAuthority('SESSION_REVOKE');
 
   // Filter inputs
   const [queryInput, setQueryInput] = useState('');
@@ -107,7 +113,7 @@ export function UserManagementPanel() {
               lockout controls, and audit trails.
             </p>
           </div>
-          {canAdmin && <Button onClick={() => setShowCreateModal(true)}>+ Create User</Button>}
+          {canCreateUser && <Button onClick={() => setShowCreateModal(true)}>+ Create User</Button>}
         </div>
 
         <form

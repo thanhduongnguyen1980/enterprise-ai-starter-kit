@@ -36,10 +36,12 @@ Consult ONLY the matching index/file when your task touches that domain:
 - **Git Hygiene:** Run `git status --short` before edits; never modify or revert unrelated uncommitted changes.
 - **Truthful Verification:** Run the narrowest relevant checks and report exact commands and observed output. Never claim a check passed without executing it.
 - **Architectural Boundaries:** Respect module boundaries and dependency rules in `docs/refactoring/MODULE_DEPENDENCY_MATRIX.md`; never alter architecture layers, module ownership, or cross-module boundaries without an approved ADR.
+- **RBAC & SoD Governance:** Follow `docs/architecture/adr/ADR-0007-dynamic-rbac-permission-governance.md`, `docs/security/rbac-permission-catalog.md`, and `docs/security/rbac-security-governance.md`; enforce server-side deny-by-default authorization, Permission-Level SoD, immutable audit trails, and zero hardcoded ad-hoc authorities outside the approved catalog.
 - **Doc Sync:** When changing public APIs, behavior, dependencies, or CI workflows, update the matching SSOT doc (or state `No doc update required` with reason).
 
 ## 5. Mandatory Human Approval Gates
 PAUSE and obtain explicit human confirmation before:
 - Altering approved ADRs, published OpenAPI contracts, applied DB migrations, or security policies.
+- Modifying the RBAC Permission Catalog, relaxing SoD or protected-role rules (`SYSTEM_ADMIN`/`AUDITOR`), or switching RBAC change governance between Single-Admin (Model 1) and Maker-Checker (Model 2).
 - Adding new third-party dependencies, external integrations, or weakening any compliance control.
 - Running destructive commands, committing, pushing, merging PRs, or touching staging/production environments.

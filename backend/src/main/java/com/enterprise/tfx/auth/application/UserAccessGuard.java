@@ -5,6 +5,8 @@ import com.enterprise.tfx.auth.domain.AdminProtectionException;
 import com.enterprise.tfx.auth.domain.DeskEntity;
 import com.enterprise.tfx.auth.domain.RoleAuthorityRegistry;
 import com.enterprise.tfx.auth.domain.RoleEntity;
+import com.enterprise.tfx.auth.domain.RoleManagementErrorCode;
+import com.enterprise.tfx.auth.domain.RoleManagementException;
 import com.enterprise.tfx.auth.domain.RoleSodViolationException;
 import com.enterprise.tfx.auth.domain.UserEntity;
 import com.enterprise.tfx.auth.domain.UserManagementErrorCode;
@@ -92,6 +94,18 @@ public class UserAccessGuard {
             throw new RoleSodViolationException(
                     UserManagementErrorCode.INVALID_ROLE_OR_DESK,
                     "Unknown role code(s): " + String.join(", ", missing)
+            );
+        }
+        List<String> inactive = found.stream()
+                .filter(role -> !role.isActive())
+                .map(RoleEntity::getCode)
+                .sorted()
+                .toList();
+        if (!inactive.isEmpty()) {
+            throw new RoleManagementException(
+                    DomainErrorCategory.UNPROCESSABLE_ENTITY,
+                    RoleManagementErrorCode.ROLE_INACTIVE,
+                    "Inactive role(s) cannot be assigned: " + String.join(", ", inactive)
             );
         }
         return new LinkedHashSet<>(found);

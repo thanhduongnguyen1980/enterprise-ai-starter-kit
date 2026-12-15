@@ -1,6 +1,6 @@
 package com.enterprise.tfx.auth.application;
 
-import com.enterprise.tfx.auth.domain.RoleAuthorityRegistry;
+import com.enterprise.tfx.auth.domain.PermissionCatalog;
 import com.enterprise.tfx.auth.domain.UserEntity;
 import com.enterprise.tfx.auth.domain.UserSortField;
 import com.enterprise.tfx.auth.infrastructure.DeskRepository;
@@ -57,7 +57,7 @@ public class UserQueryService {
             AuthenticatedUser currentUser,
             UserSearchCriteria criteria
     ) {
-        accessGuard.requireAuthority(currentUser, RoleAuthorityRegistry.AUTHORITY_USER_READ);
+        accessGuard.requireAuthority(currentUser, PermissionCatalog.USER_READ);
         if (criteria.page() < 0 || criteria.size() < 1 || criteria.size() > MAX_PAGE_SIZE) {
             throw new DomainException(
                     DomainErrorCategory.BAD_REQUEST,
@@ -86,7 +86,7 @@ public class UserQueryService {
 
     @Transactional(readOnly = true)
     public AdminUserDetailResponse getUser(AuthenticatedUser currentUser, UUID targetUserId) {
-        accessGuard.requireAuthority(currentUser, RoleAuthorityRegistry.AUTHORITY_USER_READ);
+        accessGuard.requireAuthority(currentUser, PermissionCatalog.USER_READ);
         Instant now = Instant.now(clock);
         UserEntity user = accessGuard.loadUserOrThrow(targetUserId);
         long activeSessionCount = userSessionService.countActiveSessions(targetUserId, now);
@@ -95,7 +95,7 @@ public class UserQueryService {
 
     @Transactional(readOnly = true)
     public List<RoleSummaryResponse> listRoles(AuthenticatedUser currentUser) {
-        accessGuard.requireAuthority(currentUser, RoleAuthorityRegistry.AUTHORITY_USER_READ);
+        accessGuard.requireAuthority(currentUser, PermissionCatalog.USER_READ);
         return roleRepository.findAllByOrderByCodeAsc().stream()
                 .map(RoleSummaryResponse::from)
                 .toList();
@@ -103,7 +103,7 @@ public class UserQueryService {
 
     @Transactional(readOnly = true)
     public List<DeskDetailResponse> listDesks(AuthenticatedUser currentUser) {
-        accessGuard.requireAuthority(currentUser, RoleAuthorityRegistry.AUTHORITY_USER_READ);
+        accessGuard.requireAuthority(currentUser, PermissionCatalog.USER_READ);
         return deskRepository.findAllByOrderByCodeAsc().stream()
                 .map(DeskDetailResponse::from)
                 .toList();
@@ -111,7 +111,7 @@ public class UserQueryService {
 
     @Transactional(readOnly = true)
     public List<UserSessionResponse> listTargetUserSessions(AuthenticatedUser currentUser, UUID targetUserId) {
-        accessGuard.requireAuthority(currentUser, RoleAuthorityRegistry.AUTHORITY_USER_READ);
+        accessGuard.requireAuthority(currentUser, PermissionCatalog.SESSION_GLOBAL_READ);
         return userSessionService.listActiveSessionsForUser(currentUser, targetUserId);
     }
 }

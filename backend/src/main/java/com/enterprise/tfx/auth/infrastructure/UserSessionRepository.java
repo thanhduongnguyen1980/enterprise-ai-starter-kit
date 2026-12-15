@@ -10,6 +10,7 @@ import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -60,5 +61,53 @@ public interface UserSessionRepository extends JpaRepository<UserSessionEntity, 
 
     default long countActiveSessionsByUserId(UUID userId, Instant now) {
         return countSessionsByUserIdAndStatus(userId, SessionStatus.ACTIVE, now);
+    }
+
+    @Query("""
+            SELECT COUNT(s)
+            FROM UserSessionEntity s
+            WHERE s.status = :sessionStatus
+              AND s.expiresAtUtc > :now
+              AND s.userId IN (
+                  SELECT u.userId
+                  FROM UserEntity u
+                  JOIN u.roles r
+                  WHERE r.roleId = :roleId
+              )
+            """)
+    long countSessionsByRoleIdAndStatus(
+            @Param("roleId") UUID roleId,
+            @Param("sessionStatus") SessionStatus sessionStatus,
+            @Param("now") Instant now
+    );
+
+    default long countActiveSessionsByRoleId(UUID roleId, Instant now) {
+        return countSessionsByRoleIdAndStatus(roleId, SessionStatus.ACTIVE, now);
+    }
+
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("""
+            UPDATE UserSessionEntity s
+            SET s.status = :revokedStatus,
+                s.revokedAtUtc = :now,
+                s.revokeReason = :reason
+            WHERE s.status = :activeStatus
+              AND s.userId IN (
+                  SELECT u.userId
+                  FROM UserEntity u
+                  JOIN u.roles r
+                  WHERE r.roleId = :roleId
+              )
+            """)
+    int revokeSessionsByRoleId(
+            @Param("roleId") UUID roleId,
+            @Param("activeStatus") SessionStatus activeStatus,
+            @Param("revokedStatus") SessionStatus revokedStatus,
+            @Param("now") Instant now,
+            @Param("reason") String reason
+    );
+
+    default int revokeActiveSessionsByRoleId(UUID roleId, String reason, Instant now) {
+        return revokeSessionsByRoleId(roleId, SessionStatus.ACTIVE, SessionStatus.REVOKED, now, reason);
     }
 }
