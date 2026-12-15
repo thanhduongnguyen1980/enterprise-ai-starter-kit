@@ -37,7 +37,21 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(DomainException.class)
     public ResponseEntity<ProblemDetail> handleDomainException(DomainException ex, HttpServletRequest request) {
-        return respond(ex.getHttpStatus(), ex.getErrorCode(), ex.getMessage(), request, ex.getErrors());
+        return respond(mapStatus(ex.getCategory()), ex.getErrorCode(), ex.getMessage(), request, ex.getErrors());
+    }
+
+    private static HttpStatus mapStatus(DomainErrorCategory category) {
+        return switch (category) {
+            case BAD_REQUEST -> HttpStatus.BAD_REQUEST;
+            case UNAUTHORIZED -> HttpStatus.UNAUTHORIZED;
+            case FORBIDDEN -> HttpStatus.FORBIDDEN;
+            case NOT_FOUND -> HttpStatus.NOT_FOUND;
+            case CONFLICT -> HttpStatus.CONFLICT;
+            case UNPROCESSABLE_ENTITY -> HttpStatus.UNPROCESSABLE_ENTITY;
+            case LOCKED -> HttpStatus.LOCKED;
+            case SERVICE_UNAVAILABLE -> HttpStatus.SERVICE_UNAVAILABLE;
+            case INTERNAL_SERVER_ERROR -> HttpStatus.INTERNAL_SERVER_ERROR;
+        };
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

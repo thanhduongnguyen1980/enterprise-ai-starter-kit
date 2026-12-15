@@ -47,7 +47,7 @@ class UserSessionServiceTest {
         userSessionService = new UserSessionService(
                 userRepository,
                 userSessionRepository,
-                auditEventPublisher,
+                new AuthAuditLogger(auditEventPublisher),
                 Clock.fixed(FIXED_NOW, ZoneOffset.UTC)
         );
     }

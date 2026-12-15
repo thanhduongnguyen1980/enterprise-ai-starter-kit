@@ -70,10 +70,11 @@ class AuthServiceTest {
         jwtTokenService = new JwtTokenService(authProperties, new ObjectMapper(), fixedClock);
         opaqueTokenGenerator = new OpaqueTokenGenerator();
         auditEventPublisher = mock(AuditEventPublisher.class);
+        AuthAuditLogger auditLogger = new AuthAuditLogger(auditEventPublisher);
         userSessionService = new UserSessionService(
                 userRepository,
                 userSessionRepository,
-                auditEventPublisher,
+                auditLogger,
                 fixedClock
         );
         authService = new AuthService(
@@ -83,7 +84,7 @@ class AuthServiceTest {
                 passwordEncoder,
                 jwtTokenService,
                 opaqueTokenGenerator,
-                auditEventPublisher,
+                auditLogger,
                 authProperties,
                 fixedClock
         );

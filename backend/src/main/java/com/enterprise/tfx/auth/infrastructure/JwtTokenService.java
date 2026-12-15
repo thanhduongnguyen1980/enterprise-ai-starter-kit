@@ -1,7 +1,7 @@
 package com.enterprise.tfx.auth.infrastructure;
 
-import com.enterprise.tfx.auth.application.JwtTokenProvider;
 import com.enterprise.tfx.auth.domain.InvalidTokenException;
+import com.enterprise.tfx.auth.domain.JwtTokenProvider;
 import com.enterprise.tfx.common.security.AuthenticatedUser;
 import com.enterprise.tfx.common.security.JwtTokenVerifier;
 import com.fasterxml.jackson.databind.JsonNode;

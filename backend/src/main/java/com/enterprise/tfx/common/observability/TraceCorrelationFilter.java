@@ -58,6 +58,20 @@ public class TraceCorrelationFilter extends OncePerRequestFilter {
         }
     }
 
+    public static String resolveCurrentTraceId(HttpServletRequest request) {
+        String traceId = MDC.get(MDC_TRACE_ID_KEY);
+        if (traceId != null && !traceId.isBlank()) {
+            return traceId;
+        }
+        if (request != null) {
+            Object attr = request.getAttribute(REQUEST_TRACE_ID_ATTR);
+            if (attr instanceof String attrTrace && !attrTrace.isBlank()) {
+                return attrTrace;
+            }
+        }
+        return "unknown";
+    }
+
     static String extractFromTraceparent(String traceparent) {
         if (traceparent == null || traceparent.isBlank()) {
             return null;

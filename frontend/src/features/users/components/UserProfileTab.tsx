@@ -1,0 +1,165 @@
+import { useEffect, useState, type FormEvent } from 'react';
+import { Button } from '../../../components/ui/Button';
+import { Input } from '../../../components/ui/Input';
+import { formatUtcDateTime } from '../../../lib/formatUtcDate';
+import {
+  ApiProblemError,
+  mapFieldErrors,
+  toProblemDetail,
+  type ProblemDetailPayload,
+} from '../../../lib/problemDetailMapper';
+import { updateUserApi } from '../api/usersApi';
+import type { AdminUserDetail, DeskDetail } from '../types';
+import { DeskSelector } from './RoleDeskSelector';
+
+export interface UserProfileTabProps {
+  detail: AdminUserDetail;
+  desks: DeskDetail[];
+  canAdmin: boolean;
+  busy: boolean;
+  onBusyChange: (busy: boolean) => void;
+  onError: (problem: ProblemDetailPayload | null) => void;
+  onSuccess: (message: string | null) => void;
+  onUpdated: (user: AdminUserDetail) => void;
+}
+
+export function UserProfileTab({
+  detail,
+  desks,
+  canAdmin,
+  busy,
+  onBusyChange,
+  onError,
+  onSuccess,
+  onUpdated,
+}: UserProfileTabProps) {
+  const [fullName, setFullName] = useState(detail.fullName);
+  const [email, setEmail] = useState(detail.email);
+  const [selectedDesks, setSelectedDesks] = useState<string[]>(() =>
+    detail.desks.map((d) => d.deskId),
+  );
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    setFullName(detail.fullName);
+    setEmail(detail.email);
+    setSelectedDesks(detail.desks.map((d) => d.deskId));
+  }, [detail]);
+
+  const isDisabled = detail.status === 'DISABLED';
+
+  function toggleDesk(deskId: string) {
+    setSelectedDesks((prev) =>
+      prev.includes(deskId) ? prev.filter((id) => id !== deskId) : [...prev, deskId],
+    );
+  }
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    onError(null);
+    onSuccess(null);
+    setFieldErrors({});
+    onBusyChange(true);
+    try {
+      const updated = await updateUserApi(detail.userId, {
+        fullName: fullName.trim(),
+        email: email.trim().toLowerCase(),
+        deskIds: selectedDesks,
+        expectedVersion: detail.version,
+      });
+      onUpdated(updated);
+      onSuccess('User profile updated successfully.');
+    } catch (err) {
+      onError(
+        toProblemDetail(
+          err,
+          'Profile Update Failed',
+          'Could not save profile changes. Verify connectivity and try again.',
+          `/api/v1/users/${detail.userId}`,
+        ),
+      );
+      if (err instanceof ApiProblemError) {
+        setFieldErrors(mapFieldErrors(err.problem.errors));
+      }
+    } finally {
+      onBusyChange(false);
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      {detail.lockedReason && (
+        <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-900">
+          <div className="font-semibold">Administrative Lock Metadata</div>
+          <p className="mt-1">Reason: {detail.lockedReason}</p>
+          <p className="mt-1 font-mono text-xs text-red-800">
+            Locked At: {detail.lockedAtUtc ? formatUtcDateTime(detail.lockedAtUtc) : '—'} · Locked
+            By: {detail.lockedBy ?? '—'}
+          </p>
+        </div>
+      )}
+
+      <dl className="grid gap-3 rounded-lg border border-slate-200 bg-slate-50 p-4 text-xs sm:grid-cols-3">
+        <div>
+          <dt className="font-semibold uppercase text-slate-500">Last Login (UTC)</dt>
+          <dd className="mt-1 font-mono tabular-nums text-slate-800">
+            {detail.lastLoginAtUtc ? formatUtcDateTime(detail.lastLoginAtUtc) : 'Never'}
+          </dd>
+        </div>
+        <div>
+          <dt className="font-semibold uppercase text-slate-500">Created (UTC)</dt>
+          <dd className="mt-1 font-mono tabular-nums text-slate-800">
+            {formatUtcDateTime(detail.createdAtUtc)}
+          </dd>
+        </div>
+        <div>
+          <dt className="font-semibold uppercase text-slate-500">Password Updated (UTC)</dt>
+          <dd className="mt-1 font-mono tabular-nums text-slate-800">
+            {detail.passwordChangedAtUtc
+              ? formatUtcDateTime(detail.passwordChangedAtUtc)
+              : 'Initial / Seeded'}
+          </dd>
+        </div>
+      </dl>
+
+      <form className="space-y-4" onSubmit={handleSubmit} noValidate>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Input
+            id="edit-fullname"
+            label="Full Name"
+            value={fullName}
+            onChange={(e) => setFullName(e.target.value)}
+            error={fieldErrors.fullName}
+            disabled={!canAdmin || isDisabled || busy}
+          />
+          <Input
+            id="edit-email"
+            label="Work Email"
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            error={fieldErrors.email}
+            disabled={!canAdmin || isDisabled || busy}
+          />
+        </div>
+
+        <DeskSelector
+          desks={desks}
+          selectedDesks={selectedDesks}
+          onToggle={toggleDesk}
+          legend="Assigned Desks (Anti-IDOR)"
+          disabled={busy}
+          readOnly={!canAdmin || isDisabled}
+        />
+
+        {canAdmin && (
+          <div className="flex justify-end">
+            <Button type="submit" disabled={busy || isDisabled}>
+              {busy ? 'Saving...' : 'Save Profile Changes'}
+            </Button>
+          </div>
+        )}
+      </form>
+    </div>
+  );
+}

@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { mapFieldErrors, parseProblemDetail } from '../problemDetailMapper';
+import {
+  ApiProblemError,
+  createClientValidationProblem,
+  createNetworkProblem,
+  mapFieldErrors,
+  parseProblemDetail,
+  toProblemDetail,
+} from '../problemDetailMapper';
 
 describe('problemDetailMapper', () => {
   it('parses canonical RFC 7807 payload with field errors and traceId', () => {
@@ -31,5 +38,21 @@ describe('problemDetailMapper', () => {
     expect(parsed.errorCode).toBe('INTERNAL_SERVER_ERROR');
     expect(parsed.traceId).toBe('abc123');
     expect(parsed.errors).toEqual([]);
+  });
+
+  it('normalizes ApiProblemError and unexpected errors via toProblemDetail helpers', () => {
+    const network = createNetworkProblem('Offline', 'Cannot reach server.', '/api/v1/users');
+    expect(network.errorCode).toBe('NETWORK_ERROR');
+    expect(network.status).toBe(0);
+
+    const validation = createClientValidationProblem('Reason required.', '/api/v1/users/1/lock');
+    expect(validation.errorCode).toBe('VALIDATION_ERROR');
+    expect(validation.status).toBe(400);
+
+    const wrapped = new ApiProblemError(validation);
+    expect(toProblemDetail(wrapped, 'Ignored', 'Ignored', '/ignored')).toBe(validation);
+    expect(toProblemDetail(new Error('boom'), 'Failed', 'Network dropped.', '/api/v1/users').errorCode).toBe(
+      'NETWORK_ERROR',
+    );
   });
 });

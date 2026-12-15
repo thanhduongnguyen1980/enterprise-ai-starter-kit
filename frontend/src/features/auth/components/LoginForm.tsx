@@ -4,6 +4,7 @@ import { ErrorBanner } from '../../../components/ui/ErrorBanner';
 import { Input } from '../../../components/ui/Input';
 import {
   ApiProblemError,
+  createNetworkProblem,
   mapFieldErrors,
   type ProblemDetailPayload,
 } from '../../../lib/problemDetailMapper';
@@ -74,16 +75,13 @@ export function LoginForm({ onSubmit, notice }: LoginFormProps) {
           });
         }
       } else {
-        setServerProblem({
-          type: 'https://errors.enterprise.internal/network-error',
-          title: 'Connection Error',
-          status: 0,
-          detail: 'Unable to reach the authentication server. Verify the backend service is running and try again.',
-          instance: '/api/v1/auth/login',
-          errorCode: 'NETWORK_ERROR',
-          traceId: 'client-network',
-          errors: [],
-        });
+        setServerProblem(
+          createNetworkProblem(
+            'Connection Error',
+            'Unable to reach the authentication server. Verify the backend service is running and try again.',
+            '/api/v1/auth/login',
+          ),
+        );
       }
     } finally {
       setIsSubmitting(false);

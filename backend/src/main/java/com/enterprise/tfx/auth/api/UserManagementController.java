@@ -7,12 +7,13 @@ import com.enterprise.tfx.auth.application.DeskDetailResponse;
 import com.enterprise.tfx.auth.application.ResetUserPasswordResponse;
 import com.enterprise.tfx.auth.application.RoleSummaryResponse;
 import com.enterprise.tfx.auth.application.UserManagementService;
+import com.enterprise.tfx.auth.application.UserQueryService;
 import com.enterprise.tfx.auth.application.UserSearchCriteria;
 import com.enterprise.tfx.auth.application.UserSessionResponse;
 import com.enterprise.tfx.auth.domain.UserSortField;
 import com.enterprise.tfx.auth.domain.UserStatus;
-import com.enterprise.tfx.auth.infrastructure.ClientMetadataSanitizer;
 import com.enterprise.tfx.common.api.CommonErrorCode;
+import com.enterprise.tfx.common.api.DomainErrorCategory;
 import com.enterprise.tfx.common.api.DomainException;
 import com.enterprise.tfx.common.api.FieldValidationError;
 import com.enterprise.tfx.common.api.PageResponse;
@@ -29,7 +30,6 @@ import java.util.Locale;
 import java.util.UUID;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -46,15 +46,18 @@ import org.springframework.web.bind.annotation.RestController;
 public class UserManagementController {
 
     private final UserManagementService userManagementService;
+    private final UserQueryService userQueryService;
     private final CurrentUserProvider currentUserProvider;
     private final ClientMetadataSanitizer clientMetadataSanitizer;
 
     public UserManagementController(
             UserManagementService userManagementService,
+            UserQueryService userQueryService,
             CurrentUserProvider currentUserProvider,
             ClientMetadataSanitizer clientMetadataSanitizer
     ) {
         this.userManagementService = userManagementService;
+        this.userQueryService = userQueryService;
         this.currentUserProvider = currentUserProvider;
         this.clientMetadataSanitizer = clientMetadataSanitizer;
     }
@@ -79,7 +82,7 @@ public class UserManagementController {
         UserSearchCriteria criteria = new UserSearchCriteria(
                 query, username, email, status, roleCode, deskId, parsedSortBy, ascending, page, size
         );
-        return ResponseEntity.ok(userManagementService.listUsers(currentUser, criteria));
+        return ResponseEntity.ok(userQueryService.listUsers(currentUser, criteria));
     }
 
     @PostMapping
@@ -109,21 +112,21 @@ public class UserManagementController {
     @PreAuthorize("hasAuthority('USER_READ')")
     public ResponseEntity<List<RoleSummaryResponse>> listRoles() {
         AuthenticatedUser currentUser = currentUserProvider.requireCurrentUser();
-        return ResponseEntity.ok(userManagementService.listRoles(currentUser));
+        return ResponseEntity.ok(userQueryService.listRoles(currentUser));
     }
 
     @GetMapping("/desks")
     @PreAuthorize("hasAuthority('USER_READ')")
     public ResponseEntity<List<DeskDetailResponse>> listDesks() {
         AuthenticatedUser currentUser = currentUserProvider.requireCurrentUser();
-        return ResponseEntity.ok(userManagementService.listDesks(currentUser));
+        return ResponseEntity.ok(userQueryService.listDesks(currentUser));
     }
 
     @GetMapping("/{userId}")
     @PreAuthorize("hasAuthority('USER_READ')")
     public ResponseEntity<AdminUserDetailResponse> getUser(@PathVariable UUID userId) {
         AuthenticatedUser currentUser = currentUserProvider.requireCurrentUser();
-        return ResponseEntity.ok(userManagementService.getUser(currentUser, userId));
+        return ResponseEntity.ok(userQueryService.getUser(currentUser, userId));
     }
 
     @PutMapping("/{userId}")
@@ -227,7 +230,7 @@ public class UserManagementController {
     @PreAuthorize("hasAuthority('USER_READ')")
     public ResponseEntity<List<UserSessionResponse>> listTargetUserSessions(@PathVariable UUID userId) {
         AuthenticatedUser currentUser = currentUserProvider.requireCurrentUser();
-        return ResponseEntity.ok(userManagementService.listTargetUserSessions(currentUser, userId));
+        return ResponseEntity.ok(userQueryService.listTargetUserSessions(currentUser, userId));
     }
 
     private boolean parseSortDirection(String rawSortDir) {
@@ -239,7 +242,7 @@ public class UserManagementController {
             return false;
         }
         throw new DomainException(
-                HttpStatus.BAD_REQUEST,
+                DomainErrorCategory.BAD_REQUEST,
                 CommonErrorCode.VALIDATION_ERROR,
                 "Unsupported sortDir value: " + rawSortDir,
                 List.of(new FieldValidationError("sortDir", "must be ASC or DESC"))

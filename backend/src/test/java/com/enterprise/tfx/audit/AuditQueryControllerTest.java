@@ -8,10 +8,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.enterprise.tfx.auth.domain.RoleAuthorityRegistry;
-import com.enterprise.tfx.auth.infrastructure.AuthProperties;
-import com.enterprise.tfx.auth.infrastructure.AuthSecurityConfig;
-import com.enterprise.tfx.auth.infrastructure.JwtTokenService;
 import com.enterprise.tfx.common.api.GlobalExceptionHandler;
 import com.enterprise.tfx.common.api.PageResponse;
 import com.enterprise.tfx.common.api.ProblemDetailFactory;
@@ -21,14 +17,15 @@ import com.enterprise.tfx.common.observability.TraceCorrelationFilter;
 import com.enterprise.tfx.common.security.AuthenticatedUser;
 import com.enterprise.tfx.common.security.SecurityConfig;
 import com.enterprise.tfx.common.security.SessionStatusChecker;
+import com.enterprise.tfx.common.security.StubJwtTokenVerifier;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
@@ -39,9 +36,7 @@ import org.springframework.test.web.servlet.MockMvc;
 @WebMvcTest(controllers = AuditQueryController.class)
 @Import({
         AuditQueryController.class,
-        AuditQueryControllerTest.TestPropsConfig.class,
-        AuthSecurityConfig.class,
-        JwtTokenService.class,
+        StubJwtTokenVerifier.class,
         SecurityConfig.class,
         GlobalExceptionHandler.class,
         ProblemDetailFactory.class,
@@ -54,15 +49,11 @@ class AuditQueryControllerTest {
     private static final UUID SESSION_ID = UUID.fromString("40000000-0000-4000-8000-000000000088");
     private static final Instant NOW = Instant.parse("2026-12-15T04:00:00Z");
 
-    @EnableConfigurationProperties(AuthProperties.class)
-    static class TestPropsConfig {
-    }
-
     @Autowired
     private MockMvc mockMvc;
 
     @Autowired
-    private JwtTokenService jwtTokenService;
+    private StubJwtTokenVerifier tokenVerifier;
 
     @MockitoBean
     private AuditQueryService auditQueryService;
@@ -70,13 +61,25 @@ class AuditQueryControllerTest {
     @MockitoBean
     private SessionStatusChecker sessionStatusChecker;
 
+    @BeforeEach
+    void resetTokens() {
+        tokenVerifier.clear();
+    }
+
     @Test
     void restrictsAuditQueryToAuditReadAndValidatesPaginationBounds() throws Exception {
+        // 1. Unauthenticated -> 401 RFC 7807
+        mockMvc.perform(get("/api/v1/audit-events?resourceType=USER"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.errorCode").value("AUTH_INVALID_CREDENTIALS"));
+
         when(sessionStatusChecker.isSessionActive(SESSION_ID)).thenReturn(true);
 
-        String traderJwt = issueJwt("FO_TRADER");
+        // 2. Authenticated without AUDIT_READ -> 403 FORBIDDEN_ACCESS
+        String traderToken = registerToken("trader-token", "FO_TRADER", Set.of("FX_DEAL_READ"));
         mockMvc.perform(get("/api/v1/audit-events?resourceType=USER")
-                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + traderJwt))
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + traderToken))
                 .andExpect(status().isForbidden())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.errorCode").value("FORBIDDEN_ACCESS"));
@@ -97,35 +100,44 @@ class AuditQueryControllerTest {
                 eq("USER"), eq("30000000-0000-4000-8000-000000000001"), any(), any(), any(), any(), eq(0), eq(20)
         )).thenReturn(new PageResponse<>(List.of(sampleEvent), 0, 20, 1L, 1));
 
-        String adminJwt = issueJwt("SYSTEM_ADMIN");
+        // 3. SYSTEM_ADMIN and AUDITOR with AUDIT_READ -> 200 OK
+        String adminToken = registerToken("admin-token", "SYSTEM_ADMIN", Set.of("AUDIT_READ", "USER_ADMIN"));
         mockMvc.perform(get("/api/v1/audit-events?resourceType=USER&resourceId=30000000-0000-4000-8000-000000000001")
-                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminJwt))
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items[0].action").value("USER_LOCKED"))
                 .andExpect(jsonPath("$.totalElements").value(1));
 
-        String auditorJwt = issueJwt("AUDITOR");
+        String auditorToken = registerToken("auditor-token", "AUDITOR", Set.of("AUDIT_READ", "USER_READ"));
         mockMvc.perform(get("/api/v1/audit-events?resourceType=USER&resourceId=30000000-0000-4000-8000-000000000001")
-                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + auditorJwt))
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + auditorToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items[0].action").value("USER_LOCKED"));
 
+        // 4. Pagination cap violation -> 400 VALIDATION_ERROR
         mockMvc.perform(get("/api/v1/audit-events?size=101")
-                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminJwt))
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken))
                 .andExpect(status().isBadRequest())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.errorCode").value("VALIDATION_ERROR"));
+
+        // 5. Revoked session -> 401 AUTH_TOKEN_EXPIRED via real JwtAuthenticationFilter
+        when(sessionStatusChecker.isSessionActive(SESSION_ID)).thenReturn(false);
+        mockMvc.perform(get("/api/v1/audit-events")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + auditorToken))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.errorCode").value("AUTH_TOKEN_EXPIRED"));
     }
 
-    private String issueJwt(String roleCode) {
+    private String registerToken(String token, String roleCode, Set<String> authorities) {
         AuthenticatedUser principal = new AuthenticatedUser(
                 UUID.randomUUID(),
                 roleCode.toLowerCase() + "01",
                 Set.of(roleCode),
-                RoleAuthorityRegistry.resolveAuthorities(roleCode),
+                authorities,
                 Set.of(),
                 SESSION_ID
         );
-        return jwtTokenService.issueAccessToken(principal, SESSION_ID);
+        return tokenVerifier.register(token, principal);
     }
 }

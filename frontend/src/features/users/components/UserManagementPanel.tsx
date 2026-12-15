@@ -1,43 +1,29 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { Button } from '../../../components/ui/Button';
 import { ErrorBanner } from '../../../components/ui/ErrorBanner';
+import { StatusBadge } from '../../../components/ui/StatusBadge';
 import { formatUtcDateTime } from '../../../lib/formatUtcDate';
-import { ApiProblemError, type ProblemDetailPayload } from '../../../lib/problemDetailMapper';
 import { useAuth } from '../../auth/context/AuthProvider';
-import { listDesksApi, listRolesApi, listUsersApi } from '../api/usersApi';
-import type {
-  AdminUserPage,
-  AdminUserSummary,
-  CreateUserResponse,
-  DeskDetail,
-  OneTimeCredentialNotice,
-  RoleSummary,
-  SortDirection,
-  UserSortField,
-  UserStatus,
+import { useUserDirectory } from '../api/useUserDirectory';
+import {
+  parseUserSortOption,
+  parseUserStatusFilter,
+  userStatusBadgeTone,
+  type AdminUserSummary,
+  type CreateUserResponse,
+  type OneTimeCredentialNotice,
+  type SortDirection,
+  type UserSortField,
+  type UserStatus,
 } from '../types';
 import { CreateUserModal } from './CreateUserModal';
 import { OneTimePasswordBanner } from './OneTimePasswordBanner';
 import { UserDetailModal, type UserDetailTab } from './UserDetailModal';
 
-function statusBadgeClass(status: UserStatus): string {
-  switch (status) {
-    case 'ACTIVE':
-      return 'bg-emerald-100 text-emerald-800';
-    case 'LOCKED':
-      return 'bg-red-100 text-red-800';
-    case 'DISABLED':
-      return 'bg-slate-200 text-slate-700';
-  }
-}
-
 export function UserManagementPanel() {
-  const { user } = useAuth();
-  const canAdmin = user?.authorities.includes('USER_ADMIN') ?? false;
-  const canRevokeSessions = user?.authorities.includes('SESSION_ADMIN') ?? false;
-
-  const [roles, setRoles] = useState<RoleSummary[]>([]);
-  const [desks, setDesks] = useState<DeskDetail[]>([]);
+  const { user, hasAuthority } = useAuth();
+  const canAdmin = hasAuthority('USER_ADMIN');
+  const canRevokeSessions = hasAuthority('SESSION_ADMIN');
 
   // Filter inputs
   const [queryInput, setQueryInput] = useState('');
@@ -48,9 +34,15 @@ export function UserManagementPanel() {
   const [sortDir, setSortDir] = useState<SortDirection>('DESC');
   const [page, setPage] = useState(0);
 
-  const [userPage, setUserPage] = useState<AdminUserPage | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<ProblemDetailPayload | null>(null);
+  const { roles, desks, catalogError, userPage, loading, error, reloadUsers } = useUserDirectory({
+    query: appliedQuery,
+    status: statusFilter,
+    roleCode: roleFilter,
+    sortBy,
+    sortDir,
+    page,
+    size: 20,
+  });
 
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [selectedUser, setSelectedUser] = useState<{
@@ -58,58 +50,6 @@ export function UserManagementPanel() {
     tab: UserDetailTab;
   } | null>(null);
   const [credentialNotice, setCredentialNotice] = useState<OneTimeCredentialNotice | null>(null);
-
-  const loadCatalogs = useCallback(async () => {
-    try {
-      const [rolesData, desksData] = await Promise.all([listRolesApi(), listDesksApi()]);
-      setRoles(rolesData);
-      setDesks(desksData);
-    } catch {
-      // Non-fatal: catalog failure will surface when opening modals or loading users
-    }
-  }, []);
-
-  const loadUsers = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const result = await listUsersApi({
-        query: appliedQuery,
-        status: statusFilter,
-        roleCode: roleFilter,
-        sortBy,
-        sortDir,
-        page,
-        size: 20,
-      });
-      setUserPage(result);
-    } catch (err) {
-      if (err instanceof ApiProblemError) {
-        setError(err.problem);
-      } else {
-        setError({
-          type: 'https://errors.enterprise.internal/network-error',
-          title: 'Unable to Load Users',
-          status: 0,
-          detail: 'Could not reach the user management service.',
-          instance: '/api/v1/users',
-          errorCode: 'NETWORK_ERROR',
-          traceId: 'client-network',
-          errors: [],
-        });
-      }
-    } finally {
-      setLoading(false);
-    }
-  }, [appliedQuery, page, roleFilter, sortBy, sortDir, statusFilter]);
-
-  useEffect(() => {
-    void loadCatalogs();
-  }, [loadCatalogs]);
-
-  useEffect(() => {
-    void loadUsers();
-  }, [loadUsers]);
 
   function handleSearchSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -135,7 +75,7 @@ export function UserManagementPanel() {
       expiresAtUtc: response.temporaryPasswordExpiresAtUtc,
       context: 'CREATED',
     });
-    void loadUsers();
+    void reloadUsers();
   }
 
   function openUserDetail(row: AdminUserSummary, tab: UserDetailTab) {
@@ -167,9 +107,7 @@ export function UserManagementPanel() {
               lockout controls, and audit trails.
             </p>
           </div>
-          {canAdmin && (
-            <Button onClick={() => setShowCreateModal(true)}>+ Create User</Button>
-          )}
+          {canAdmin && <Button onClick={() => setShowCreateModal(true)}>+ Create User</Button>}
         </div>
 
         <form
@@ -198,7 +136,7 @@ export function UserManagementPanel() {
               id="user-filter-status"
               value={statusFilter}
               onChange={(e) => {
-                setStatusFilter(e.target.value as UserStatus | '');
+                setStatusFilter(parseUserStatusFilter(e.target.value));
                 setPage(0);
               }}
               className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-100"
@@ -240,9 +178,9 @@ export function UserManagementPanel() {
               id="user-sort-by"
               value={`${sortBy}:${sortDir}`}
               onChange={(e) => {
-                const [field, dir] = e.target.value.split(':') as [UserSortField, SortDirection];
-                setSortBy(field);
-                setSortDir(dir);
+                const parsed = parseUserSortOption(e.target.value);
+                setSortBy(parsed.sortBy);
+                setSortDir(parsed.sortDir);
                 setPage(0);
               }}
               className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-100"
@@ -273,6 +211,7 @@ export function UserManagementPanel() {
         />
       )}
 
+      {catalogError && <ErrorBanner problem={catalogError} />}
       {error && <ErrorBanner problem={error} />}
 
       <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
@@ -336,11 +275,9 @@ export function UserManagementPanel() {
                       </td>
                       <td className="px-3 py-3">
                         <div className="flex flex-col items-start gap-1">
-                          <span
-                            className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${statusBadgeClass(row.status)}`}
-                          >
+                          <StatusBadge tone={userStatusBadgeTone(row.status)}>
                             {row.status}
-                          </span>
+                          </StatusBadge>
                           {row.lockType === 'PERMANENT_ADMIN' && (
                             <span className="text-[11px] font-medium text-red-700">Admin Locked</span>
                           )}
@@ -427,7 +364,7 @@ export function UserManagementPanel() {
           canAdmin={canAdmin}
           canRevokeSessions={canRevokeSessions}
           currentUserId={user.userId}
-          onMutated={() => void loadUsers()}
+          onMutated={() => void reloadUsers()}
           onCredentialIssued={(notice) => setCredentialNotice(notice)}
           onClose={() => setSelectedUser(null)}
         />

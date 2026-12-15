@@ -4,6 +4,7 @@ import { ErrorBanner } from '../../../components/ui/ErrorBanner';
 import { Input } from '../../../components/ui/Input';
 import {
   ApiProblemError,
+  createNetworkProblem,
   mapFieldErrors,
   type ProblemDetailPayload,
 } from '../../../lib/problemDetailMapper';
@@ -78,16 +79,13 @@ export function ChangePasswordForm({
           newPassword: mapped.newPassword,
         });
       } else {
-        setServerError({
-          type: 'https://errors.enterprise.internal/network-error',
-          title: 'Password Change Failed',
-          status: 0,
-          detail: 'Unable to reach the authentication service. Please try again.',
-          instance: '/api/v1/auth/change-password',
-          errorCode: 'NETWORK_ERROR',
-          traceId: 'client-network',
-          errors: [],
-        });
+        setServerError(
+          createNetworkProblem(
+            'Password Change Failed',
+            'Unable to reach the authentication service. Please try again.',
+            '/api/v1/auth/change-password',
+          ),
+        );
       }
     } finally {
       setSubmitting(false);

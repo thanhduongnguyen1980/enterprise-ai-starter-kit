@@ -1,6 +1,7 @@
 package com.enterprise.tfx.auth.infrastructure;
 
 import com.enterprise.tfx.auth.domain.UserEntity;
+import com.enterprise.tfx.auth.domain.UserStatus;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -32,7 +33,11 @@ public interface UserRepository extends JpaRepository<UserEntity, UUID> {
             FROM UserEntity u
             JOIN u.roles r
             WHERE r.code = :roleCode
-              AND u.status = com.enterprise.tfx.auth.domain.UserStatus.ACTIVE
+              AND u.status = :status
             """)
-    long countActiveUsersByRoleCode(@Param("roleCode") String roleCode);
+    long countUsersByRoleCodeAndStatus(@Param("roleCode") String roleCode, @Param("status") UserStatus status);
+
+    default long countActiveUsersByRoleCode(String roleCode) {
+        return countUsersByRoleCodeAndStatus(roleCode, UserStatus.ACTIVE);
+    }
 }

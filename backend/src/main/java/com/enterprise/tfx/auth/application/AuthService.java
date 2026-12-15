@@ -1,10 +1,11 @@
 package com.enterprise.tfx.auth.application;
 
-import com.enterprise.tfx.audit.AuditEventPublisher;
 import com.enterprise.tfx.audit.AuditEventRecord.AuditOutcome;
 import com.enterprise.tfx.auth.domain.AccountLockedException;
+import com.enterprise.tfx.auth.domain.AuthSettings;
 import com.enterprise.tfx.auth.domain.InvalidCredentialsException;
 import com.enterprise.tfx.auth.domain.InvalidTokenException;
+import com.enterprise.tfx.auth.domain.JwtTokenProvider;
 import com.enterprise.tfx.auth.domain.PasswordPolicyValidator;
 import com.enterprise.tfx.auth.domain.PasswordPolicyViolationException;
 import com.enterprise.tfx.auth.domain.SessionStatus;
@@ -12,7 +13,6 @@ import com.enterprise.tfx.auth.domain.TempPasswordExpiredException;
 import com.enterprise.tfx.auth.domain.TokenReuseDetectedException;
 import com.enterprise.tfx.auth.domain.UserEntity;
 import com.enterprise.tfx.auth.domain.UserSessionEntity;
-import com.enterprise.tfx.auth.infrastructure.AuthProperties;
 import com.enterprise.tfx.auth.infrastructure.OpaqueTokenGenerator;
 import com.enterprise.tfx.auth.infrastructure.UserRepository;
 import com.enterprise.tfx.auth.infrastructure.UserSessionRepository;
@@ -54,8 +54,8 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtTokenProvider jwtTokenProvider;
     private final OpaqueTokenGenerator opaqueTokenGenerator;
-    private final AuditEventPublisher auditEventPublisher;
-    private final AuthProperties authProperties;
+    private final AuthAuditLogger auditLogger;
+    private final AuthSettings authSettings;
     private final Clock clock;
 
     public AuthService(
@@ -65,8 +65,8 @@ public class AuthService {
             PasswordEncoder passwordEncoder,
             JwtTokenProvider jwtTokenProvider,
             OpaqueTokenGenerator opaqueTokenGenerator,
-            AuditEventPublisher auditEventPublisher,
-            AuthProperties authProperties,
+            AuthAuditLogger auditLogger,
+            AuthSettings authSettings,
             Clock clock
     ) {
         this.userRepository = userRepository;
@@ -75,8 +75,8 @@ public class AuthService {
         this.passwordEncoder = passwordEncoder;
         this.jwtTokenProvider = jwtTokenProvider;
         this.opaqueTokenGenerator = opaqueTokenGenerator;
-        this.auditEventPublisher = auditEventPublisher;
-        this.authProperties = authProperties;
+        this.auditLogger = auditLogger;
+        this.authSettings = authSettings;
         this.clock = clock;
     }
 
@@ -89,121 +89,67 @@ public class AuthService {
         if (userOpt.isEmpty()) {
             // Equalize BCrypt verification work to prevent username enumeration via timing differences.
             passwordEncoder.matches(rawPassword == null ? "" : rawPassword, TIMING_GUARD_HASH);
-            auditEventPublisher.publishIndependent(AuthAuditHelper.build(
-                    now,
-                    "ANONYMOUS",
-                    "ANONYMOUS",
-                    "LOGIN_FAILED",
-                    "AUTH_USER",
-                    "UNKNOWN",
-                    AuditOutcome.FAILED,
-                    clientContext,
+            auditLogger.publishIndependent(
+                    now, "ANONYMOUS", "ANONYMOUS", "LOGIN_FAILED", "AUTH_USER", "UNKNOWN",
+                    AuditOutcome.FAILED, clientContext,
                     Map.of("reason", "INVALID_CREDENTIALS", "usernameMasked", MaskingUtils.maskIdentifier(normalizedUsername))
-            ));
+            );
             throw new InvalidCredentialsException(GENERIC_INVALID_CREDENTIALS_MSG);
         }
 
         UserEntity user = userOpt.get();
         if (user.isDisabled()) {
-            auditEventPublisher.publishIndependent(AuthAuditHelper.build(
-                    now,
-                    user.getUserId().toString(),
-                    user.primaryRoleOrDefault(),
-                    "LOGIN_FAILED",
-                    "AUTH_USER",
-                    user.getUserId().toString(),
-                    AuditOutcome.DENIED,
-                    clientContext,
-                    Map.of("reason", "ACCOUNT_DISABLED")
-            ));
+            auditLogger.publishIndependent(
+                    now, user, "LOGIN_FAILED", "AUTH_USER", user.getUserId().toString(),
+                    AuditOutcome.DENIED, clientContext, Map.of("reason", "ACCOUNT_DISABLED")
+            );
             throw new InvalidCredentialsException(GENERIC_INVALID_CREDENTIALS_MSG);
         }
 
         if (user.isPermanentlyLocked()) {
-            auditEventPublisher.publishIndependent(AuthAuditHelper.build(
-                    now,
-                    user.getUserId().toString(),
-                    user.primaryRoleOrDefault(),
-                    "LOGIN_LOCKED",
-                    "AUTH_USER",
-                    user.getUserId().toString(),
-                    AuditOutcome.DENIED,
-                    clientContext,
-                    Map.of("reason", "ACCOUNT_ADMIN_LOCKED")
-            ));
+            auditLogger.publishIndependent(
+                    now, user, "LOGIN_LOCKED", "AUTH_USER", user.getUserId().toString(),
+                    AuditOutcome.DENIED, clientContext, Map.of("reason", "ACCOUNT_ADMIN_LOCKED")
+            );
             throw new AccountLockedException(ACCOUNT_ADMIN_LOCKED_MSG);
         }
 
         if (user.isLockedAt(now)) {
-            auditEventPublisher.publishIndependent(AuthAuditHelper.build(
-                    now,
-                    user.getUserId().toString(),
-                    user.primaryRoleOrDefault(),
-                    "LOGIN_LOCKED",
-                    "AUTH_USER",
-                    user.getUserId().toString(),
-                    AuditOutcome.DENIED,
-                    clientContext,
-                    Map.of("reason", "ACCOUNT_ALREADY_LOCKED")
-            ));
+            auditLogger.publishIndependent(
+                    now, user, "LOGIN_LOCKED", "AUTH_USER", user.getUserId().toString(),
+                    AuditOutcome.DENIED, clientContext, Map.of("reason", "ACCOUNT_ALREADY_LOCKED")
+            );
             throw new AccountLockedException(ACCOUNT_LOCKED_MSG);
         }
 
         if (rawPassword == null || !passwordEncoder.matches(rawPassword, user.getPasswordHash())) {
             boolean newlyLocked = user.recordFailedLogin(
-                    now,
-                    authProperties.maxFailedLoginAttempts(),
-                    authProperties.lockoutDuration()
+                    now, authSettings.maxFailedLoginAttempts(), authSettings.lockoutDuration()
             );
             userRepository.save(user);
 
             if (newlyLocked) {
-                auditEventPublisher.publishIndependent(AuthAuditHelper.build(
-                        now,
-                        user.getUserId().toString(),
-                        user.primaryRoleOrDefault(),
-                        "LOGIN_LOCKED",
-                        "AUTH_USER",
-                        user.getUserId().toString(),
-                        AuditOutcome.DENIED,
-                        clientContext,
-                        Map.of(
-                                "reason", "MAX_FAILED_ATTEMPTS_EXCEEDED",
-                                "failedAttempts", user.getFailedLoginAttempts()
-                        )
-                ));
+                auditLogger.publishIndependent(
+                        now, user, "LOGIN_LOCKED", "AUTH_USER", user.getUserId().toString(),
+                        AuditOutcome.DENIED, clientContext,
+                        Map.of("reason", "MAX_FAILED_ATTEMPTS_EXCEEDED", "failedAttempts", user.getFailedLoginAttempts())
+                );
                 throw new AccountLockedException(ACCOUNT_LOCKED_MSG);
             }
 
-            auditEventPublisher.publishIndependent(AuthAuditHelper.build(
-                    now,
-                    user.getUserId().toString(),
-                    user.primaryRoleOrDefault(),
-                    "LOGIN_FAILED",
-                    "AUTH_USER",
-                    user.getUserId().toString(),
-                    AuditOutcome.FAILED,
-                    clientContext,
-                    Map.of(
-                            "reason", "INVALID_CREDENTIALS",
-                            "failedAttempts", user.getFailedLoginAttempts()
-                    )
-            ));
+            auditLogger.publishIndependent(
+                    now, user, "LOGIN_FAILED", "AUTH_USER", user.getUserId().toString(),
+                    AuditOutcome.FAILED, clientContext,
+                    Map.of("reason", "INVALID_CREDENTIALS", "failedAttempts", user.getFailedLoginAttempts())
+            );
             throw new InvalidCredentialsException(GENERIC_INVALID_CREDENTIALS_MSG);
         }
 
         if (user.isTemporaryPasswordExpiredAt(now)) {
-            auditEventPublisher.publishIndependent(AuthAuditHelper.build(
-                    now,
-                    user.getUserId().toString(),
-                    user.primaryRoleOrDefault(),
-                    "LOGIN_FAILED",
-                    "AUTH_USER",
-                    user.getUserId().toString(),
-                    AuditOutcome.DENIED,
-                    clientContext,
-                    Map.of("reason", "TEMP_PASSWORD_EXPIRED")
-            ));
+            auditLogger.publishIndependent(
+                    now, user, "LOGIN_FAILED", "AUTH_USER", user.getUserId().toString(),
+                    AuditOutcome.DENIED, clientContext, Map.of("reason", "TEMP_PASSWORD_EXPIRED")
+            );
             throw new TempPasswordExpiredException(
                     "Temporary password has expired. Please contact an administrator to reset your password."
             );
@@ -215,17 +161,10 @@ public class AuthService {
         UUID familyId = UUID.randomUUID();
         AuthTokenResult result = issueSessionAndTokens(user, familyId, now, clientContext);
 
-        auditEventPublisher.publish(AuthAuditHelper.build(
-                now,
-                user.getUserId().toString(),
-                user.primaryRoleOrDefault(),
-                "LOGIN_SUCCESS",
-                "AUTH_SESSION",
-                user.getUserId().toString(),
-                AuditOutcome.SUCCESS,
-                clientContext,
-                Map.of("familyId", familyId.toString())
-        ));
+        auditLogger.publish(
+                now, user, "LOGIN_SUCCESS", "AUTH_SESSION", user.getUserId().toString(),
+                AuditOutcome.SUCCESS, clientContext, Map.of("familyId", familyId.toString())
+        );
         log.info("authLoginSuccess userId={} traceId={}", user.getUserId(), clientContext.traceId());
         return result;
     }
@@ -240,17 +179,10 @@ public class AuthService {
         String tokenHash = opaqueTokenGenerator.sha256Hex(rawRefreshToken);
         UserSessionEntity session = userSessionRepository.findForUpdateByRefreshTokenHash(tokenHash)
                 .orElseThrow(() -> {
-                    auditEventPublisher.publishIndependent(AuthAuditHelper.build(
-                            now,
-                            "ANONYMOUS",
-                            "ANONYMOUS",
-                            "TOKEN_REFRESH_FAILED",
-                            "AUTH_SESSION",
-                            "UNKNOWN",
-                            AuditOutcome.FAILED,
-                            clientContext,
-                            Map.of("reason", "SESSION_NOT_FOUND")
-                    ));
+                    auditLogger.publishIndependent(
+                            now, "ANONYMOUS", "ANONYMOUS", "TOKEN_REFRESH_FAILED", "AUTH_SESSION", "UNKNOWN",
+                            AuditOutcome.FAILED, clientContext, Map.of("reason", "SESSION_NOT_FOUND")
+                    );
                     return new InvalidTokenException("Refresh session is invalid or expired.");
                 });
 
@@ -263,34 +195,22 @@ public class AuthService {
         }
 
         if (session.getStatus() != SessionStatus.ACTIVE) {
-            auditEventPublisher.publishIndependent(AuthAuditHelper.build(
-                    now,
-                    session.getUserId().toString(),
-                    "AUTHENTICATED",
-                    "TOKEN_REFRESH_FAILED",
-                    "AUTH_SESSION",
-                    session.getSessionId().toString(),
-                    AuditOutcome.DENIED,
-                    clientContext,
-                    Map.of("reason", "SESSION_" + session.getStatus().name())
-            ));
+            auditLogger.publishIndependent(
+                    now, session.getUserId().toString(), "AUTHENTICATED", "TOKEN_REFRESH_FAILED",
+                    "AUTH_SESSION", session.getSessionId().toString(),
+                    AuditOutcome.DENIED, clientContext, Map.of("reason", "SESSION_" + session.getStatus().name())
+            );
             throw new InvalidTokenException("Refresh session is no longer active.");
         }
 
         if (session.isExpiredAt(now)) {
             session.markExpired(now);
             userSessionRepository.save(session);
-            auditEventPublisher.publishIndependent(AuthAuditHelper.build(
-                    now,
-                    session.getUserId().toString(),
-                    "AUTHENTICATED",
-                    "TOKEN_REFRESH_FAILED",
-                    "AUTH_SESSION",
-                    session.getSessionId().toString(),
-                    AuditOutcome.FAILED,
-                    clientContext,
-                    Map.of("reason", "SESSION_EXPIRED")
-            ));
+            auditLogger.publishIndependent(
+                    now, session.getUserId().toString(), "AUTHENTICATED", "TOKEN_REFRESH_FAILED",
+                    "AUTH_SESSION", session.getSessionId().toString(),
+                    AuditOutcome.FAILED, clientContext, Map.of("reason", "SESSION_EXPIRED")
+            );
             throw new InvalidTokenException("Refresh session has expired. Please sign in again.");
         }
 
@@ -300,17 +220,10 @@ public class AuthService {
         if (user.isDisabled() || user.isLockedAt(now)) {
             session.markRevoked(now, "ACCOUNT_INACTIVE");
             userSessionRepository.save(session);
-            auditEventPublisher.publishIndependent(AuthAuditHelper.build(
-                    now,
-                    user.getUserId().toString(),
-                    user.primaryRoleOrDefault(),
-                    "TOKEN_REFRESH_FAILED",
-                    "AUTH_SESSION",
-                    session.getSessionId().toString(),
-                    AuditOutcome.DENIED,
-                    clientContext,
-                    Map.of("reason", "ACCOUNT_INACTIVE")
-            ));
+            auditLogger.publishIndependent(
+                    now, user, "TOKEN_REFRESH_FAILED", "AUTH_SESSION", session.getSessionId().toString(),
+                    AuditOutcome.DENIED, clientContext, Map.of("reason", "ACCOUNT_INACTIVE")
+            );
             throw new InvalidTokenException("Account is locked or disabled.");
         }
 
@@ -318,17 +231,10 @@ public class AuthService {
         userSessionRepository.save(session);
 
         AuthTokenResult result = issueSessionAndTokens(user, session.getFamilyId(), now, clientContext);
-        auditEventPublisher.publish(AuthAuditHelper.build(
-                now,
-                user.getUserId().toString(),
-                user.primaryRoleOrDefault(),
-                "TOKEN_REFRESHED",
-                "AUTH_SESSION",
-                session.getFamilyId().toString(),
-                AuditOutcome.SUCCESS,
-                clientContext,
-                Map.of("previousSessionId", session.getSessionId().toString())
-        ));
+        auditLogger.publish(
+                now, user, "TOKEN_REFRESHED", "AUTH_SESSION", session.getFamilyId().toString(),
+                AuditOutcome.SUCCESS, clientContext, Map.of("previousSessionId", session.getSessionId().toString())
+        );
         return result;
     }
 
@@ -362,17 +268,11 @@ public class AuthService {
             }
         }
 
-        auditEventPublisher.publish(AuthAuditHelper.build(
-                now,
-                currentUser.userId().toString(),
-                AuthAuditHelper.primaryRole(currentUser),
-                "LOGOUT",
-                "AUTH_SESSION",
+        auditLogger.publish(
+                now, currentUser, "LOGOUT", "AUTH_SESSION",
                 revokedSessionId != null ? revokedSessionId.toString() : currentUser.userId().toString(),
-                AuditOutcome.SUCCESS,
-                clientContext,
-                Map.of("reason", "USER_LOGOUT")
-        ));
+                AuditOutcome.SUCCESS, clientContext, Map.of("reason", "USER_LOGOUT")
+        );
     }
 
     @Transactional
@@ -380,17 +280,10 @@ public class AuthService {
         Instant now = Instant.now(clock);
         int revokedCount = userSessionService.revokeAllActiveSessions(currentUser.userId(), "LOGOUT_ALL", now);
 
-        auditEventPublisher.publish(AuthAuditHelper.build(
-                now,
-                currentUser.userId().toString(),
-                AuthAuditHelper.primaryRole(currentUser),
-                "LOGOUT_ALL",
-                "AUTH_USER",
-                currentUser.userId().toString(),
-                AuditOutcome.SUCCESS,
-                clientContext,
-                Map.of("revokedCount", revokedCount)
-        ));
+        auditLogger.publish(
+                now, currentUser, "LOGOUT_ALL", "AUTH_USER", currentUser.userId().toString(),
+                AuditOutcome.SUCCESS, clientContext, Map.of("revokedCount", revokedCount)
+        );
     }
 
     @Transactional(noRollbackFor = {InvalidCredentialsException.class, AccountLockedException.class})
@@ -410,40 +303,22 @@ public class AuthService {
 
         if (currentPassword == null || !passwordEncoder.matches(currentPassword, user.getPasswordHash())) {
             boolean newlyLocked = user.recordFailedLogin(
-                    now,
-                    authProperties.maxFailedLoginAttempts(),
-                    authProperties.lockoutDuration()
+                    now, authSettings.maxFailedLoginAttempts(), authSettings.lockoutDuration()
             );
             userRepository.save(user);
             if (newlyLocked) {
                 userSessionService.revokeAllActiveSessions(user.getUserId(), "MAX_FAILED_ATTEMPTS_EXCEEDED", now);
-                auditEventPublisher.publishIndependent(AuthAuditHelper.build(
-                        now,
-                        user.getUserId().toString(),
-                        AuthAuditHelper.primaryRole(currentUser),
-                        "PASSWORD_CHANGE_LOCKED",
-                        "USER",
-                        user.getUserId().toString(),
-                        AuditOutcome.DENIED,
-                        clientContext,
-                        Map.of(
-                                "reason", "MAX_FAILED_ATTEMPTS_EXCEEDED",
-                                "failedAttempts", user.getFailedLoginAttempts()
-                        )
-                ));
+                auditLogger.publishIndependent(
+                        now, currentUser, "PASSWORD_CHANGE_LOCKED", "USER", user.getUserId().toString(),
+                        AuditOutcome.DENIED, clientContext,
+                        Map.of("reason", "MAX_FAILED_ATTEMPTS_EXCEEDED", "failedAttempts", user.getFailedLoginAttempts())
+                );
                 throw new AccountLockedException(ACCOUNT_LOCKED_MSG);
             }
-            auditEventPublisher.publishIndependent(AuthAuditHelper.build(
-                    now,
-                    user.getUserId().toString(),
-                    AuthAuditHelper.primaryRole(currentUser),
-                    "PASSWORD_CHANGE_FAILED",
-                    "USER",
-                    user.getUserId().toString(),
-                    AuditOutcome.FAILED,
-                    clientContext,
-                    Map.of("reason", "INVALID_CURRENT_PASSWORD")
-            ));
+            auditLogger.publishIndependent(
+                    now, currentUser, "PASSWORD_CHANGE_FAILED", "USER", user.getUserId().toString(),
+                    AuditOutcome.FAILED, clientContext, Map.of("reason", "INVALID_CURRENT_PASSWORD")
+            );
             throw new InvalidCredentialsException("Current password is incorrect.");
         }
 
@@ -467,25 +342,14 @@ public class AuthService {
         userRepository.save(user);
 
         int revokedSessionsCount = userSessionService.revokeAllActiveSessions(
-                user.getUserId(),
-                "PASSWORD_CHANGED",
-                now
+                user.getUserId(), "PASSWORD_CHANGED", now
         );
 
-        auditEventPublisher.publish(AuthAuditHelper.build(
-                now,
-                user.getUserId().toString(),
-                AuthAuditHelper.primaryRole(currentUser),
-                "PASSWORD_CHANGED",
-                "USER",
-                user.getUserId().toString(),
-                AuditOutcome.SUCCESS,
-                clientContext,
-                Map.of(
-                        "forcedChange", forcedChange,
-                        "revokedSessionsCount", revokedSessionsCount
-                )
-        ));
+        auditLogger.publish(
+                now, currentUser, "PASSWORD_CHANGED", "USER", user.getUserId().toString(),
+                AuditOutcome.SUCCESS, clientContext,
+                Map.of("forcedChange", forcedChange, "revokedSessionsCount", revokedSessionsCount)
+        );
         log.info(
                 "authPasswordChanged userId={} forcedChange={} revokedSessionsCount={} traceId={}",
                 user.getUserId(),
@@ -511,7 +375,7 @@ public class AuthService {
                 user.getUserId(),
                 refreshTokenHash,
                 now,
-                now.plus(authProperties.refreshTokenTtl()),
+                now.plus(authSettings.refreshTokenTtl()),
                 clientContext.clientIpMasked(),
                 clientContext.userAgentSummary()
         );
@@ -551,20 +415,12 @@ public class AuthService {
         }
         userSessionRepository.saveAll(familySessions);
 
-        auditEventPublisher.publishIndependent(AuthAuditHelper.build(
-                now,
-                reusedSession.getUserId().toString(),
-                "AUTHENTICATED",
-                "TOKEN_REUSE_DETECTED",
-                "AUTH_SESSION_FAMILY",
-                reusedSession.getFamilyId().toString(),
-                AuditOutcome.DENIED,
-                clientContext,
-                Map.of(
-                        "reusedSessionId", reusedSession.getSessionId().toString(),
-                        "familySize", familySessions.size()
-                )
-        ));
+        auditLogger.publishIndependent(
+                now, reusedSession.getUserId().toString(), "AUTHENTICATED",
+                "TOKEN_REUSE_DETECTED", "AUTH_SESSION_FAMILY", reusedSession.getFamilyId().toString(),
+                AuditOutcome.DENIED, clientContext,
+                Map.of("reusedSessionId", reusedSession.getSessionId().toString(), "familySize", familySessions.size())
+        );
         log.warn(
                 "authRefreshTokenReuseDetected familyId={} userId={} traceId={}",
                 reusedSession.getFamilyId(),

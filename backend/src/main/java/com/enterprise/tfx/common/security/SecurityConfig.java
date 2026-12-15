@@ -16,8 +16,6 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.http.ProblemDetail;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -177,9 +175,8 @@ public class SecurityConfig {
             ErrorCode errorCode,
             String detail
     ) throws IOException {
-        ProblemDetail problem = problemDetailFactory.create(status, errorCode, detail, request, List.of());
-        response.setStatus(status.value());
-        response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
-        objectMapper.writeValue(response.getWriter(), problem);
+        SecurityProblemWriter.writeProblem(
+                problemDetailFactory, objectMapper, request, response, status, errorCode, detail
+        );
     }
 }

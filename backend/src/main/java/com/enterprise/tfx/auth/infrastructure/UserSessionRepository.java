@@ -2,6 +2,7 @@ package com.enterprise.tfx.auth.infrastructure;
 
 import com.enterprise.tfx.auth.domain.SessionStatus;
 import com.enterprise.tfx.auth.domain.UserSessionEntity;
+import com.enterprise.tfx.auth.domain.UserStatus;
 import jakarta.persistence.LockModeType;
 import java.time.Instant;
 import java.util.List;
@@ -29,18 +30,35 @@ public interface UserSessionRepository extends JpaRepository<UserSessionEntity, 
             FROM UserSessionEntity s
             JOIN UserEntity u ON u.userId = s.userId
             WHERE s.sessionId = :sessionId
-              AND s.status = com.enterprise.tfx.auth.domain.SessionStatus.ACTIVE
+              AND s.status = :sessionStatus
               AND s.expiresAtUtc > :now
-              AND u.status = com.enterprise.tfx.auth.domain.UserStatus.ACTIVE
+              AND u.status = :userStatus
             """)
-    boolean existsActiveSessionForActiveUser(@Param("sessionId") UUID sessionId, @Param("now") Instant now);
+    boolean existsSessionForUserWithStatus(
+            @Param("sessionId") UUID sessionId,
+            @Param("sessionStatus") SessionStatus sessionStatus,
+            @Param("userStatus") UserStatus userStatus,
+            @Param("now") Instant now
+    );
+
+    default boolean existsActiveSessionForActiveUser(UUID sessionId, Instant now) {
+        return existsSessionForUserWithStatus(sessionId, SessionStatus.ACTIVE, UserStatus.ACTIVE, now);
+    }
 
     @Query("""
             SELECT COUNT(s)
             FROM UserSessionEntity s
             WHERE s.userId = :userId
-              AND s.status = com.enterprise.tfx.auth.domain.SessionStatus.ACTIVE
+              AND s.status = :sessionStatus
               AND s.expiresAtUtc > :now
             """)
-    long countActiveSessionsByUserId(@Param("userId") UUID userId, @Param("now") Instant now);
+    long countSessionsByUserIdAndStatus(
+            @Param("userId") UUID userId,
+            @Param("sessionStatus") SessionStatus sessionStatus,
+            @Param("now") Instant now
+    );
+
+    default long countActiveSessionsByUserId(UUID userId, Instant now) {
+        return countSessionsByUserIdAndStatus(userId, SessionStatus.ACTIVE, now);
+    }
 }

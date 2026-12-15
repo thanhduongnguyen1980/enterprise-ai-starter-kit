@@ -1,5 +1,6 @@
 package com.enterprise.tfx.auth.infrastructure;
 
+import com.enterprise.tfx.auth.domain.AuthSettings;
 import java.time.Duration;
 import java.util.List;
 import org.springframework.boot.context.properties.ConfigurationProperties;
@@ -20,7 +21,7 @@ public record AuthProperties(
         String cookiePath,
         List<String> allowedOrigins,
         DevSeedProperties devSeed
-) {
+) implements AuthSettings {
     public AuthProperties {
         issuer = (issuer == null || issuer.isBlank()) ? "tfx-backend" : issuer;
         audience = (audience == null || audience.isBlank()) ? "tfx-api" : audience;

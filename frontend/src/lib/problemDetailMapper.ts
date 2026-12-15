@@ -74,3 +74,49 @@ export function mapFieldErrors(errors: readonly FieldValidationError[]): Record<
   }
   return result;
 }
+
+export function createNetworkProblem(
+  title: string,
+  detail: string,
+  instance: string,
+): ProblemDetailPayload {
+  return {
+    type: 'https://errors.enterprise.internal/network-error',
+    title,
+    status: 0,
+    detail,
+    instance,
+    errorCode: 'NETWORK_ERROR',
+    traceId: 'client-network',
+    errors: [],
+  };
+}
+
+export function createClientValidationProblem(
+  detail: string,
+  instance: string,
+  errors: FieldValidationError[] = [],
+): ProblemDetailPayload {
+  return {
+    type: 'https://errors.enterprise.internal/validation-failed',
+    title: 'Validation Failed',
+    status: 400,
+    detail,
+    instance,
+    errorCode: 'VALIDATION_ERROR',
+    traceId: 'client-validation',
+    errors,
+  };
+}
+
+export function toProblemDetail(
+  error: unknown,
+  fallbackTitle: string,
+  fallbackDetail: string,
+  instance: string,
+): ProblemDetailPayload {
+  if (error instanceof ApiProblemError) {
+    return error.problem;
+  }
+  return createNetworkProblem(fallbackTitle, fallbackDetail, instance);
+}

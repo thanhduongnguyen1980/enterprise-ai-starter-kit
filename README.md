@@ -1,49 +1,63 @@
-# Enterprise AI Engineering Starter Kit (`v2.0`)
+# Treasury FX Engine (`TFX`) — Enterprise Monorepo
 
-A reusable, low-token, **Git-template-ready** enterprise repository starter kit engineered for **Java 17 / Spring Boot 3.x / PostgreSQL / Flyway / React 18 + TypeScript / OpenTelemetry** with disciplined AI agent workflows.
+> **Architecture:** Modular Monolith (`com.enterprise.tfx`) + Feature-Based React 18 SPA, governed by Contract-First OpenAPI 3.1 (`docs/architecture/openapi/tfx-v1.yaml`), 6 approved ADRs (`ADR-0001..0006`), and 3-tier AI Agent governance (`AGENTS.md`).
 
-## Architecture & What's New in `v2.0` (47 Files)
+## 1. Monorepo Structure
 
-1. **Zero Instruction Dilution (3-Tier Progressive Disclosure):**
-   - **Tier 1 (`AGENTS.md`, ≤ 50 lines, ~550 tokens):** Universal repo constitution — immutable priorities, trigger-based lazy SSOT routing, and Human Approval Gates. No vendor lock-in.
-   - **Tier 2 (`backend/AGENTS.md`, `frontend/AGENTS.md` — Upgraded in v2):** High-density executable coding playbooks with concrete vertical package/folder layouts, Java 17/Spring Boot 3.x & React/TS/Vitest patterns, and Do/Don't tables blocking common LLM mistakes.
-   - **Tier 3 (`.agents/`, `docs/`):** Role playbooks (`BA`, `Architect`, `Dev`, `QA`), modular `SKILL.md` library (`karpathy-guidelines`, `ponytail-enterprise`, `systematic-debugging`, `verification-before-completion`, `enterprise-architecture`, `security-review`, `observability-engineering`), opt-in cross-review workflow + handoff templates, and 5 SSOT doc domains with concrete executable schemas (RFC 7807 JSON, Pagination Envelope, PostgreSQL/Flyway types, JSON log shape, Micrometer cardinality guardrails, and append-only `audit_events` DDL).
-2. **Deterministic Auto-Loading + Tool-Agnostic Core:**
-   - Thin adapters (`CLAUDE.md`, `.github/copilot-instructions.md`, `.antigravity/instructions.md`) point to `AGENTS.md`.
-   - **New in v2:** `.github/instructions/backend.instructions.md` (`applyTo: "backend/**"`) and `frontend.instructions.md` (`applyTo: "frontend/**"`) guarantee deterministic rule loading in GitHub Copilot.
-3. **Enterprise Safety Meets Code Minimalism:**
-   - Fuses **Karpathy Guidelines** (assumptions first, surgical diffs, goal-driven verification) with **Ponytail Enterprise** (YAGNI decision ladder + non-negotiable carve-outs for security, AuthZ/IDOR, data integrity, idempotency, and audit trails).
-
-## Setting Up as a Master Git Template Repository
-
-```bash
-git init -b main
-git add .
-git commit -m "chore: initialize enterprise AI engineering starter kit v2.0"
-git remote add origin <your-git-template-repo-url>
-git push -u origin main
+```text
+.
+├── AGENTS.md                       # Tier 1 Engineering Constitution (<= 65 lines)
+├── project-profile.yaml            # Active stack, compliance (ISO/IEC 27001 + NHNN), domain settings
+├── pom.xml                         # Root Maven aggregator (backend -> frontend sequential build)
+├── backend/                        # Java 17 / Spring Boot 3.4.5 / PostgreSQL + Flyway
+│   ├── AGENTS.md                   # Tier 2 Backend Playbook (4-layer DAG, security, testing)
+│   └── src/main/java/com/enterprise/tfx/
+│       ├── common/                 # Pure technical infra (RFC 7807, JWT/Security, W3C tracing, MaskingUtils)
+│       ├── auth/                   # Authentication, Sessions & User Management (api/application/domain/infrastructure)
+│       ├── audit/                  # Append-only Audit Trail persistence & query API (flat module)
+│       └── limit/                  # Pre-trade Limit Port + NoOp MVP adapter (flat module, Wave 2B hook)
+├── frontend/                       # React 18 / TypeScript 5 / Tailwind CSS v4 / Vite 6 / Vitest
+│   ├── AGENTS.md                   # Tier 2 Frontend Playbook (feature-based structure, RFC 7807, a11y)
+│   └── src/
+│       ├── api/                    # Shared HTTP client (RAM JWT, 401 refresh) & generated OpenAPI types
+│       ├── components/ui/          # Reusable UI primitives (Button, Input, Modal, StatusBadge, ErrorBanner)
+│       ├── features/               # Vertical features: auth/, users/, audit/
+│       ├── lib/                    # Pure utilities (problemDetailMapper, formatMoney, formatUtcDate)
+│       └── routes/                 # App Shell (AppLayout, AppRoutes, ProtectedRoute, RouterContext)
+├── docs/                           # Single Source of Truth (domain, architecture, security, standards, operations, refactoring)
+├── .agents/                        # Role playbooks (ba, architect, dev, qa-test), skills, cross-review workflow
+└── scripts/                        # Sequential local test runner & project initialization helpers
 ```
-*(In GitHub / GitLab, mark this repository as a **Template Repository** so every new project starts from a clean copy.)*
 
-## Quickstart After Cloning for a New Project
+## 2. Quick Build, Test & Run Commands (Windows PowerShell)
 
-### Windows (PowerShell)
+> Respect `.agents/local-env.md` (JVM `-Xmx2g`; **do not run Backend and Frontend full test suites concurrently**).
+
 ```powershell
-.\scripts\init-project.ps1 -ProjectName "Treasury FX Engine" -ProjectCode "TFX"
+# Full sequential test suite (Backend -> Frontend, offline)
+.\mvnw.cmd -B -o test
+
+# Full sequential build & package (Backend JAR + Frontend Vite dist, offline)
+.\mvnw.cmd -B -o package
+
+# Narrow verification
+.\mvnw.cmd -B -o -pl backend test
+.\mvnw.cmd -B -o -pl backend test "-Dtest=ArchitectureBoundaryTest"
+.\mvnw.cmd -B -o -pl frontend package
+
+# Regenerate OpenAPI TypeScript types after approved changes to tfx-v1.yaml
+.\mvnw.cmd -pl frontend validate -Popenapi
+
+# Local dev servers (requires gitignored .env copied from .env.example)
+.\mvnw.cmd -pl backend spring-boot:run
+.\mvnw.cmd -pl frontend validate -Pdev
 ```
 
-### Linux / macOS
-```bash
-./scripts/init-project.sh "Treasury FX Engine" "TFX"
-```
+## 3. Governance & Documentation Index
 
-Then:
-1. Verify `project-profile.yaml` (`base_package`, compliance flags, `maker_checker_required`).
-2. Edit `.agents/local-env.md` (gitignored) with your workstation RAM/Docker limits.
-3. Place OpenAPI 3.1 specs in `docs/architecture/openapi/` and ADRs in `docs/architecture/adr/`.
-
-## Recommended Operating Prompts
-
-- **Architecture Session:** *"Load `.agents/roles/architect.md` and `docs/standards/api-and-db-standards.md`. Design feature X from `docs/domain/<spec>.md`. Produce a Proposed ADR and OpenAPI 3.1 YAML; stop for approval."*
-- **Backend Dev Session:** *"Load `.agents/roles/dev.md` and `backend/AGENTS.md`. Implement `<endpoint>` strictly per approved OpenAPI & ADR. Follow Karpathy + Ponytail Enterprise and report exact verification commands."*
-- **Independent Cross-Review:** *"Load `.agents/workflows/cross-review.md` and `.agents/roles/qa-test.md` (or `.agents/roles/architect.md`). Review the current git diff in read-only mode and output `02-review-findings.md` including a Ponytail delete-list."*
+- **Engineering Constitution & Playbooks:** [AGENTS.md](./AGENTS.md) | [backend/AGENTS.md](./backend/AGENTS.md) | [frontend/AGENTS.md](./frontend/AGENTS.md)
+- **Project Handover & Next Phase:** [docs/HANDOFF.md](./docs/HANDOFF.md)
+- **Architecture SSOT & ADRs:** [docs/architecture/INDEX.md](./docs/architecture/INDEX.md) | [tfx-v1.yaml](./docs/architecture/openapi/tfx-v1.yaml)
+- **Modular Monolith Target Architecture & Dependency Matrix:** [docs/refactoring/TARGET_ARCHITECTURE.md](./docs/refactoring/TARGET_ARCHITECTURE.md) | [docs/refactoring/MODULE_DEPENDENCY_MATRIX.md](./docs/refactoring/MODULE_DEPENDENCY_MATRIX.md)
+- **Domain, Security, Standards & Operations:** [docs/domain/INDEX.md](./docs/domain/INDEX.md) | [docs/security/INDEX.md](./docs/security/INDEX.md) | [docs/standards/INDEX.md](./docs/standards/INDEX.md) | [docs/operations/INDEX.md](./docs/operations/INDEX.md)
+- **AI Tool Adapters:** Thin pointers in `CLAUDE.md`, `.github/copilot-instructions.md`, `.antigravity/instructions.md`, and `.github/instructions/{backend,frontend}.instructions.md`.

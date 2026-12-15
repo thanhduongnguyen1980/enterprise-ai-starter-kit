@@ -65,6 +65,7 @@ class UserManagementServiceTest {
     private PasswordEncoder passwordEncoder;
     private AuditEventPublisher auditEventPublisher;
     private UserManagementService service;
+    private UserQueryService queryService;
 
     private final ClientContext clientContext = new ClientContext("10.0.x.x", "AdminConsole/1.0", "trace-um-01");
     private final OpaqueTokenGenerator opaqueTokenGenerator = new OpaqueTokenGenerator();
@@ -111,19 +112,29 @@ class UserManagementServiceTest {
         userSessionRepository = mock(UserSessionRepository.class);
         passwordEncoder = new BCryptPasswordEncoder(4);
         auditEventPublisher = mock(AuditEventPublisher.class);
+        AuthAuditLogger auditLogger = new AuthAuditLogger(auditEventPublisher);
         Clock fixedClock = Clock.fixed(FIXED_NOW, ZoneOffset.UTC);
         userSessionService = new UserSessionService(
-                userRepository, userSessionRepository, auditEventPublisher, fixedClock
+                userRepository, userSessionRepository, auditLogger, fixedClock
         );
-        service = new UserManagementService(
-                userRepository,
+        UserAccessGuard accessGuard = new UserAccessGuard(
+                userRepository, roleRepository, deskRepository, auditLogger
+        );
+        queryService = new UserQueryService(
                 userSearchRepository,
                 roleRepository,
                 deskRepository,
                 userSessionService,
+                accessGuard,
+                fixedClock
+        );
+        service = new UserManagementService(
+                userRepository,
+                accessGuard,
+                userSessionService,
                 passwordEncoder,
                 new TemporaryPasswordGenerator(),
-                auditEventPublisher,
+                auditLogger,
                 fixedClock
         );
     }
@@ -234,7 +245,18 @@ class UserManagementServiceTest {
         ArgumentCaptor<AuditEventRecord> auditCaptor = ArgumentCaptor.forClass(AuditEventRecord.class);
         verify(auditEventPublisher).publish(auditCaptor.capture());
         assertThat(auditCaptor.getValue().action()).isEqualTo("USER_UPDATED");
-        assertThat(auditCaptor.getValue().redactedDiff().toString()).doesNotContain("updated.trader@tfx.local");
+        assertThat(auditCaptor.getValue().redactedDiff().toString())
+                .doesNotContain("updated.trader@tfx.local")
+                .doesNotContain("Synthetic Trader")
+                .doesNotContain("Updated Name");
+        @SuppressWarnings("unchecked")
+        java.util.Map<String, Object> beforeAudit =
+                (java.util.Map<String, Object>) auditCaptor.getValue().redactedDiff().get("before");
+        @SuppressWarnings("unchecked")
+        java.util.Map<String, Object> afterAudit =
+                (java.util.Map<String, Object>) auditCaptor.getValue().redactedDiff().get("after");
+        assertThat(beforeAudit.get("fullName")).isEqualTo("S*** T***");
+        assertThat(afterAudit.get("fullName")).isEqualTo("U*** N***");
     }
 
     @Test
@@ -400,7 +422,7 @@ class UserManagementServiceTest {
         when(userRepository.findWithRolesAndDesksByUserId(TARGET_ID)).thenReturn(Optional.of(trader));
         when(userSessionRepository.countActiveSessionsByUserId(TARGET_ID, FIXED_NOW)).thenReturn(2L);
 
-        AdminUserDetailResponse detail = service.getUser(auditor, TARGET_ID);
+        AdminUserDetailResponse detail = queryService.getUser(auditor, TARGET_ID);
         assertThat(detail.username()).isEqualTo("trader_hcm01");
         assertThat(detail.activeSessionCount()).isEqualTo(2L);
 
@@ -409,6 +431,46 @@ class UserManagementServiceTest {
         assertThatThrownBy(() -> service.createUser(
                 auditor, "blocked_user", "Blocked", "b@tfx.local", List.of("AUDITOR"), List.of(), clientContext
         )).isInstanceOf(AccessDeniedException.class);
+    }
+
+    @Test
+    void mutatingAdminOperationsFlushBeforeReturningUpdatedOptimisticVersion() throws Exception {
+        UserEntity trader = createTraderEntity(TARGET_ID, "trader_hcm01");
+        setEntityVersion(trader, 0L);
+        when(userRepository.findWithRolesAndDesksByUserId(TARGET_ID)).thenReturn(Optional.of(trader));
+        when(roleRepository.findByCodeIn(Set.of("FO_SUPERVISOR"))).thenReturn(List.of(supervisorRole));
+        when(userSessionRepository.findByUserIdAndStatusOrderByIssuedAtUtcDesc(TARGET_ID, SessionStatus.ACTIVE))
+                .thenReturn(List.of());
+        when(userRepository.saveAndFlush(any(UserEntity.class))).thenAnswer(inv -> {
+            UserEntity entity = inv.getArgument(0);
+            long current = entity.getVersion() == null ? 0L : entity.getVersion();
+            setEntityVersion(entity, current + 1L);
+            return entity;
+        });
+
+        AdminUserDetailResponse afterRoleChange = service.updateUserRoles(
+                systemAdmin, TARGET_ID, List.of("FO_SUPERVISOR"), null, "Promote trader", 0L, clientContext
+        );
+        assertThat(afterRoleChange.version()).isEqualTo(1L);
+
+        AdminUserDetailResponse afterLock = service.lockUser(
+                systemAdmin, TARGET_ID, "Security hold", 1L, clientContext
+        );
+        assertThat(afterLock.version()).isEqualTo(2L);
+
+        AdminUserDetailResponse afterUnlock = service.unlockUser(
+                systemAdmin, TARGET_ID, "Hold cleared", 2L, clientContext
+        );
+        assertThat(afterUnlock.version()).isEqualTo(3L);
+
+        service.resetUserPassword(systemAdmin, TARGET_ID, "Helpdesk ticket #42", 3L, clientContext);
+        verify(userRepository, org.mockito.Mockito.times(4)).saveAndFlush(trader);
+    }
+
+    private void setEntityVersion(UserEntity entity, Long version) throws Exception {
+        java.lang.reflect.Field field = UserEntity.class.getDeclaredField("version");
+        field.setAccessible(true);
+        field.set(entity, version);
     }
 
     private UserEntity createTraderEntity(UUID id, String username) {

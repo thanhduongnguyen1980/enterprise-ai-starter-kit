@@ -1,0 +1,159 @@
+import { useEffect, useState, type FormEvent } from 'react';
+import { Button } from '../../../components/ui/Button';
+import { Input } from '../../../components/ui/Input';
+import {
+  createClientValidationProblem,
+  toProblemDetail,
+  type ProblemDetailPayload,
+} from '../../../lib/problemDetailMapper';
+import { updateUserRolesApi } from '../api/usersApi';
+import type { AdminUserDetail, DeskDetail, RoleSummary } from '../types';
+import { DeskSelector, RoleSelector } from './RoleDeskSelector';
+
+export interface UserRolesTabProps {
+  detail: AdminUserDetail;
+  roles: RoleSummary[];
+  desks: DeskDetail[];
+  canAdmin: boolean;
+  busy: boolean;
+  onBusyChange: (busy: boolean) => void;
+  onError: (problem: ProblemDetailPayload | null) => void;
+  onSuccess: (message: string | null) => void;
+  onUpdated: (user: AdminUserDetail) => void;
+}
+
+export function UserRolesTab({
+  detail,
+  roles,
+  desks,
+  canAdmin,
+  busy,
+  onBusyChange,
+  onError,
+  onSuccess,
+  onUpdated,
+}: UserRolesTabProps) {
+  const [selectedRoles, setSelectedRoles] = useState<string[]>(detail.roles);
+  const [roleDesks, setRoleDesks] = useState<string[]>(() => detail.desks.map((d) => d.deskId));
+  const [roleReason, setRoleReason] = useState('');
+
+  useEffect(() => {
+    setSelectedRoles(detail.roles);
+    setRoleDesks(detail.desks.map((d) => d.deskId));
+  }, [detail]);
+
+  const isDisabled = detail.status === 'DISABLED';
+
+  function toggleRole(code: string) {
+    setSelectedRoles((prev) =>
+      prev.includes(code) ? prev.filter((item) => item !== code) : [...prev, code],
+    );
+  }
+
+  function toggleDesk(deskId: string) {
+    setRoleDesks((prev) =>
+      prev.includes(deskId) ? prev.filter((id) => id !== deskId) : [...prev, deskId],
+    );
+  }
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    onError(null);
+    onSuccess(null);
+
+    if (selectedRoles.length === 0 || roleReason.trim().length < 3) {
+      onError(
+        createClientValidationProblem(
+          'Select at least one role and provide an audit reason (minimum 3 characters).',
+          `/api/v1/users/${detail.userId}/roles`,
+        ),
+      );
+      return;
+    }
+
+    onBusyChange(true);
+    try {
+      const updated = await updateUserRolesApi(detail.userId, {
+        roleCodes: selectedRoles,
+        deskIds: roleDesks,
+        reason: roleReason.trim(),
+        expectedVersion: detail.version,
+      });
+      setRoleReason('');
+      onUpdated(updated);
+      onSuccess('Roles updated and active sessions revoked.');
+    } catch (err) {
+      onError(
+        toProblemDetail(
+          err,
+          'Role Update Failed',
+          'Could not update role assignments. Verify connectivity and try again.',
+          `/api/v1/users/${detail.userId}/roles`,
+        ),
+      );
+    } finally {
+      onBusyChange(false);
+    }
+  }
+
+  return (
+    <div className="space-y-5">
+      <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
+        <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+          Derived Effective Authorities (Read-Only)
+        </h3>
+        <div className="mt-2 flex flex-wrap gap-1.5">
+          {detail.authorities.map((auth) => (
+            <span
+              key={auth}
+              className="rounded bg-white px-2 py-0.5 font-mono text-xs text-slate-700 ring-1 ring-inset ring-slate-200"
+            >
+              {auth}
+            </span>
+          ))}
+        </div>
+      </div>
+
+      <form className="space-y-4" onSubmit={handleSubmit} noValidate>
+        <RoleSelector
+          roles={roles}
+          selectedRoles={selectedRoles}
+          onToggle={toggleRole}
+          legend="Assigned RBAC Roles"
+          disabled={busy}
+          readOnly={!canAdmin || isDisabled}
+        />
+
+        {canAdmin && (
+          <>
+            <DeskSelector
+              desks={desks}
+              selectedDesks={roleDesks}
+              onToggle={toggleDesk}
+              legend="Desk Scope (updated atomically with roles)"
+              disabled={busy}
+              readOnly={isDisabled}
+              compact
+            />
+
+            <Input
+              id="role-change-reason"
+              label="Audit Reason for Role Change (Required)"
+              placeholder="e.g. Approved transfer to FX Spot Supervisor desk (Ticket #412)"
+              value={roleReason}
+              onChange={(e) => setRoleReason(e.target.value)}
+              hint="Changing roles immediately revokes all active sessions for this user."
+              disabled={isDisabled || busy}
+            />
+
+            <div className="flex justify-end">
+              <Button type="submit" disabled={busy || isDisabled}>
+                {busy ? 'Updating roles...' : 'Update Roles & Revoke Sessions'}
+              </Button>
+            </div>
+          </>
+        )}
+      </form>
+    </div>
+  );
+}

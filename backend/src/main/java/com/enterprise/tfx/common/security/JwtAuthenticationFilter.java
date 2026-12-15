@@ -15,8 +15,6 @@ import java.util.List;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.http.ProblemDetail;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -205,15 +203,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             ErrorCode errorCode,
             String detail
     ) throws IOException {
-        ProblemDetail problem = problemDetailFactory.create(
-                status,
-                errorCode,
-                detail,
-                request,
-                List.of()
+        SecurityProblemWriter.writeProblem(
+                problemDetailFactory, objectMapper, request, response, status, errorCode, detail
         );
-        response.setStatus(status.value());
-        response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
-        objectMapper.writeValue(response.getWriter(), problem);
     }
 }

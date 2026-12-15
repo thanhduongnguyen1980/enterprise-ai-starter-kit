@@ -1,32 +1,31 @@
 package com.enterprise.tfx.common.api;
 
 import java.util.List;
-import org.springframework.http.HttpStatus;
 
 public class DomainException extends RuntimeException {
 
-    private final HttpStatus httpStatus;
+    private final DomainErrorCategory category;
     private final ErrorCode errorCode;
     private final List<FieldValidationError> errors;
 
-    public DomainException(HttpStatus httpStatus, ErrorCode errorCode, String detail) {
-        this(httpStatus, errorCode, detail, List.of());
+    public DomainException(DomainErrorCategory category, ErrorCode errorCode, String detail) {
+        this(category, errorCode, detail, List.of());
     }
 
     public DomainException(
-            HttpStatus httpStatus,
+            DomainErrorCategory category,
             ErrorCode errorCode,
             String detail,
             List<FieldValidationError> errors
     ) {
         super(detail);
-        this.httpStatus = httpStatus;
+        this.category = category;
         this.errorCode = errorCode;
         this.errors = errors == null ? List.of() : List.copyOf(errors);
     }
 
-    public HttpStatus getHttpStatus() {
-        return httpStatus;
+    public DomainErrorCategory getCategory() {
+        return category;
     }
 
     public ErrorCode getErrorCode() {

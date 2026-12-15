@@ -8,8 +8,6 @@ import com.enterprise.tfx.auth.application.UserSessionResponse;
 import com.enterprise.tfx.auth.application.UserSessionService;
 import com.enterprise.tfx.auth.domain.InvalidTokenException;
 import com.enterprise.tfx.auth.domain.TokenReuseDetectedException;
-import com.enterprise.tfx.auth.infrastructure.ClientMetadataSanitizer;
-import com.enterprise.tfx.auth.infrastructure.RefreshTokenCookieHelper;
 import com.enterprise.tfx.common.security.AuthenticatedUser;
 import com.enterprise.tfx.common.security.CurrentUserProvider;
 import jakarta.servlet.http.HttpServletRequest;

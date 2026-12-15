@@ -1,48 +1,23 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Button } from '../../../components/ui/Button';
 import { ErrorBanner } from '../../../components/ui/ErrorBanner';
 import { formatUtcDateTime } from '../../../lib/formatUtcDate';
-import { ApiProblemError, type ProblemDetailPayload } from '../../../lib/problemDetailMapper';
-import { listSessionsApi, revokeSessionApi } from '../api/authApi';
+import { toProblemDetail } from '../../../lib/problemDetailMapper';
+import { revokeSessionApi } from '../api/authApi';
+import { useSessions } from '../api/useSessions';
 import { useAuth } from '../context/AuthProvider';
 import type { UserSession } from '../types';
 
 export function SessionPanel() {
-  const { user, logout, logoutAll, refreshProfile } = useAuth();
-  const [sessions, setSessions] = useState<UserSession[]>([]);
-  const [loadingSessions, setLoadingSessions] = useState(true);
-  const [sessionsError, setSessionsError] = useState<ProblemDetailPayload | null>(null);
+  const { user, clearSession, logoutAll, refreshProfile } = useAuth();
+  const {
+    sessions,
+    loading: loadingSessions,
+    error: sessionsError,
+    setError: setSessionsError,
+    reload: loadSessions,
+  } = useSessions();
   const [busyAction, setBusyAction] = useState<string | null>(null);
-
-  const loadSessions = useCallback(async () => {
-    setLoadingSessions(true);
-    setSessionsError(null);
-    try {
-      const data = await listSessionsApi();
-      setSessions(data);
-    } catch (error) {
-      if (error instanceof ApiProblemError) {
-        setSessionsError(error.problem);
-      } else {
-        setSessionsError({
-          type: 'https://errors.enterprise.internal/network-error',
-          title: 'Unable to Load Sessions',
-          status: 0,
-          detail: 'Could not fetch active sessions.',
-          instance: '/api/v1/auth/sessions',
-          errorCode: 'NETWORK_ERROR',
-          traceId: 'client-network',
-          errors: [],
-        });
-      }
-    } finally {
-      setLoadingSessions(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    void loadSessions();
-  }, [loadSessions]);
 
   async function handleRefreshProfile() {
     setBusyAction('profile');
@@ -50,9 +25,14 @@ export function SessionPanel() {
     try {
       await refreshProfile();
     } catch (error) {
-      if (error instanceof ApiProblemError) {
-        setSessionsError(error.problem);
-      }
+      setSessionsError(
+        toProblemDetail(
+          error,
+          'Profile Refresh Failed',
+          'Unable to refresh user profile from the server.',
+          '/api/v1/auth/me',
+        ),
+      );
     } finally {
       setBusyAction(null);
     }
@@ -64,14 +44,19 @@ export function SessionPanel() {
     try {
       await revokeSessionApi(session.sessionId);
       if (session.current) {
-        await logout();
+        clearSession('Your current session was revoked. Please sign in again.');
         return;
       }
       await loadSessions();
     } catch (error) {
-      if (error instanceof ApiProblemError) {
-        setSessionsError(error.problem);
-      }
+      setSessionsError(
+        toProblemDetail(
+          error,
+          'Session Revocation Failed',
+          'Could not revoke the selected session. Please try again.',
+          `/api/v1/auth/sessions/${session.sessionId}`,
+        ),
+      );
     } finally {
       setBusyAction(null);
     }

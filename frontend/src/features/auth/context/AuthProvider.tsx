@@ -29,6 +29,8 @@ export interface AuthContextValue {
   status: AuthStatus;
   user: UserProfile | null;
   sessionNotice: string | null;
+  hasAuthority: (authority: string) => boolean;
+  clearSession: (notice?: string | null) => void;
   clearSessionNotice: () => void;
   login: (credentials: LoginRequest) => Promise<LoginResponse>;
   logout: () => Promise<void>;
@@ -177,11 +179,18 @@ export function AuthProvider({
     setSessionNotice(null);
   }, []);
 
+  const hasAuthority = useCallback(
+    (authority: string) => user?.authorities.includes(authority) ?? false,
+    [user],
+  );
+
   const value = useMemo<AuthContextValue>(
     () => ({
       status,
       user,
       sessionNotice,
+      hasAuthority,
+      clearSession: clearAuthState,
       clearSessionNotice,
       login,
       logout,
@@ -189,7 +198,19 @@ export function AuthProvider({
       changePassword,
       refreshProfile,
     }),
-    [status, user, sessionNotice, clearSessionNotice, login, logout, logoutAll, changePassword, refreshProfile],
+    [
+      status,
+      user,
+      sessionNotice,
+      hasAuthority,
+      clearAuthState,
+      clearSessionNotice,
+      login,
+      logout,
+      logoutAll,
+      changePassword,
+      refreshProfile,
+    ],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

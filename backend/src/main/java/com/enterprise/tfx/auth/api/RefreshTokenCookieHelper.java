@@ -1,5 +1,6 @@
-package com.enterprise.tfx.auth.infrastructure;
+package com.enterprise.tfx.auth.api;
 
+import com.enterprise.tfx.auth.domain.AuthSettings;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -15,28 +16,28 @@ import org.springframework.stereotype.Component;
 @Component
 public class RefreshTokenCookieHelper {
 
-    private final AuthProperties authProperties;
+    private final AuthSettings authSettings;
 
-    public RefreshTokenCookieHelper(AuthProperties authProperties) {
-        this.authProperties = authProperties;
+    public RefreshTokenCookieHelper(AuthSettings authSettings) {
+        this.authSettings = authSettings;
     }
 
     public ResponseCookie buildRefreshCookie(String rawRefreshToken) {
-        return ResponseCookie.from(authProperties.cookieName(), rawRefreshToken)
+        return ResponseCookie.from(authSettings.cookieName(), rawRefreshToken)
                 .httpOnly(true)
-                .secure(authProperties.cookieSecure())
-                .sameSite(authProperties.cookieSameSite())
-                .path(authProperties.cookiePath())
-                .maxAge(authProperties.refreshTokenTtl())
+                .secure(authSettings.cookieSecure())
+                .sameSite(authSettings.cookieSameSite())
+                .path(authSettings.cookiePath())
+                .maxAge(authSettings.refreshTokenTtl())
                 .build();
     }
 
     public ResponseCookie buildClearCookie() {
-        return ResponseCookie.from(authProperties.cookieName(), "")
+        return ResponseCookie.from(authSettings.cookieName(), "")
                 .httpOnly(true)
-                .secure(authProperties.cookieSecure())
-                .sameSite(authProperties.cookieSameSite())
-                .path(authProperties.cookiePath())
+                .secure(authSettings.cookieSecure())
+                .sameSite(authSettings.cookieSameSite())
+                .path(authSettings.cookiePath())
                 .maxAge(Duration.ZERO)
                 .build();
     }
@@ -54,7 +55,7 @@ public class RefreshTokenCookieHelper {
             return Optional.empty();
         }
         for (Cookie cookie : request.getCookies()) {
-            if (authProperties.cookieName().equals(cookie.getName())) {
+            if (authSettings.cookieName().equals(cookie.getName())) {
                 String value = cookie.getValue();
                 if (value != null && !value.isBlank()) {
                     return Optional.of(value.trim());
@@ -76,6 +77,6 @@ public class RefreshTokenCookieHelper {
         if (origin == null || origin.isBlank()) {
             return true;
         }
-        return authProperties.allowedOrigins().contains(origin.trim());
+        return authSettings.allowedOrigins().contains(origin.trim());
     }
 }

@@ -1,10 +1,10 @@
 package com.enterprise.tfx.auth.domain;
 
 import com.enterprise.tfx.common.api.CommonErrorCode;
+import com.enterprise.tfx.common.api.DomainErrorCategory;
 import com.enterprise.tfx.common.api.DomainException;
 import com.enterprise.tfx.common.api.FieldValidationError;
 import java.util.List;
-import org.springframework.http.HttpStatus;
 
 /**
  * Explicit allowlist of sortable fields for user directory queries (prevents JPA/SQL property injection).
@@ -44,7 +44,7 @@ public enum UserSortField {
             }
         }
         throw new DomainException(
-                HttpStatus.BAD_REQUEST,
+                DomainErrorCategory.BAD_REQUEST,
                 CommonErrorCode.VALIDATION_ERROR,
                 "Unsupported sortBy field: " + trimmed,
                 List.of(new FieldValidationError(

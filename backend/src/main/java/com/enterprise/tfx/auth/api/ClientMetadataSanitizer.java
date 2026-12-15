@@ -1,4 +1,4 @@
-package com.enterprise.tfx.auth.infrastructure;
+package com.enterprise.tfx.auth.api;
 
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.stereotype.Component;

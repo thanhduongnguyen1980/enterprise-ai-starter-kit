@@ -2,7 +2,6 @@ import { apiFetch } from '../../../api/client';
 import type {
   AdminUserDetail,
   AdminUserPage,
-  AuditEventPage,
   CreateUserRequest,
   CreateUserResponse,
   DeskDetail,
@@ -133,22 +132,6 @@ export function listDesksApi(): Promise<DeskDetail[]> {
 
 export function listTargetUserSessionsApi(userId: string): Promise<UserSession[]> {
   return apiFetch<UserSession[]>(`/api/v1/users/${encodeURIComponent(userId)}/sessions`, {
-    method: 'GET',
-  });
-}
-
-export function listUserAuditEventsApi(
-  userId: string,
-  page = 0,
-  size = 20,
-): Promise<AuditEventPage> {
-  const search = new URLSearchParams({
-    resourceType: 'USER',
-    resourceId: userId,
-    page: String(page),
-    size: String(size),
-  });
-  return apiFetch<AuditEventPage>(`/api/v1/audit-events?${search.toString()}`, {
     method: 'GET',
   });
 }

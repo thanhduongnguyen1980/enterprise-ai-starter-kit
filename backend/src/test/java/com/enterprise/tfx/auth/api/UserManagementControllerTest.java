@@ -20,6 +20,7 @@ import com.enterprise.tfx.auth.application.DeskSummaryResponse;
 import com.enterprise.tfx.auth.application.ResetUserPasswordResponse;
 import com.enterprise.tfx.auth.application.RoleSummaryResponse;
 import com.enterprise.tfx.auth.application.UserManagementService;
+import com.enterprise.tfx.auth.application.UserQueryService;
 import com.enterprise.tfx.auth.application.UserSessionResponse;
 import com.enterprise.tfx.auth.domain.AdminProtectionException;
 import com.enterprise.tfx.auth.domain.RoleAuthorityRegistry;
@@ -29,8 +30,8 @@ import com.enterprise.tfx.auth.domain.UserManagementErrorCode;
 import com.enterprise.tfx.auth.domain.UserStatus;
 import com.enterprise.tfx.auth.infrastructure.AuthProperties;
 import com.enterprise.tfx.auth.infrastructure.AuthSecurityConfig;
-import com.enterprise.tfx.auth.infrastructure.ClientMetadataSanitizer;
 import com.enterprise.tfx.auth.infrastructure.JwtTokenService;
+import com.enterprise.tfx.common.api.DomainErrorCategory;
 import com.enterprise.tfx.common.api.GlobalExceptionHandler;
 import com.enterprise.tfx.common.api.PageResponse;
 import com.enterprise.tfx.common.api.ProblemDetailFactory;
@@ -51,7 +52,6 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -96,6 +96,9 @@ class UserManagementControllerTest {
     private UserManagementService userManagementService;
 
     @MockitoBean
+    private UserQueryService userQueryService;
+
+    @MockitoBean
     private SessionStatusChecker sessionStatusChecker;
 
     @Test
@@ -130,17 +133,17 @@ class UserManagementControllerTest {
     void auditorHasReadOnlyAccessToUsersRolesDesksAndSessionsButIsBlockedFromMutations() throws Exception {
         String auditorJwt = issueJwt(AUDITOR_ID, "auditor01", "AUDITOR", false);
         when(sessionStatusChecker.isSessionActive(SESSION_ID)).thenReturn(true);
-        when(userManagementService.listUsers(any(), any())).thenReturn(
+        when(userQueryService.listUsers(any(), any())).thenReturn(
                 new PageResponse<>(List.of(sampleSummary()), 0, 20, 1L, 1)
         );
-        when(userManagementService.getUser(any(), eq(TRADER_ID))).thenReturn(sampleDetail());
-        when(userManagementService.listRoles(any())).thenReturn(List.of(
+        when(userQueryService.getUser(any(), eq(TRADER_ID))).thenReturn(sampleDetail());
+        when(userQueryService.listRoles(any())).thenReturn(List.of(
                 new RoleSummaryResponse(UUID.randomUUID(), "FO_TRADER", "Front Office FX Trader", List.of("FX_DEAL_READ"))
         ));
-        when(userManagementService.listDesks(any())).thenReturn(List.of(
+        when(userQueryService.listDesks(any())).thenReturn(List.of(
                 new DeskDetailResponse(DESK_ID, "FX_HCM", "HCM Desk", "VN_HO", "ACTIVE")
         ));
-        when(userManagementService.listTargetUserSessions(any(), eq(TRADER_ID))).thenReturn(List.of(
+        when(userQueryService.listTargetUserSessions(any(), eq(TRADER_ID))).thenReturn(List.of(
                 new UserSessionResponse(UUID.randomUUID(), "ACTIVE", NOW, NOW.plusSeconds(3600), "10.0.x.x", "Chrome", false)
         ));
 
@@ -221,7 +224,7 @@ class UserManagementControllerTest {
         // Domain errors map cleanly to RFC 7807: Self-lock (403), Last-admin (409), Role SoD (422)
         when(userManagementService.lockUser(any(), eq(ADMIN_ID), any(), eq(0L), any()))
                 .thenThrow(new AdminProtectionException(
-                        HttpStatus.FORBIDDEN,
+                        DomainErrorCategory.FORBIDDEN,
                         UserManagementErrorCode.SELF_ACCOUNT_LOCK_NOT_ALLOWED,
                         "Administrators cannot lock their own account."
                 ));

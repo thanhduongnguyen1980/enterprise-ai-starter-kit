@@ -14,7 +14,7 @@ Consult ONLY the matching index/file when your task touches that domain:
 - **Project Identity & Active Stack:** `project-profile.yaml` (read once per session)
 - **Local Machine Limits:** `.agents/local-env.md` (if present — respect RAM, Docker & concurrency caps)
 - **Domain & Business Rules:** `docs/domain/INDEX.md`
-- **Architecture, ADRs, NFRs & Open Decisions:** `docs/architecture/INDEX.md`
+- **Architecture, ADRs, NFRs & Open Decisions:** `docs/architecture/INDEX.md` and `docs/refactoring/TARGET_ARCHITECTURE.md`
 - **Security, PII Classification & Threat Models:** `docs/security/INDEX.md`
 - **API, DB, Coding, Telemetry & Testing Standards:** `docs/standards/INDEX.md`
 - **Operations, Runbooks & CI/CD:** `docs/operations/INDEX.md` and `.github/workflows/`
@@ -35,6 +35,7 @@ Consult ONLY the matching index/file when your task touches that domain:
 - **No Speculation:** Never invent business rules, API schemas, or data relationships. Surface ambiguity and ask.
 - **Git Hygiene:** Run `git status --short` before edits; never modify or revert unrelated uncommitted changes.
 - **Truthful Verification:** Run the narrowest relevant checks and report exact commands and observed output. Never claim a check passed without executing it.
+- **Architectural Boundaries:** Respect module boundaries and dependency rules in `docs/refactoring/MODULE_DEPENDENCY_MATRIX.md`; never alter architecture layers, module ownership, or cross-module boundaries without an approved ADR.
 - **Doc Sync:** When changing public APIs, behavior, dependencies, or CI workflows, update the matching SSOT doc (or state `No doc update required` with reason).
 
 ## 5. Mandatory Human Approval Gates

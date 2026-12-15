@@ -1,0 +1,115 @@
+import { Button } from '../../../components/ui/Button';
+import { ErrorBanner } from '../../../components/ui/ErrorBanner';
+import { StatusBadge } from '../../../components/ui/StatusBadge';
+import { formatUtcDateTime } from '../../../lib/formatUtcDate';
+import { useAuditEvents } from '../api/useAuditEvents';
+
+export interface AuditEventsTableProps {
+  resourceType: string;
+  resourceId: string;
+  pageSize?: number;
+  emptyMessage?: string;
+}
+
+export function AuditEventsTable({
+  resourceType,
+  resourceId,
+  pageSize = 15,
+  emptyMessage = 'No administrative audit events recorded for this user yet.',
+}: AuditEventsTableProps) {
+  const { auditPage, page, setPage, loading, error } = useAuditEvents({
+    resourceType,
+    resourceId,
+    pageSize,
+    enabled: true,
+  });
+
+  if (error) {
+    return <ErrorBanner problem={error} />;
+  }
+
+  if (loading) {
+    return (
+      <div role="status" className="py-8 text-center text-sm text-slate-500">
+        Loading audit events...
+      </div>
+    );
+  }
+
+  if (!auditPage || auditPage.items.length === 0) {
+    return (
+      <div className="rounded-lg border border-dashed border-slate-200 py-8 text-center text-sm text-slate-500">
+        {emptyMessage}
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="overflow-x-auto">
+        <table className="min-w-full divide-y divide-slate-200 text-left text-xs">
+          <thead>
+            <tr className="font-semibold uppercase tracking-wider text-slate-500">
+              <th className="py-2 pr-3">Occurred (UTC)</th>
+              <th className="px-3 py-2">Action</th>
+              <th className="px-3 py-2">Outcome</th>
+              <th className="px-3 py-2">Actor</th>
+              <th className="px-3 py-2">Trace ID</th>
+              <th className="py-2 pl-3">Redacted Diff</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+            {auditPage.items.map((ev) => (
+              <tr key={ev.eventId}>
+                <td className="whitespace-nowrap py-2.5 pr-3 font-mono tabular-nums text-slate-700">
+                  {formatUtcDateTime(ev.occurredAtUtc)}
+                </td>
+                <td className="px-3 py-2.5 font-mono font-semibold text-slate-900">{ev.action}</td>
+                <td className="px-3 py-2.5">
+                  <StatusBadge tone={ev.outcome === 'SUCCESS' ? 'success' : 'danger'}>
+                    {ev.outcome}
+                  </StatusBadge>
+                </td>
+                <td className="px-3 py-2.5 font-mono text-slate-600">
+                  {ev.actorRole}
+                  <div className="text-[11px] text-slate-400">{ev.actorId.slice(0, 8)}...</div>
+                </td>
+                <td className="px-3 py-2.5 font-mono text-slate-600">
+                  {ev.traceId.slice(0, 12)}...
+                </td>
+                <td className="max-w-xs py-2.5 pl-3 font-mono text-[11px] text-slate-700">
+                  <div className="truncate" title={JSON.stringify(ev.redactedDiff)}>
+                    {JSON.stringify(ev.redactedDiff)}
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <div className="flex items-center justify-between text-xs text-slate-600">
+        <span>
+          Page {auditPage.page + 1} of {Math.max(1, auditPage.totalPages)} (
+          {auditPage.totalElements} events)
+        </span>
+        <div className="flex gap-2">
+          <Button
+            variant="secondary"
+            disabled={page <= 0 || loading}
+            onClick={() => setPage((p) => Math.max(0, p - 1))}
+          >
+            Previous
+          </Button>
+          <Button
+            variant="secondary"
+            disabled={page + 1 >= auditPage.totalPages || loading}
+            onClick={() => setPage((p) => p + 1)}
+          >
+            Next
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -1,6 +1,9 @@
 package com.enterprise.tfx.common.observability;
 
+import java.util.ArrayList;
+import java.util.Collection;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
@@ -13,6 +16,12 @@ public final class MaskingUtils {
     private static final String REDACTED = "[REDACTED]";
     private static final Set<String> RESTRICTED_KEY_FRAGMENTS = Set.of(
             "password", "passwd", "secret", "token", "authorization", "cookie", "apikey", "privatekey"
+    );
+    private static final Set<String> PERSON_NAME_KEYS = Set.of(
+            "fullname", "customername", "displayname", "firstname", "lastname", "givenname", "familyname", "surname"
+    );
+    private static final Set<String> CONFIDENTIAL_IDENTIFIER_FRAGMENTS = Set.of(
+            "phone", "mobile", "nationalid", "passport", "taxid", "taxcode", "accountnumber", "iban"
     );
 
     private MaskingUtils() {
@@ -27,6 +36,27 @@ public final class MaskingUtils {
             return "***" + (atIndex >= 0 ? email.substring(atIndex) : "");
         }
         return email.charAt(0) + "***" + email.substring(atIndex);
+    }
+
+    public static String maskPersonName(String fullName) {
+        if (fullName == null || fullName.isBlank()) {
+            return "";
+        }
+        String[] tokens = fullName.trim().split("\\s+");
+        StringBuilder masked = new StringBuilder();
+        for (int i = 0; i < tokens.length; i++) {
+            if (i > 0) {
+                masked.append(' ');
+            }
+            String token = tokens[i];
+            if (token.codePointCount(0, token.length()) <= 1) {
+                masked.append('*');
+            } else {
+                int firstCharEnd = token.offsetByCodePoints(0, 1);
+                masked.append(token, 0, firstCharEnd).append("***");
+            }
+        }
+        return masked.toString();
     }
 
     public static String maskIdentifier(String value) {
@@ -47,26 +77,57 @@ public final class MaskingUtils {
         for (Map.Entry<String, Object> entry : input.entrySet()) {
             String key = entry.getKey();
             Object value = entry.getValue();
-            if (isRestrictedKey(key)) {
-                sanitized.put(key, REDACTED);
-            } else if (isEmailKey(key) && value instanceof String emailValue) {
-                sanitized.put(key, maskEmail(emailValue));
-            } else if (value instanceof Map<?, ?> nested) {
-                Map<String, Object> nestedStringMap = new LinkedHashMap<>();
-                nested.forEach((k, v) -> nestedStringMap.put(String.valueOf(k), v));
-                sanitized.put(key, redactMap(nestedStringMap));
-            } else {
-                sanitized.put(key, value);
-            }
+            sanitized.put(key, sanitizeEntryValue(key, value));
         }
         return sanitized;
+    }
+
+    private static Object sanitizeEntryValue(String key, Object value) {
+        if (isRestrictedKey(key)) {
+            return REDACTED;
+        }
+        if (value instanceof String strValue) {
+            if (isEmailKey(key)) {
+                return maskEmail(strValue);
+            }
+            if (isPersonNameKey(key)) {
+                return maskPersonName(strValue);
+            }
+            if (isConfidentialIdentifierKey(key)) {
+                return maskIdentifier(strValue);
+            }
+            return strValue;
+        }
+        if (value instanceof Map<?, ?> nested) {
+            Map<String, Object> nestedStringMap = new LinkedHashMap<>();
+            nested.forEach((k, v) -> nestedStringMap.put(String.valueOf(k), v));
+            return redactMap(nestedStringMap);
+        }
+        if (value instanceof Collection<?> collection) {
+            List<Object> sanitizedItems = new ArrayList<>(collection.size());
+            for (Object item : collection) {
+                if (item instanceof Map<?, ?> nestedMap) {
+                    Map<String, Object> nestedStringMap = new LinkedHashMap<>();
+                    nestedMap.forEach((k, v) -> nestedStringMap.put(String.valueOf(k), v));
+                    sanitizedItems.add(redactMap(nestedStringMap));
+                } else {
+                    sanitizedItems.add(item);
+                }
+            }
+            return sanitizedItems;
+        }
+        return value;
+    }
+
+    private static String normalizeKey(String key) {
+        return key.toLowerCase(Locale.ROOT).replace("_", "").replace("-", "");
     }
 
     private static boolean isRestrictedKey(String key) {
         if (key == null) {
             return false;
         }
-        String normalized = key.toLowerCase(Locale.ROOT).replace("_", "").replace("-", "");
+        String normalized = normalizeKey(key);
         return RESTRICTED_KEY_FRAGMENTS.stream().anyMatch(normalized::contains);
     }
 
@@ -74,7 +135,24 @@ public final class MaskingUtils {
         if (key == null) {
             return false;
         }
-        String normalized = key.toLowerCase(Locale.ROOT).replace("_", "").replace("-", "");
-        return normalized.contains("email");
+        return normalizeKey(key).contains("email");
+    }
+
+    private static boolean isPersonNameKey(String key) {
+        if (key == null) {
+            return false;
+        }
+        String normalized = normalizeKey(key);
+        return PERSON_NAME_KEYS.stream().anyMatch(
+                fragment -> normalized.equals(fragment) || normalized.endsWith(fragment)
+        );
+    }
+
+    private static boolean isConfidentialIdentifierKey(String key) {
+        if (key == null) {
+            return false;
+        }
+        String normalized = normalizeKey(key);
+        return CONFIDENTIAL_IDENTIFIER_FRAGMENTS.stream().anyMatch(normalized::contains);
     }
 }

@@ -12,7 +12,7 @@ Chạy trực tiếp từ thư mục gốc repository (`d:\enterprise-ai-starter
 |---|---|---|
 | **Chạy test tuần tự cả BE + FE (offline)** | `.\mvnw.cmd -B -o test` | Chạy `backend` (JUnit 5 + `@WebMvcTest`) trước, xong mới chạy `frontend` (`typecheck` -> `lint` -> `vitest run`) |
 | **Build & đóng gói cả BE + FE (offline)** | `.\mvnw.cmd -B -o package` | Chạy test + đóng gói JAR Spring Boot & bundle Vite/Tailwind CSS (`frontend/dist`) |
-| **Chỉ test Backend** | `.\mvnw.cmd -B -o -pl backend test` | Biên dịch Java 17 & chạy 27 unit/slice tests |
+| **Chỉ test Backend** | `.\mvnw.cmd -B -o -pl backend test` | Biên dịch Java 17 & chạy 64 unit/slice/boundary tests (bao gồm `ArchitectureBoundaryTest` & `RepositoryJpqlContractTest`) |
 | **Chỉ test 1 class Backend** | `.\mvnw.cmd -B -o -pl backend test "-Dtest=AuthControllerTest"` | Kiểm chứng hẹp nhanh |
 | **Chỉ test Frontend** | `.\mvnw.cmd -B -o -pl frontend test` | Chạy tuần tự `npm run typecheck` -> `npm run lint` -> `npm run test` |
 | **Chỉ build Frontend** | `.\mvnw.cmd -B -o -pl frontend package -DskipTests` | Chạy `tsc --noEmit && vite build` |

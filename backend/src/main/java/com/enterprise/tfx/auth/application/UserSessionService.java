@@ -1,6 +1,5 @@
 package com.enterprise.tfx.auth.application;
 
-import com.enterprise.tfx.audit.AuditEventPublisher;
 import com.enterprise.tfx.audit.AuditEventRecord.AuditOutcome;
 import com.enterprise.tfx.auth.domain.RoleAuthorityRegistry;
 import com.enterprise.tfx.auth.domain.SessionStatus;
@@ -29,18 +28,18 @@ public class UserSessionService {
 
     private final UserRepository userRepository;
     private final UserSessionRepository userSessionRepository;
-    private final AuditEventPublisher auditEventPublisher;
+    private final AuthAuditLogger auditLogger;
     private final Clock clock;
 
     public UserSessionService(
             UserRepository userRepository,
             UserSessionRepository userSessionRepository,
-            AuditEventPublisher auditEventPublisher,
+            AuthAuditLogger auditLogger,
             Clock clock
     ) {
         this.userRepository = userRepository;
         this.userSessionRepository = userSessionRepository;
-        this.auditEventPublisher = auditEventPublisher;
+        this.auditLogger = auditLogger;
         this.clock = clock;
     }
 
@@ -58,15 +57,7 @@ public class UserSessionService {
                 .findByUserIdAndStatusOrderByIssuedAtUtcDesc(currentUser.userId(), SessionStatus.ACTIVE)
                 .stream()
                 .filter(session -> !session.isExpiredAt(now))
-                .map(session -> new UserSessionResponse(
-                        session.getSessionId(),
-                        session.getStatus().name(),
-                        session.getIssuedAtUtc(),
-                        session.getExpiresAtUtc(),
-                        session.getClientIpMasked(),
-                        session.getUserAgentSummary(),
-                        session.getSessionId().equals(currentUser.sessionId())
-                ))
+                .map(session -> toSessionResponse(session, currentUser.sessionId()))
                 .toList();
     }
 
@@ -83,17 +74,10 @@ public class UserSessionService {
         boolean isOwner = session.getUserId().equals(currentUser.userId());
         boolean isSessionAdmin = currentUser.hasAuthority(RoleAuthorityRegistry.AUTHORITY_SESSION_ADMIN);
         if (!isOwner && !isSessionAdmin) {
-            auditEventPublisher.publishIndependent(AuthAuditHelper.build(
-                    now,
-                    currentUser.userId().toString(),
-                    AuthAuditHelper.primaryRole(currentUser),
-                    "SESSION_REVOKE_DENIED",
-                    "AUTH_SESSION",
-                    targetSessionId.toString(),
-                    AuditOutcome.DENIED,
-                    clientContext,
-                    Map.of("reason", "NOT_SESSION_OWNER")
-            ));
+            auditLogger.publishIndependent(
+                    now, currentUser, "SESSION_REVOKE_DENIED", "AUTH_SESSION", targetSessionId.toString(),
+                    AuditOutcome.DENIED, clientContext, Map.of("reason", "NOT_SESSION_OWNER")
+            );
             throw new ForbiddenScopeException("You are not permitted to revoke another user's session.");
         }
 
@@ -103,17 +87,10 @@ public class UserSessionService {
             userSessionRepository.save(session);
         }
 
-        auditEventPublisher.publish(AuthAuditHelper.build(
-                now,
-                currentUser.userId().toString(),
-                AuthAuditHelper.primaryRole(currentUser),
-                "SESSION_REVOKED",
-                "AUTH_SESSION",
-                targetSessionId.toString(),
-                AuditOutcome.SUCCESS,
-                clientContext,
-                Map.of("revokedByAdmin", !isOwner)
-        ));
+        auditLogger.publish(
+                now, currentUser, "SESSION_REVOKED", "AUTH_SESSION", targetSessionId.toString(),
+                AuditOutcome.SUCCESS, clientContext, Map.of("revokedByAdmin", !isOwner)
+        );
         return targetSessionId.equals(currentUser.sessionId());
     }
 
@@ -130,15 +107,7 @@ public class UserSessionService {
                 .findByUserIdAndStatusOrderByIssuedAtUtcDesc(targetUserId, SessionStatus.ACTIVE)
                 .stream()
                 .filter(session -> !session.isExpiredAt(now))
-                .map(session -> new UserSessionResponse(
-                        session.getSessionId(),
-                        session.getStatus().name(),
-                        session.getIssuedAtUtc(),
-                        session.getExpiresAtUtc(),
-                        session.getClientIpMasked(),
-                        session.getUserAgentSummary(),
-                        session.getSessionId().equals(currentUser.sessionId())
-                ))
+                .map(session -> toSessionResponse(session, currentUser.sessionId()))
                 .toList();
     }
 
@@ -163,5 +132,17 @@ public class UserSessionService {
         }
         userSessionRepository.saveAll(activeSessions);
         return activeSessions.size();
+    }
+
+    private UserSessionResponse toSessionResponse(UserSessionEntity session, UUID currentSessionId) {
+        return new UserSessionResponse(
+                session.getSessionId(),
+                session.getStatus().name(),
+                session.getIssuedAtUtc(),
+                session.getExpiresAtUtc(),
+                session.getClientIpMasked(),
+                session.getUserAgentSummary(),
+                session.getSessionId().equals(currentSessionId)
+        );
     }
 }
