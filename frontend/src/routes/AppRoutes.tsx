@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { Button } from '../components/ui/Button';
 import { ChangePasswordForm } from '../features/auth/components/ChangePasswordForm';
 import { LoginForm } from '../features/auth/components/LoginForm';
@@ -140,8 +140,33 @@ function AuthenticatedWorkspace() {
   return <AppLayout onSignOut={handleLogout}>{renderActiveRoute()}</AppLayout>;
 }
 
+const LazyPlaygroundShell = import.meta.env.DEV
+  ? lazy(() => import('../ui-playground/PlaygroundShell'))
+  : null;
+
+function isPlaygroundPath(pathname: string): boolean {
+  return pathname === '/ui-playground' || pathname.startsWith('/ui-playground/');
+}
+
 export function AppRoutes() {
   const { pathname } = useRouter();
+
+  if (import.meta.env.DEV && LazyPlaygroundShell && isPlaygroundPath(pathname)) {
+    return (
+      <Suspense
+        fallback={
+          <div
+            role="status"
+            className="flex min-h-screen items-center justify-center bg-white text-sm text-slate-600"
+          >
+            Loading UI Playground...
+          </div>
+        }
+      >
+        <LazyPlaygroundShell />
+      </Suspense>
+    );
+  }
 
   if (pathname === '/login') {
     return <LoginPage />;

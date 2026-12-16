@@ -23,7 +23,8 @@
 │       ├── components/ui/          # Reusable Fluent UI primitives (Button, CommandBar, Input, Modal, PageHeader, StatusBadge, ErrorBanner)
 │       ├── features/               # Vertical features: auth/, users/, roles/, audit/
 │       ├── lib/                    # Pure utilities (problemDetailMapper, formatMoney, formatUtcDate)
-│       └── routes/                 # App Shell (AppLayout, AppRoutes, ProtectedRoute, RouterContext)
+│       ├── routes/                 # App Shell (AppLayout, AppRoutes, ProtectedRoute, RouterContext)
+│       └── ui-playground/          # DEV-only Fluent 2 + Tailwind v4 living UI reference (/ui-playground)
 ├── docs/                           # Single Source of Truth (domain, architecture, security, standards, operations)
 ├── .agents/                        # Role playbooks (ba, architect, dev, qa-test), skills, cross-review workflow
 └── scripts/                        # Sequential local test runner & project initialization helpers

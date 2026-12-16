@@ -41,13 +41,15 @@ jobs:
         with:
           node-version: '20'
           cache: npm
-          cache-dependency-path: frontend/package.json
+          cache-dependency-path: frontend/package-lock.json
 
       - name: Install dependencies
-        run: npm --prefix frontend install --no-audit --no-fund
+        run: npm --prefix frontend ci --no-audit --no-fund
 
-      - name: Verify OpenAPI 3.1 contract generates cleanly
-        run: npm --prefix frontend run generate:openapi
+      - name: Verify OpenAPI 3.1 contract generates cleanly without drift
+        run: |
+          npm --prefix frontend run generate:openapi
+          git diff --exit-code -- frontend/src/api/generated/tfx-v1.d.ts
 
       - name: Typecheck
         run: npm --prefix frontend run typecheck
@@ -57,3 +59,6 @@ jobs:
 
       - name: Unit tests
         run: npm --prefix frontend run test
+
+      - name: Production build check
+        run: npm --prefix frontend run build

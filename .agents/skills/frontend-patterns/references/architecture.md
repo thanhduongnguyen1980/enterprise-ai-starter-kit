@@ -11,7 +11,8 @@ frontend/src/
 ├── features/
 │   └── <feature>/      # Vertical business capability (types.ts, api/, components/, __tests__/)
 ├── lib/                # Pure utilities (formatMoney, formatUtcDate, problemDetailMapper)
-└── routes/             # App Shell & routing (AppLayout, AppRoutes, ProtectedRoute, RouterContext)
+├── routes/             # App Shell & routing (AppLayout, AppRoutes, ProtectedRoute, RouterContext)
+└── ui-playground/      # DEV-only Fluent 2 + Tailwind v4 living reference (/ui-playground; tree-shaken in prod)
 ```
 
 ## 2. Server State vs. UI State & Component Sizing

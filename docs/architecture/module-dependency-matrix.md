@@ -41,3 +41,6 @@
 | **`features/users/`** | **ALLOWED** | **ALLOWED** | **ALLOWED** | **FORBIDDEN** | **CONTROLLED** *(`useAuth` + session revoke until dedicated endpoint)* | Self | **FORBIDDEN** | **ALLOWED** *(`AuditEventsTable`)* |
 | **`features/roles/`** | **ALLOWED** | **ALLOWED** | **ALLOWED** | **FORBIDDEN** | **ALLOWED** *(`useAuth`)* | **FORBIDDEN** | Self | **ALLOWED** *(`AuditEventsTable`)* |
 | **`features/audit/`** | **ALLOWED** | **ALLOWED** | **ALLOWED** | **FORBIDDEN** | **FORBIDDEN** | **FORBIDDEN** | **FORBIDDEN** | Self |
+| **`ui-playground/`** *(DEV-only)* | **FORBIDDEN** | **ALLOWED** | **ALLOWED** | **FORBIDDEN** | **FORBIDDEN** | **FORBIDDEN** | **FORBIDDEN** | **FORBIDDEN** |
+
+> **DEV-Only Playground Guard:** `routes/AppRoutes.tsx` may lazy-load `ui-playground/PlaygroundShell` **strictly** behind `import.meta.env.DEV` so production builds tree-shake `ui-playground/` and `@fluentui/react-components` to zero bytes. Production modules (`api/`, `components/ui/`, `lib/`, `features/*`) MUST NEVER import `ui-playground/`.
