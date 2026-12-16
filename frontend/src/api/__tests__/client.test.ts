@@ -111,4 +111,54 @@ describe('apiFetch', () => {
     const secondHeaders = fetchSpy.mock.calls[1]![1]?.headers as Headers;
     expect(secondHeaders.get('Authorization')).toBe('Bearer fresh-jwt');
   });
+
+  it('throws REQUEST_TIMEOUT ApiProblemError when timeoutMs elapses', async () => {
+    vi.useFakeTimers();
+    try {
+      vi.spyOn(globalThis, 'fetch').mockImplementation(
+        (_input, init) =>
+          new Promise<Response>((_resolve, reject) => {
+            init?.signal?.addEventListener('abort', () => {
+              reject(new DOMException('Aborted', 'AbortError'));
+            });
+          }),
+      );
+
+      const requestPromise = apiFetch('/api/v1/auth/refresh', {
+        method: 'POST',
+        skipAuthRefresh: true,
+        timeoutMs: 50,
+      });
+      const assertion = expect(requestPromise).rejects.toMatchObject({
+        name: 'ApiProblemError',
+        problem: {
+          status: 504,
+          errorCode: 'REQUEST_TIMEOUT',
+        },
+      });
+
+      await vi.advanceTimersByTimeAsync(60);
+      await assertion;
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('maps non-JSON HTTP 504 proxy responses to GATEWAY_TIMEOUT', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+      new Response('Gateway Timeout', {
+        status: 504,
+        headers: { 'content-type': 'text/plain' },
+      }),
+    );
+
+    await expect(apiFetch('/api/v1/auth/login', { method: 'POST', skipAuthRefresh: true })).rejects.toMatchObject({
+      name: 'ApiProblemError',
+      problem: {
+        status: 504,
+        errorCode: 'GATEWAY_TIMEOUT',
+        title: 'Backend Request Timed Out',
+      },
+    });
+  });
 });

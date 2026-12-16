@@ -21,20 +21,14 @@ function LoginPage() {
     }
   }, [status, navigate, consumeRedirectAfterLogin]);
 
-  if (status === 'initializing') {
-    return (
-      <div
-        role="status"
-        className="flex min-h-screen items-center justify-center bg-white text-sm text-slate-600"
-      >
-        Checking session...
-      </div>
-    );
-  }
-
   if (status === 'authenticated') {
     return null;
   }
+
+  const effectiveNotice =
+    status === 'initializing'
+      ? 'Authenticating user with the backend server. Please wait a moment or sign in below.'
+      : sessionNotice;
 
   async function handleLogin(credentials: LoginRequest) {
     const result = await login(credentials);
@@ -45,7 +39,7 @@ function LoginPage() {
     navigate(consumeRedirectAfterLogin(), { replace: true });
   }
 
-  return <LoginForm onSubmit={handleLogin} notice={sessionNotice} />;
+  return <LoginForm onSubmit={handleLogin} notice={effectiveNotice} />;
 }
 
 function AuthenticatedWorkspace() {

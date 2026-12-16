@@ -35,6 +35,20 @@ export function parseProblemDetail(
   fallbackTraceId = 'unknown',
 ): ProblemDetailPayload {
   if (!isRecord(raw)) {
+    if (fallbackStatus === 504) {
+      return {
+        type: 'https://errors.enterprise.internal/gateway-timeout',
+        title: 'Backend Request Timed Out',
+        status: 504,
+        detail:
+          'The backend server took too long to respond and timed out. If the server is waking up, please wait a moment and try again.',
+        instance: fallbackInstance,
+        errorCode: 'GATEWAY_TIMEOUT',
+        traceId: fallbackTraceId,
+        errors: [],
+      };
+    }
+
     return {
       type: 'https://errors.enterprise.internal/internal-server-error',
       title: 'Request Failed',
@@ -90,6 +104,34 @@ export function createNetworkProblem(
     traceId: 'client-network',
     errors: [],
   };
+}
+
+export function createTimeoutProblem(
+  title: string,
+  detail: string,
+  instance: string,
+): ProblemDetailPayload {
+  return {
+    type: 'https://errors.enterprise.internal/request-timeout',
+    title,
+    status: 504,
+    detail,
+    instance,
+    errorCode: 'REQUEST_TIMEOUT',
+    traceId: 'client-timeout',
+    errors: [],
+  };
+}
+
+export function isBackendTimeoutOrUnavailable(problem: ProblemDetailPayload): boolean {
+  return (
+    problem.errorCode === 'REQUEST_TIMEOUT' ||
+    problem.errorCode === 'GATEWAY_TIMEOUT' ||
+    problem.errorCode === 'SERVICE_UNAVAILABLE' ||
+    problem.status === 504 ||
+    problem.status === 502 ||
+    problem.status === 503
+  );
 }
 
 export function createClientValidationProblem(

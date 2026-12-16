@@ -7,7 +7,7 @@ import {
 } from '../../../api/client';
 import { AppRoutes } from '../../../routes/AppRoutes';
 import { RouterProvider } from '../../../routes/RouterContext';
-import { AuthProvider } from '../context/AuthProvider';
+import { AuthProvider, hasSessionHint, setSessionHint } from '../context/AuthProvider';
 
 const SAMPLE_LOGIN_RESPONSE = {
   accessToken: 'rs256.synthetic.access.jwt',
@@ -51,9 +51,91 @@ function jsonResponse(body: unknown, status = 200, contentType = 'application/js
 
 describe('Auth flow and ProtectedRoute', () => {
   afterEach(() => {
+    setSessionHint(false);
     setInMemoryAccessToken(null);
     registerAccessTokenRefresher(null);
     vi.restoreAllMocks();
+  });
+
+  it('renders /login immediately for first-time visitors without calling /api/v1/auth/refresh', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch');
+
+    render(
+      <RouterProvider initialPath="/login">
+        <AuthProvider>
+          <AppRoutes />
+        </AuthProvider>
+      </RouterProvider>,
+    );
+
+    expect(screen.getByRole('button', { name: 'Sign in' })).toBeInTheDocument();
+    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(hasSessionHint()).toBe(false);
+  });
+
+  it('shows authenticating status (not restoring session) when session hint exists and handles timeout on /login', async () => {
+    setSessionHint(true);
+    let rejectRefresh: ((reason?: unknown) => void) | undefined;
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(
+      () =>
+        new Promise<Response>((_resolve, reject) => {
+          rejectRefresh = reject;
+        }),
+    );
+
+    render(
+      <RouterProvider initialPath="/">
+        <AuthProvider>
+          <AppRoutes />
+        </AuthProvider>
+      </RouterProvider>,
+    );
+
+    expect(screen.getByRole('status')).toHaveTextContent('Authenticating user...');
+    expect(screen.queryByText(/Restoring secure session/i)).not.toBeInTheDocument();
+    expect(fetchSpy).toHaveBeenCalledWith(
+      '/api/v1/auth/refresh',
+      expect.objectContaining({ method: 'POST', credentials: 'include' }),
+    );
+
+    const { ApiProblemError } = await import('../../../lib/problemDetailMapper');
+    rejectRefresh?.(
+      new ApiProblemError({
+        type: 'https://errors.enterprise.internal/request-timeout',
+        title: 'Backend Request Timed Out',
+        status: 504,
+        detail: 'Timed out.',
+        instance: '/api/v1/auth/refresh',
+        errorCode: 'REQUEST_TIMEOUT',
+        traceId: 'client-timeout',
+        errors: [],
+      }),
+    );
+
+    expect(await screen.findByRole('button', { name: 'Sign in' })).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Authentication timed out while connecting to the backend server.',
+    );
+    expect(hasSessionHint()).toBe(false);
+  });
+
+  it('keeps login form visible immediately on /login even while background session verification runs', () => {
+    setSessionHint(true);
+    vi.spyOn(globalThis, 'fetch').mockImplementation(() => new Promise<Response>(() => {}));
+
+    render(
+      <RouterProvider initialPath="/login">
+        <AuthProvider>
+          <AppRoutes />
+        </AuthProvider>
+      </RouterProvider>,
+    );
+
+    expect(screen.getByRole('button', { name: 'Sign in' })).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Authenticating user with the backend server.',
+    );
+    expect(screen.queryByText(/Checking session/i)).not.toBeInTheDocument();
   });
 
   it('redirects unauthenticated visitors on protected routes to /login without flashing workspace', async () => {
