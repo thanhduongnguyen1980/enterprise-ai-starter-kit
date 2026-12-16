@@ -4,6 +4,6 @@ applyTo: "frontend/**"
 # Auto-Loaded Frontend Guardrails (Copilot Path Hook)
 
 You are editing frontend code. Before writing or modifying any file:
-1. Read and strictly obey `frontend/AGENTS.md` (folder structure, OpenAPI codegen rules, strict TypeScript, Vitest, RFC 7807 mapping, XSS/a11y).
-2. Apply `.agents/roles/dev.md` together with `.agents/skills/karpathy-guidelines/SKILL.md` and `.agents/skills/ponytail-enterprise/SKILL.md`.
-3. Never hand-edit generated OpenAPI client files under `frontend/src/api/generated/`; regenerate via the script in `frontend/package.json`.
+1. Read and obey `frontend/AGENTS.md` and load `.agents/skills/frontend-patterns/SKILL.md` references relevant to the task.
+2. Apply `.agents/roles/dev.md` with `karpathy-guidelines` and `ponytail-enterprise` skills.
+3. Never hand-edit `frontend/src/api/generated/`; regenerate via `frontend/package.json` (`generate:openapi`) after approved OpenAPI changes.

@@ -1,7 +1,6 @@
 # Claude Code Adapter
 
-1. Always follow `AGENTS.md` as the primary repository constitution.
-2. Read `project-profile.yaml` and the nearest `<module>/AGENTS.md` before proposing or editing code.
-3. Load the matching role playbook from `.agents/roles/` (`architect.md`, `dev.md`, `qa-test.md`, or `ba.md`) based on the user's request.
-4. For coding tasks, apply `.agents/skills/karpathy-guidelines/SKILL.md` and `.agents/skills/ponytail-enterprise/SKILL.md`.
-5. For formal cross-agent review or audit sessions, load `.agents/workflows/cross-review.md` (max 2 remediation rounds; never self-approve merges).
+1. Follow `AGENTS.md` as the primary repository constitution and read `project-profile.yaml` + `docs/SESSION_HANDOFF.md` at session start.
+2. Check `.agents/local-env.md` (if present) before running builds, tests, or containers.
+3. Read the nearest `<module>/AGENTS.md` and load ONLY the matching role in `.agents/roles/` and relevant skills in `.agents/skills/`.
+4. Respect Human Approval Gates in `AGENTS.md` §5; load `.agents/workflows/cross-review.md` only for formal cross-agent review sessions.

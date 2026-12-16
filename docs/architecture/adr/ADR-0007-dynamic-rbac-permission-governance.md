@@ -8,7 +8,7 @@
   - Permission Catalog: [../../security/rbac-permission-catalog.md](../../security/rbac-permission-catalog.md)
   - Security Governance & Change Workflow: [../../security/rbac-security-governance.md](../../security/rbac-security-governance.md)
 - **Related ADRs & Trackers:** `ADR-0001` (Modular Monolith Boundaries), `ADR-0002` (Built-in Auth / OIDC-Ready), `ADR-0003` (FX Maker-Checker & STP), `ADR-0005` (Idempotency & Outbox), `ADR-0006` (Contract-First OpenAPI 3.1), `docs/architecture/open-decisions.md` (`OD-12`, `OD-13`).
-- **ADR Numbering Alignment Note:** `docs/refactoring/REFACTORING_RISK_REGISTER.md` (`DEC-01`) previously earmarked `ADR-0007` for `desks` & `RoleAuthorityRegistry` ownership. This ADR resolves the `RoleAuthorityRegistry` / Dynamic RBAC decision under `ADR-0007`; `desks` table ownership between `auth` and `referencedata` is deferred to future `ADR-0008`.
+- **ADR Numbering Alignment Note:** The retired Phase 1 refactoring risk register (`DEC-01`, superseded by `docs/architecture/open-decisions.md` `OD-13`) previously earmarked `ADR-0007` for `desks` & `RoleAuthorityRegistry` ownership. This ADR resolves the `RoleAuthorityRegistry` / Dynamic RBAC decision under `ADR-0007`; `desks` table ownership between `auth` and `referencedata` is deferred to future `ADR-0008`.
 
 ---
 

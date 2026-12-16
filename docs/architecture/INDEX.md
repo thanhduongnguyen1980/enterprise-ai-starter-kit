@@ -2,8 +2,8 @@
 
 > Consult before changing system boundaries, API contracts, data ownership, or non-functional properties.
 
-- **Current Delivery Status (`[CURRENT]`):** **Phase 1 + User Management (V2) & Modular Monolith Remediation Completed** (Auth Option A RS256 RAM JWT + Rotating `HttpOnly` Refresh Cookie + Lockout + Reuse Detection, Admin User Management UC01–UC05, Flyway `V1` + `V2`, Append-Only `audit_events` with full PII masking, strict acyclic 4-layer `auth` module verified by `ArchitectureBoundaryTest`, feature-based React/Tailwind v4 UI with standalone `features/audit/`; ready for **Phase 2: Idempotency, Outbox & Reference Data + Book STP Config**). See [../HANDOFF.md](../HANDOFF.md).
-- **Target Architecture & Dependency Governance:** [TARGET_ARCHITECTURE.md](../refactoring/TARGET_ARCHITECTURE.md) | [MODULE_DEPENDENCY_MATRIX.md](../refactoring/MODULE_DEPENDENCY_MATRIX.md)
+- **Current Delivery Status (`[CURRENT]`):** **Phase 1 + User Management (`V2`) + Dynamic RBAC (`ADR-0007` / `V3`, Option T1) + Frontend Fluent Minimalist UI Completed**. See [../SESSION_HANDOFF.md](../SESSION_HANDOFF.md).
+- **Module & Layer Dependency Matrix (`[CURRENT]`):** [module-dependency-matrix.md](./module-dependency-matrix.md) *(enforced by `ArchitectureBoundaryTest`)*
 - **Open Decisions Tracker:** [open-decisions.md](./open-decisions.md)
 - **Templates:** [ADR-TEMPLATE.md](./ADR-TEMPLATE.md) | [NFR-TEMPLATE.md](./NFR-TEMPLATE.md)
 - **OpenAPI Specifications (`[CURRENT]`):**

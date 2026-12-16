@@ -15,7 +15,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * Zero-dependency architectural boundary verification enforcing Modular Monolith module
- * isolation and 4-layer dependency DAG rules (ADR-0001 / TARGET_ARCHITECTURE.md).
+ * isolation and 4-layer dependency DAG rules (ADR-0001 / docs/architecture/module-dependency-matrix.md).
  */
 class ArchitectureBoundaryTest {
 
