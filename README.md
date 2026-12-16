@@ -13,15 +13,15 @@
 │   ├── AGENTS.md                   # Tier 2 Backend Playbook (4-layer DAG, security, testing)
 │   └── src/main/java/com/enterprise/tfx/
 │       ├── common/                 # Pure technical infra (RFC 7807, JWT/Security, W3C tracing, MaskingUtils)
-│       ├── auth/                   # Authentication, Sessions & User Management (api/application/domain/infrastructure)
+│       ├── auth/                   # Authentication, Sessions, User Management & Dynamic RBAC (api/application/domain/infrastructure)
 │       ├── audit/                  # Append-only Audit Trail persistence & query API (flat module)
 │       └── limit/                  # Pre-trade Limit Port + NoOp MVP adapter (flat module, Wave 2B hook)
 ├── frontend/                       # React 18 / TypeScript 5 / Tailwind CSS v4 / Vite 6 / Vitest
 │   ├── AGENTS.md                   # Tier 2 Frontend Playbook (feature-based structure, RFC 7807, a11y)
 │   └── src/
 │       ├── api/                    # Shared HTTP client (RAM JWT, 401 refresh) & generated OpenAPI types
-│       ├── components/ui/          # Reusable UI primitives (Button, Input, Modal, StatusBadge, ErrorBanner)
-│       ├── features/               # Vertical features: auth/, users/, audit/
+│       ├── components/ui/          # Reusable Fluent UI primitives (Button, CommandBar, Input, Modal, PageHeader, StatusBadge, ErrorBanner)
+│       ├── features/               # Vertical features: auth/, users/, roles/, audit/
 │       ├── lib/                    # Pure utilities (problemDetailMapper, formatMoney, formatUtcDate)
 │       └── routes/                 # App Shell (AppLayout, AppRoutes, ProtectedRoute, RouterContext)
 ├── docs/                           # Single Source of Truth (domain, architecture, security, standards, operations)

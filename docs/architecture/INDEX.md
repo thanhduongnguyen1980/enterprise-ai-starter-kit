@@ -2,7 +2,7 @@
 
 > Consult before changing system boundaries, API contracts, data ownership, or non-functional properties.
 
-- **Current Delivery Status (`[CURRENT]`):** **Phase 1 + User Management (V2) & Modular Monolith Remediation Completed**; **`ADR-0007` (Dynamic RBAC) Approved** (`OD-13` closed). See [../SESSION_HANDOFF.md](../SESSION_HANDOFF.md).
+- **Current Delivery Status (`[CURRENT]`):** **Phase 1 + User Management (`V2`) + Dynamic RBAC (`ADR-0007` / `V3`, Option T1) + Frontend Fluent Minimalist UI Completed**. See [../SESSION_HANDOFF.md](../SESSION_HANDOFF.md).
 - **Module & Layer Dependency Matrix (`[CURRENT]`):** [module-dependency-matrix.md](./module-dependency-matrix.md) *(enforced by `ArchitectureBoundaryTest`)*
 - **Open Decisions Tracker:** [open-decisions.md](./open-decisions.md)
 - **Templates:** [ADR-TEMPLATE.md](./ADR-TEMPLATE.md) | [NFR-TEMPLATE.md](./NFR-TEMPLATE.md)
