@@ -1,4 +1,4 @@
-﻿# Layer 2 Project Profile (Edit this file after cloning the starter kit)
+﻿# Layer 2 Project Profile (Project-Specific Configuration — Edit per project)
 project:
   name: "Treasury FX Engine"
   code: "TFX"
@@ -17,24 +17,32 @@ compliance:
 stack:
   backend:
     language: "Java 17"
-    framework: "Spring Boot 3.x"
-    build_tool: "Maven"
-    database: "PostgreSQL 16"
-    migration_tool: "Flyway"
+    framework: "Spring Boot 3.4.5"
+    build_tool: "Maven (mvnw)"
+    database: "PostgreSQL 16+ (Neon Cloud)"
+    migration_tool: "Flyway (direct endpoint via TFX_FLYWAY_URL)"
     api_contract: "OpenAPI 3.1 (Contract-First) + RFC 7807 ProblemDetail"
   frontend:
     language: "TypeScript 5.x"
     framework: "React 18"
-    build_tool: "Vite"
+    styling: "Tailwind CSS v4 (Microsoft Fluent Minimalist)"
+    build_tool: "Vite 6"
     test_runner: "Vitest + React Testing Library"
-    api_client_mode: "generated-from-openapi"
+    api_client_mode: "generated-from-openapi (frontend/src/api/generated/tfx-v1.d.ts)"
   observability:
     tracing: "OpenTelemetry (W3C Trace Context)"
-    logging: "Structured JSON"
+    logging: "Structured ECS JSON"
     metrics: "Micrometer / Prometheus (RED/USE)"
 
 architecture:
   style: "Modular Monolith" # Domain modularity first; extract services only when concrete NFR justifies it
   primary_adr_dir: "docs/architecture/adr"
   openapi_spec_dir: "docs/architecture/openapi"
+  dependency_matrix: "docs/architecture/module-dependency-matrix.md"
 
+active_governance:
+  rbac_adr: "docs/architecture/adr/ADR-0007-dynamic-rbac-permission-governance.md"
+  rbac_catalog: "docs/security/rbac-permission-catalog.md"
+  rbac_policy: "docs/security/rbac-security-governance.md"
+  protected_roles: ["SYSTEM_ADMIN", "AUDITOR"]
+  rbac_change_model: "Model 1 (MVP/active-dev) -> Model 2 Maker-Checker required before Staging/Prod"

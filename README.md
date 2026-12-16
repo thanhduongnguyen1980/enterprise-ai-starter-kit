@@ -1,6 +1,6 @@
 # Treasury FX Engine (`TFX`) — Enterprise Monorepo
 
-> **Architecture:** Modular Monolith (`com.enterprise.tfx`) + Feature-Based React 18 SPA, governed by Contract-First OpenAPI 3.1 (`docs/architecture/openapi/tfx-v1.yaml`), 6 approved ADRs (`ADR-0001..0006`), and 3-tier AI Agent governance (`AGENTS.md`).
+> **Architecture:** Modular Monolith (`com.enterprise.tfx`) + Feature-Based React 18 SPA, governed by Contract-First OpenAPI 3.1 (`docs/architecture/openapi/tfx-v1.yaml`), 7 approved ADRs (`ADR-0001..0007`), and 3-tier AI Agent governance (`AGENTS.md`).
 
 ## 1. Monorepo Structure
 
@@ -24,7 +24,7 @@
 │       ├── features/               # Vertical features: auth/, users/, audit/
 │       ├── lib/                    # Pure utilities (problemDetailMapper, formatMoney, formatUtcDate)
 │       └── routes/                 # App Shell (AppLayout, AppRoutes, ProtectedRoute, RouterContext)
-├── docs/                           # Single Source of Truth (domain, architecture, security, standards, operations, refactoring)
+├── docs/                           # Single Source of Truth (domain, architecture, security, standards, operations)
 ├── .agents/                        # Role playbooks (ba, architect, dev, qa-test), skills, cross-review workflow
 └── scripts/                        # Sequential local test runner & project initialization helpers
 ```
@@ -56,8 +56,8 @@
 ## 3. Governance & Documentation Index
 
 - **Engineering Constitution & Playbooks:** [AGENTS.md](./AGENTS.md) | [backend/AGENTS.md](./backend/AGENTS.md) | [frontend/AGENTS.md](./frontend/AGENTS.md)
-- **Project Handover & Next Phase:** [docs/HANDOFF.md](./docs/HANDOFF.md)
+- **Active Session Handover & Next Phase:** [docs/SESSION_HANDOFF.md](./docs/SESSION_HANDOFF.md)
 - **Architecture SSOT & ADRs:** [docs/architecture/INDEX.md](./docs/architecture/INDEX.md) | [tfx-v1.yaml](./docs/architecture/openapi/tfx-v1.yaml)
-- **Modular Monolith Target Architecture & Dependency Matrix:** [docs/refactoring/TARGET_ARCHITECTURE.md](./docs/refactoring/TARGET_ARCHITECTURE.md) | [docs/refactoring/MODULE_DEPENDENCY_MATRIX.md](./docs/refactoring/MODULE_DEPENDENCY_MATRIX.md)
+- **Module & Layer Dependency Matrix:** [docs/architecture/module-dependency-matrix.md](./docs/architecture/module-dependency-matrix.md)
 - **Domain, Security, Standards & Operations:** [docs/domain/INDEX.md](./docs/domain/INDEX.md) | [docs/security/INDEX.md](./docs/security/INDEX.md) | [docs/standards/INDEX.md](./docs/standards/INDEX.md) | [docs/operations/INDEX.md](./docs/operations/INDEX.md)
-- **AI Tool Adapters:** Thin pointers in `CLAUDE.md`, `.github/copilot-instructions.md`, `.antigravity/instructions.md`, and `.github/instructions/{backend,frontend}.instructions.md`.
+- **AI Tool Adapters & Scoped Rules:** Native `AGENTS.md` + `.agents/rules/{backend,frontend}.md` (Antigravity/Codex), `CLAUDE.md` (Claude Code), and `.github/copilot-instructions.md` + `.github/instructions/{backend,frontend}.instructions.md` (GitHub Copilot).

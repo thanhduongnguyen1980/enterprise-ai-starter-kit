@@ -1,0 +1,19 @@
+# Frontend Testing & Do/Don't Reference
+
+## 1. Vitest + React Testing Library Rules
+- Use **Vitest** (`vi.fn()`, `vi.spyOn()`) per `frontend/vite.config.ts` — never Jest APIs (`jest.fn()`).
+- Test user-visible behavior (ARIA roles, labels, error banners, loading/empty/success states), not internal implementation details.
+- Use synthetic test data only; zero real PII or tokens in fixtures.
+
+## 2. Do / Don't Quick Reference
+| Avoid (Don't) | Do Instead |
+|---|---|
+| Editing files under `src/api/generated/` | Update approved OpenAPI YAML -> regenerate via `.\mvnw.cmd -pl frontend validate -Popenapi` |
+| Using `jest.fn()` or Jest matchers | Use **Vitest** (`vi.fn()`, `vi.spyOn()`) per `vite.config.ts` |
+| Unvalidated casts (`e.target.value as UserStatus`) | Validate with a runtime allowlist parser |
+| Currency arithmetic in JS floats (`0.1 + 0.2`) | Keep strings in inputs; perform financial calculations server-side |
+| Swallowing API/network errors silently | Use `toProblemDetail(...)` + `<ErrorBanner>` showing `errorCode` and `traceId` |
+| Installing a new npm package for simple UI/state | Reuse `components/ui/`, custom hooks, or native browser APIs first |
+| Wrapping sections/KPIs in `shadow-*` + `rounded-xl` cards | Use flat `bg-white border border-slate-200` panels subdivided by `divide-y` / `divide-x divide-slate-200` |
+| Scattering action buttons above/below tables | Group page actions into a unified `border-b border-slate-200` Command Bar |
+| Creating duplicate UI primitives inside `features/` | Reuse or extend primitives in `src/components/ui/` |

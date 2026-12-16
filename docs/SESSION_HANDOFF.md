@@ -1,0 +1,42 @@
+# Active Session Handoff (`docs/SESSION_HANDOFF.md`)
+
+> **Single Session State SSOT** — Keep ≤ 100 lines. Archive obsolete snapshots instead of creating parallel handoff files.
+
+- **Project:** Treasury FX Engine (`TFX`) — Base Package `com.enterprise.tfx` (`project-profile.yaml`)
+- **Last Updated:** `2026-12-17`
+- **Current Stage (`[CURRENT]`):** Phase 1 (Auth Option A + Admin User Management `V2` + Append-Only Audit + Architecture Remediation) completed; **`ADR-0007` (Dynamic RBAC) Approved** (`OD-13` closed) and in active implementation.
+- **Next Stages (`[TARGET]`):** Dynamic RBAC (`V3__init_dynamic_rbac.sql`) -> Phase 2 (`V4` Idempotency/Outbox, `V5` Reference Data + Book STP Config, `BusinessDayCalculator`) -> Phase 3 (`V6` FX Spot Deals).
+
+---
+
+## 1. Approved Architecture & Contract SSOT
+- **ADRs (`docs/architecture/adr/`):** `ADR-0001..0007` are **Approved** (do NOT alter without Human Approval Gate `AGENTS.md` §5).
+- **Open Decisions (`docs/architecture/open-decisions.md`):** `OD-01..06`, `OD-10..13` **Closed** (`ADR-0008` `desks` ownership deferred); `OD-07` defaulted; `OD-08`/`OD-09` post-MVP.
+- **OpenAPI 3.1 Contract:** `docs/architecture/openapi/tfx-v1.yaml` -> generates `frontend/src/api/generated/tfx-v1.d.ts` (never hand-edit).
+- **RBAC Governance (`ADR-0007`):** `docs/security/rbac-permission-catalog.md` + `docs/security/rbac-security-governance.md` (Option T1 clean cutover, `SYSTEM_ADMIN`/`AUDITOR` locked, Model 1 MVP -> Model 2 Maker-Checker before Staging/Prod).
+
+## 2. Implemented Modules Snapshot (`[CURRENT]`)
+- **Backend (`backend/`, Java 17 / Spring Boot 3.4.5 / PostgreSQL + Flyway `V1..V2`):**
+  - `common/` — RFC 7807 `GlobalExceptionHandler`, `SecurityConfig` (deny-by-default), `JwtAuthenticationFilter`, `TraceCorrelationFilter`, `MaskingUtils`, UTC `ClockConfig`.
+  - `auth/` — Strict acyclic 4-layer DAG (`api/`, `application/`, `domain/`, `infrastructure/`) verified by `ArchitectureBoundaryTest` and `RepositoryJpqlContractTest`; RS256 RAM JWT + rotating `HttpOnly` cookie + lockout + reuse detection + Admin User Management (`UC01..05`).
+  - `audit/` — Flat append-only module (`trg_audit_events_immutable` DB trigger + `GET /api/v1/audit-events`).
+  - `limit/` — Flat `PreTradeLimitPort` + `NoOpPreTradeLimitAdapter` (`SKIPPED_MVP`; Wave 2B hook).
+- **Frontend (`frontend/`, React 18 / TS 5 / Tailwind CSS v4 / Vite 6 / Vitest):**
+  - `api/client.ts` (RAM JWT, single-flight 401 refresh, W3C `traceparent`, RFC 7807), `components/ui/`, `features/{auth,users,audit}/`, `lib/`, `routes/`.
+- **Build & Local Ops:** Unified sequential Maven workspace (`pom.xml`, `-Xmx2g` in `.mvn/jvm.config`), `run-test.cmd` / `stop-test.cmd`, `docs/operations/local-manual-test-guide.md`.
+
+## 3. Environment & Synthetic DEV Notes (`.env` — Gitignored)
+- Template: `.env.example`. Critical keys: `TFX_DB_URL` (Neon `-pooler`), `TFX_FLYWAY_URL` (direct Neon endpoint without `-pooler` per `OD-10`), `TFX_DEV_SEED_ENABLED`, `TFX_DEV_SEED_PASSWORD`, `TFX_AUTH_COOKIE_SECURE` (test via `http://localhost:5173`), `TFX_JWT_PRIVATE_KEY_PEM` / `TFX_JWT_PUBLIC_KEY_PEM` (KMS/Vault required before staging/prod).
+- **Seeded Synthetic Accounts (BCrypt 12):** `trader_hcm01/02`, `supervisor_hcm01` (`FX_HCM`); `trader_hn01`, `supervisor_hn01` (`FX_HN`); `risk_mo01`, `bo_ops01`, `auditor01`, `admin01`.
+
+## 4. Critical Technical Conventions & Known Risks
+- **Hibernate 6 Assigned-UUID Entities:** Leave `@Version Long version = null` on new inserts (never `0L`), or implement `Persistable<UUID>` when there is no `@Version`.
+- **Spring Wiring & Transactions:** Do NOT use `@ConditionalOnBean(<JpaRepository>)` on `@Component`; use `REQUIRES_NEW` (`DatabaseAuditEventPublisher`) or `noRollbackFor` when audit/lockout state must survive thrown exceptions.
+- **PostgreSQL 18.7 vs Flyway 10.20:** Neon runs PG 18.7 while Flyway 10.20 officially targets up to PG 17 — watch migration output closely on `V3+`.
+- **Pre-Staging Security Actions:** Rotate `TFX_DB_PASSWORD`; configure KMS/Vault RS256 keys (replaces ephemeral dev fallback); enable RBAC Model 2 Maker-Checker before Staging/Prod; replace `NoOpPreTradeLimitAdapter` in Wave 2B.
+- **Local Constraints (`.agents/local-env.md`):** Never run Backend & Frontend full test suites concurrently; ask before starting Docker/Testcontainers.
+
+## 5. Next Session Immediate Priorities
+1. **Dynamic RBAC (`ADR-0007`):** Complete `V3__init_dynamic_rbac.sql`, `tfx-v1.yaml` role/permission endpoints, `com.enterprise.tfx.auth` DB-backed permission resolution & SoD enforcement within `ArchitectureBoundaryTest` DAG, and `frontend/src/features/roles/`.
+2. **Phase 2 (Following Dynamic RBAC):** `V4` Idempotency & Outbox (`ADR-0005`), `V5` Reference Data + Book STP Config + `BusinessDayCalculator`.
+3. **Phase 3 (Following Phase 2):** `V6` FX Spot Deals (`fxdeal/`), `FxCalculator`, `FxDealStateMachine`, `StpPolicyEvaluator`, and Frontend FX/Reference Data views.
