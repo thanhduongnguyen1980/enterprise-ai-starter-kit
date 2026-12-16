@@ -1,3 +1,5 @@
+import { Select as FluentSelect, makeStyles } from '@fluentui/react-components';
+import { Delete20Regular, Save20Regular } from '@fluentui/react-icons';
 import { useState, type FormEvent } from 'react';
 import { Button } from '../../../components/ui/Button';
 import { ErrorBanner } from '../../../components/ui/ErrorBanner';
@@ -20,6 +22,13 @@ export interface EditRoleModalProps {
   onClose: () => void;
 }
 
+const useStyles = makeStyles({
+  fullWidth: {
+    marginTop: '4px',
+    width: '100%',
+  },
+});
+
 export function EditRoleModal({
   role,
   canUpdate,
@@ -28,6 +37,7 @@ export function EditRoleModal({
   onDeleted,
   onClose,
 }: EditRoleModalProps) {
+  const styles = useStyles();
   const [name, setName] = useState(role.name);
   const [description, setDescription] = useState(role.description ?? '');
   const [status, setStatus] = useState<RoleStatus>(role.status);
@@ -142,16 +152,16 @@ export function EditRoleModal({
           <label htmlFor="edit-role-status" className="block text-sm font-medium text-slate-700">
             Status
           </label>
-          <select
+          <FluentSelect
             id="edit-role-status"
-            className="mt-1 block h-8 w-full rounded border border-slate-300 bg-white px-2.5 text-sm text-slate-900 focus:border-blue-700 focus:outline-none focus:ring-1 focus:ring-blue-700 disabled:bg-slate-100"
+            className={styles.fullWidth}
             value={status}
             disabled={busy || !canUpdate || role.isSystem}
             onChange={(e) => setStatus(e.target.value === 'INACTIVE' ? 'INACTIVE' : 'ACTIVE')}
           >
             <option value="ACTIVE">ACTIVE</option>
             <option value="INACTIVE">INACTIVE (revokes active sessions)</option>
-          </select>
+          </FluentSelect>
         </div>
 
         <Input
@@ -169,6 +179,7 @@ export function EditRoleModal({
               <Button
                 type="button"
                 variant="danger"
+                icon={<Delete20Regular />}
                 disabled={busy || !canSafelyDelete}
                 onClick={() => void handleDelete()}
               >
@@ -181,7 +192,7 @@ export function EditRoleModal({
               Cancel
             </Button>
             {canUpdate && (
-              <Button type="submit" disabled={busy}>
+              <Button type="submit" icon={<Save20Regular />} disabled={busy}>
                 {busy ? 'Saving...' : 'Save Changes'}
               </Button>
             )}

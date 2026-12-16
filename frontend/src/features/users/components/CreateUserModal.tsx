@@ -1,3 +1,4 @@
+import { PersonAdd20Regular } from '@fluentui/react-icons';
 import { useState, type FormEvent } from 'react';
 import { Button } from '../../../components/ui/Button';
 import { ErrorBanner } from '../../../components/ui/ErrorBanner';
@@ -216,7 +217,7 @@ export function CreateUserModal({ roles, desks, onCreated, onClose }: CreateUser
           <Button variant="secondary" onClick={onClose} disabled={submitting}>
             Cancel
           </Button>
-          <Button type="submit" disabled={submitting}>
+          <Button type="submit" icon={<PersonAdd20Regular />} disabled={submitting}>
             {submitting ? 'Creating user...' : 'Create User'}
           </Button>
         </div>

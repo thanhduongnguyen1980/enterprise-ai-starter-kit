@@ -1,3 +1,5 @@
+import { Spinner } from '@fluentui/react-components';
+import { SignOut20Regular } from '@fluentui/react-icons';
 import { useCallback, useEffect, useState } from 'react';
 import { Button } from '../../../components/ui/Button';
 import { formatUtcDateTime } from '../../../lib/formatUtcDate';
@@ -72,8 +74,12 @@ export function UserSessionsTab({
 
   if (loading) {
     return (
-      <div role="status" className="py-8 text-center text-sm text-slate-600">
-        Loading active sessions...
+      <div
+        role="status"
+        className="flex items-center justify-center gap-2.5 py-8 text-sm text-slate-600"
+      >
+        <Spinner size="small" aria-hidden="true" />
+        <span>Loading active sessions...</span>
       </div>
     );
   }
@@ -136,6 +142,7 @@ export function UserSessionsTab({
                 <td className="py-2 pl-3 text-right">
                   <Button
                     variant="secondary"
+                    icon={<SignOut20Regular />}
                     disabled={busy}
                     onClick={() => void handleRevoke(session.sessionId)}
                   >

@@ -2,6 +2,7 @@
 
 @layer base {
   body {
+    font-family: var(--fontFamilyBase, 'Segoe UI Variable', 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, 'Helvetica Neue', sans-serif);
     @apply bg-slate-50 text-slate-900 antialiased;
   }
 }

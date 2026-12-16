@@ -1,5 +1,24 @@
+import { Checkbox, makeStyles, mergeClasses, tokens } from '@fluentui/react-components';
 import type { ReactNode } from 'react';
 import type { DeskDetail, RoleSummary } from '../types';
+
+const useStyles = makeStyles({
+  card: {
+    borderTopColor: tokens.colorNeutralStroke2,
+    borderRightColor: tokens.colorNeutralStroke2,
+    borderBottomColor: tokens.colorNeutralStroke2,
+    borderLeftColor: tokens.colorNeutralStroke2,
+    backgroundColor: tokens.colorNeutralBackground1,
+    borderRadius: tokens.borderRadiusMedium,
+  },
+  cardChecked: {
+    borderTopColor: tokens.colorBrandStroke1,
+    borderRightColor: tokens.colorBrandStroke1,
+    borderBottomColor: tokens.colorBrandStroke1,
+    borderLeftColor: tokens.colorBrandStroke1,
+    backgroundColor: tokens.colorBrandBackground2,
+  },
+});
 
 export interface RoleSelectorProps {
   roles: RoleSummary[];
@@ -20,6 +39,8 @@ export function RoleSelector({
   readOnly = false,
   error,
 }: RoleSelectorProps) {
+  const styles = useStyles();
+
   return (
     <fieldset className="space-y-2">
       <legend className="text-sm font-medium text-slate-700">{legend}</legend>
@@ -27,26 +48,27 @@ export function RoleSelector({
         {roles.map((role) => {
           const checked = selectedRoles.includes(role.code);
           return (
-            <label
+            <div
               key={role.roleId}
-              className={`flex items-start gap-2.5 rounded border p-2.5 text-sm transition-colors ${
-                checked
-                  ? 'border-blue-700 bg-blue-50/50'
-                  : 'border-slate-200 bg-white hover:bg-slate-50'
-              } ${readOnly ? 'opacity-75' : 'cursor-pointer'}`}
+              className={mergeClasses(
+                'flex items-start border p-2 text-sm transition-colors',
+                styles.card,
+                checked && styles.cardChecked,
+                readOnly && 'opacity-75',
+              )}
             >
-              <input
-                type="checkbox"
+              <Checkbox
                 checked={checked}
                 onChange={() => onToggle(role.code)}
                 disabled={disabled || readOnly}
-                className="mt-0.5 h-4 w-4 rounded border-slate-300 text-blue-700 focus:ring-blue-600"
+                label={
+                  <span>
+                    <span className="block font-semibold text-slate-900">{role.code}</span>
+                    <span className="block text-xs text-slate-600">{role.name}</span>
+                  </span>
+                }
               />
-              <span>
-                <span className="block font-semibold text-slate-900">{role.code}</span>
-                <span className="block text-xs text-slate-600">{role.name}</span>
-              </span>
-            </label>
+            </div>
           );
         })}
       </div>
@@ -80,29 +102,32 @@ export function DeskSelector({
   compact = false,
   error,
 }: DeskSelectorProps) {
+  const styles = useStyles();
   const activeDesks = desks.filter((d) => d.status === 'ACTIVE');
 
   return (
     <fieldset className="space-y-2">
       <legend className="text-sm font-medium text-slate-700">{legend}</legend>
       {compact ? (
-        <div className="flex flex-wrap gap-3">
+        <div className="flex flex-wrap gap-2">
           {activeDesks.map((desk) => {
             const checked = selectedDesks.includes(desk.deskId);
             return (
-              <label
+              <div
                 key={desk.deskId}
-                className="inline-flex cursor-pointer items-center gap-2 rounded border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-800"
+                className={mergeClasses(
+                  'inline-flex items-center border px-2 py-1 text-xs font-semibold',
+                  styles.card,
+                  checked && styles.cardChecked,
+                )}
               >
-                <input
-                  type="checkbox"
+                <Checkbox
                   checked={checked}
                   disabled={disabled || readOnly}
                   onChange={() => onToggle(desk.deskId)}
-                  className="h-4 w-4 rounded border-slate-300 text-emerald-700"
+                  label={desk.code}
                 />
-                {desk.code}
-              </label>
+              </div>
             );
           })}
         </div>
@@ -111,26 +136,27 @@ export function DeskSelector({
           {activeDesks.map((desk) => {
             const checked = selectedDesks.includes(desk.deskId);
             return (
-              <label
+              <div
                 key={desk.deskId}
-                className={`flex items-start gap-2.5 rounded border p-2.5 text-sm transition-colors ${
-                  checked
-                    ? 'border-emerald-600 bg-emerald-50/50'
-                    : 'border-slate-200 bg-white hover:bg-slate-50'
-                } ${readOnly ? 'opacity-75' : 'cursor-pointer'}`}
+                className={mergeClasses(
+                  'flex items-start border p-2 text-sm transition-colors',
+                  styles.card,
+                  checked && styles.cardChecked,
+                  readOnly && 'opacity-75',
+                )}
               >
-                <input
-                  type="checkbox"
+                <Checkbox
                   checked={checked}
                   onChange={() => onToggle(desk.deskId)}
                   disabled={disabled || readOnly}
-                  className="mt-0.5 h-4 w-4 rounded border-slate-300 text-emerald-700 focus:ring-emerald-600"
+                  label={
+                    <span>
+                      <span className="block font-semibold text-slate-900">{desk.code}</span>
+                      <span className="block text-xs text-slate-600">{desk.name}</span>
+                    </span>
+                  }
                 />
-                <span>
-                  <span className="block font-semibold text-slate-900">{desk.code}</span>
-                  <span className="block text-xs text-slate-600">{desk.name}</span>
-                </span>
-              </label>
+              </div>
             );
           })}
         </div>

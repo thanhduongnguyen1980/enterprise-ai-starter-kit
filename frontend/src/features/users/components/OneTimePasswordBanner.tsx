@@ -1,3 +1,10 @@
+import { Badge as FluentBadge } from '@fluentui/react-components';
+import {
+  Checkmark20Regular,
+  Copy20Regular,
+  Dismiss20Regular,
+  Key20Regular,
+} from '@fluentui/react-icons';
 import { useState } from 'react';
 import { Button } from '../../../components/ui/Button';
 import { formatUtcDateTime } from '../../../lib/formatUtcDate';
@@ -31,10 +38,11 @@ export function OneTimePasswordBanner({ notice, onDismiss }: OneTimePasswordBann
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded bg-amber-200 px-2 py-0.5 text-xs font-semibold uppercase tracking-wide text-amber-950">
+            <Key20Regular aria-hidden="true" className="text-amber-800" />
+            <FluentBadge appearance="tint" color="warning" shape="rounded">
               One-Time Credential
-            </span>
-            <h3 className="font-bold text-amber-950">
+            </FluentBadge>
+            <h3 className="font-semibold text-amber-950">
               {notice.context === 'CREATED'
                 ? `Temporary password issued for new user "${notice.username}"`
                 : `Password reset completed for "${notice.username}"`}
@@ -46,7 +54,7 @@ export function OneTimePasswordBanner({ notice, onDismiss }: OneTimePasswordBann
             password change on next sign-in.
           </p>
         </div>
-        <Button variant="secondary" onClick={onDismiss}>
+        <Button variant="secondary" icon={<Dismiss20Regular />} onClick={onDismiss}>
           Dismiss
         </Button>
       </div>
@@ -61,7 +69,11 @@ export function OneTimePasswordBanner({ notice, onDismiss }: OneTimePasswordBann
         >
           {notice.temporaryPassword}
         </code>
-        <Button variant="secondary" onClick={() => void handleCopy()}>
+        <Button
+          variant="secondary"
+          icon={copied ? <Checkmark20Regular /> : <Copy20Regular />}
+          onClick={() => void handleCopy()}
+        >
           {copied ? 'Copied' : 'Copy'}
         </Button>
       </div>

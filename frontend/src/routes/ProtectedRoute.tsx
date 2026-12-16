@@ -1,3 +1,4 @@
+import { Spinner } from '@fluentui/react-components';
 import { useEffect, type ReactNode } from 'react';
 import { useAuth } from '../features/auth/context/AuthProvider';
 import { useRouter } from './RouterContext';
@@ -23,10 +24,7 @@ export function ProtectedRoute({ children }: ProtectedRouteProps) {
         className="flex min-h-screen items-center justify-center bg-white px-4 text-sm text-slate-600"
       >
         <div className="flex items-start gap-3 rounded border border-slate-200 bg-slate-50 px-5 py-3">
-          <span
-            aria-hidden="true"
-            className="mt-0.5 h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-blue-600/30 border-t-blue-700"
-          />
+          <Spinner size="small" aria-hidden="true" />
           <div>
             <p className="font-medium text-slate-800">Authenticating user...</p>
             <p className="mt-0.5 text-xs text-slate-600">

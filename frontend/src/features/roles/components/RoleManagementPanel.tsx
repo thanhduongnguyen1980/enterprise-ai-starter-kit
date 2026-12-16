@@ -1,3 +1,5 @@
+import { Spinner, Tab, TabList, makeStyles, mergeClasses, tokens } from '@fluentui/react-components';
+import { Add20Regular, CheckmarkCircle20Regular, Edit20Regular } from '@fluentui/react-icons';
 import { useState } from 'react';
 import { Button } from '../../../components/ui/Button';
 import { ErrorBanner } from '../../../components/ui/ErrorBanner';
@@ -17,7 +19,24 @@ import { CreateRoleModal } from './CreateRoleModal';
 import { EditRoleModal } from './EditRoleModal';
 import { RolePermissionMatrix } from './RolePermissionMatrix';
 
+const useStyles = makeStyles({
+  roleRow: {
+    borderLeftWidth: '2px',
+    borderLeftStyle: 'solid',
+    borderLeftColor: 'transparent',
+    backgroundColor: tokens.colorNeutralBackground1,
+    ':hover': {
+      backgroundColor: tokens.colorSubtleBackgroundHover,
+    },
+  },
+  roleRowSelected: {
+    borderLeftColor: tokens.colorBrandStroke1,
+    backgroundColor: tokens.colorBrandBackground2,
+  },
+});
+
 export function RoleManagementPanel() {
+  const styles = useStyles();
   const { hasAuthority } = useAuth();
   const canCreate = hasAuthority('ROLE_CREATE');
   const canUpdate = hasAuthority('ROLE_UPDATE');
@@ -84,7 +103,9 @@ export function RoleManagementPanel() {
         subtitle="Dynamic RBAC Governance (ADR-0007) — Configure custom roles and permission matrices with Permission-Level SoD (SOD-01..07) and atomic session revocation."
         actions={
           canCreate ? (
-            <Button onClick={() => setShowCreateModal(true)}>+ Create Custom Role</Button>
+            <Button icon={<Add20Regular />} onClick={() => setShowCreateModal(true)}>
+              + Create Custom Role
+            </Button>
           ) : undefined
         }
       />
@@ -94,15 +115,20 @@ export function RoleManagementPanel() {
       {successMessage && (
         <div
           role="status"
-          className="rounded border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-900"
+          className="flex items-center gap-2 rounded border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-900"
         >
-          {successMessage}
+          <CheckmarkCircle20Regular aria-hidden="true" className="shrink-0 text-emerald-700" />
+          <span>{successMessage}</span>
         </div>
       )}
 
       {loading ? (
-        <div role="status" className="py-12 text-center text-sm text-slate-600">
-          Loading roles and permission catalog...
+        <div
+          role="status"
+          className="flex items-center justify-center gap-2.5 py-12 text-sm text-slate-600"
+        >
+          <Spinner size="small" aria-hidden="true" />
+          <span>Loading roles and permission catalog...</span>
         </div>
       ) : roles.length === 0 ? (
         <div className="border-y border-slate-200 py-10 text-center text-sm text-slate-600">
@@ -124,11 +150,11 @@ export function RoleManagementPanel() {
                     setSuccessMessage(null);
                     selectRole(role.roleId);
                   }}
-                  className={`w-full border-l-2 px-3 py-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-700 ${
-                    isSelected
-                      ? 'border-blue-700 bg-slate-100/80'
-                      : 'border-transparent bg-white hover:bg-slate-50'
-                  }`}
+                  className={mergeClasses(
+                    'w-full px-3 py-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-700',
+                    styles.roleRow,
+                    isSelected && styles.roleRowSelected,
+                  )}
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-mono text-sm font-semibold text-slate-900">
@@ -152,8 +178,12 @@ export function RoleManagementPanel() {
 
           <div className="lg:col-span-8 lg:pl-6">
             {detailLoading || !selectedRole ? (
-              <div role="status" className="py-12 text-center text-sm text-slate-600">
-                Select a role to inspect its permissions...
+              <div
+                role="status"
+                className="flex items-center justify-center gap-2.5 py-12 text-sm text-slate-600"
+              >
+                <Spinner size="small" aria-hidden="true" />
+                <span>Select a role to inspect its permissions...</span>
               </div>
             ) : (
               <div className="space-y-4">
@@ -174,39 +204,28 @@ export function RoleManagementPanel() {
                     )}
                   </div>
                   {(canUpdate || (canDelete && !selectedRole.isSystem)) && (
-                    <Button variant="secondary" onClick={() => setShowEditModal(true)}>
+                    <Button
+                      variant="secondary"
+                      icon={<Edit20Regular />}
+                      onClick={() => setShowEditModal(true)}
+                    >
                       Edit / Lifecycle
                     </Button>
                   )}
                 </div>
 
-                <div className="flex gap-6 border-b border-slate-200" role="tablist">
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={activeTab === 'permissions'}
-                    onClick={() => setActiveTab('permissions')}
-                    className={`-mb-px border-b-2 pb-2.5 text-sm transition-colors ${
-                      activeTab === 'permissions'
-                        ? 'border-blue-700 font-semibold text-slate-900'
-                        : 'border-transparent font-normal text-slate-600 hover:text-slate-900'
-                    }`}
+                <div className="border-b border-slate-200">
+                  <TabList
+                    selectedValue={activeTab}
+                    onTabSelect={(_ev, data) =>
+                      setActiveTab(data.value === 'audit' ? 'audit' : 'permissions')
+                    }
                   >
-                    Permission Matrix ({selectedRole.authorities.length})
-                  </button>
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={activeTab === 'audit'}
-                    onClick={() => setActiveTab('audit')}
-                    className={`-mb-px border-b-2 pb-2.5 text-sm transition-colors ${
-                      activeTab === 'audit'
-                        ? 'border-blue-700 font-semibold text-slate-900'
-                        : 'border-transparent font-normal text-slate-600 hover:text-slate-900'
-                    }`}
-                  >
-                    Audit History
-                  </button>
+                    <Tab value="permissions">
+                      Permission Matrix ({selectedRole.authorities.length})
+                    </Tab>
+                    <Tab value="audit">Audit History</Tab>
+                  </TabList>
                 </div>
 
                 {activeTab === 'permissions' ? (

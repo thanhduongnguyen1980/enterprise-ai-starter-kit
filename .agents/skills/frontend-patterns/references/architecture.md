@@ -7,7 +7,7 @@ frontend/src/
 │   ├── generated/      # AUTO-GENERATED from OpenAPI. NEVER hand-edit!
 │   └── client.ts       # Shared HTTP wrapper (RAM JWT, credentials:include, W3C traceparent, single-flight 401 refresh, RFC 7807 parser)
 ├── components/
-│   └── ui/             # Reusable presentational primitives ONLY (Button, Input, Modal, StatusBadge, ErrorBanner — zero feature business logic)
+│   └── ui/             # Fluent 2 (@fluentui/react-components) + Tailwind v4 presentational primitives ONLY (Button, Input, Modal, StatusBadge, ErrorBanner, CommandBar, PageHeader, ErrorBoundary)
 ├── features/
 │   └── <feature>/      # Vertical business capability (types.ts, api/, components/, __tests__/)
 ├── lib/                # Pure utilities (formatMoney, formatUtcDate, problemDetailMapper)
@@ -28,5 +28,5 @@ frontend/src/
   - **Correct:** Keep header/navigation/sign-out chrome in `src/routes/AppLayout.tsx` and route matching in `src/routes/AppRoutes.tsx`.
   - **Wrong:** Mixing navigation chrome, route switching, and feature-specific state inside one file.
 - **Shared UI vs. Feature UI**
-  - **Correct:** Put generic `Modal` and `StatusBadge` in `src/components/ui/`; put domain selectors in `src/features/<feature>/components/`.
-  - **Wrong:** Putting domain-specific selectors inside `src/components/ui/`.
+  - **Correct:** Put generic Fluent 2 wrappers (`Modal`, `StatusBadge`, `Button`, `Input`) in `src/components/ui/`; use `@fluentui/react-components` (`Checkbox`, `Select`, `Spinner`, `TabList`) + `@fluentui/react-icons` inside focused domain components in `src/features/<feature>/components/`.
+  - **Wrong:** Writing raw HTML `<input>`/`<select>` or custom CSS spinners inside `features/`, or putting domain-specific selectors inside `src/components/ui/`.

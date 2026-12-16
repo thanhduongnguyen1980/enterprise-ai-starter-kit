@@ -13,7 +13,8 @@
 | Unvalidated casts (`e.target.value as UserStatus`) | Validate with a runtime allowlist parser |
 | Currency arithmetic in JS floats (`0.1 + 0.2`) | Keep strings in inputs; perform financial calculations server-side |
 | Swallowing API/network errors silently | Use `toProblemDetail(...)` + `<ErrorBanner>` showing `errorCode` and `traceId` |
-| Installing a new npm package for simple UI/state | Reuse `components/ui/`, custom hooks, or native browser APIs first |
+| Installing a new npm package for simple UI/state | Reuse `components/ui/`, `@fluentui/react-components`, custom hooks, or native browser APIs first |
+| Using raw HTML `<input>`, `<select>`, or CSS spin divs in views | Use `src/components/ui/` wrappers or `@fluentui/react-components` (`Checkbox`, `Select`, `Spinner`, `TabList`) + `@fluentui/react-icons` with accessible labels/roles |
 | Wrapping sections/KPIs in `shadow-*` + `rounded-xl` cards | Use flat `bg-white border border-slate-200` panels subdivided by `divide-y` / `divide-x divide-slate-200` |
 | Scattering action buttons above/below tables | Group page actions into a unified `border-b border-slate-200` Command Bar |
 | Creating duplicate UI primitives inside `features/` | Reuse or extend primitives in `src/components/ui/` |

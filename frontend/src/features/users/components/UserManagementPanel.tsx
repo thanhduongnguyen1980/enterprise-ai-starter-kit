@@ -1,3 +1,21 @@
+import {
+  Badge as FluentBadge,
+  Input as FluentInput,
+  Select as FluentSelect,
+  Spinner,
+  makeStyles,
+} from '@fluentui/react-components';
+import {
+  ArrowReset20Regular,
+  ChevronLeft20Regular,
+  ChevronRight20Regular,
+  Eye20Regular,
+  LockClosed20Regular,
+  LockOpen20Regular,
+  PersonAdd20Regular,
+  Search20Regular,
+  Settings20Regular,
+} from '@fluentui/react-icons';
 import { useState, type FormEvent } from 'react';
 import { Button } from '../../../components/ui/Button';
 import { ErrorBanner } from '../../../components/ui/ErrorBanner';
@@ -21,10 +39,15 @@ import { CreateUserModal } from './CreateUserModal';
 import { OneTimePasswordBanner } from './OneTimePasswordBanner';
 import { UserDetailModal, type UserDetailTab } from './UserDetailModal';
 
-const FILTER_INPUT_CLASSES =
-  'mt-1 block h-8 w-full rounded border border-slate-300 bg-white px-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-700 focus:outline-none focus:ring-1 focus:ring-blue-700';
+const useStyles = makeStyles({
+  filterControl: {
+    marginTop: '4px',
+    width: '100%',
+  },
+});
 
 export function UserManagementPanel() {
+  const styles = useStyles();
   const { user, hasAuthority } = useAuth();
   const canCreateUser = hasAuthority('USER_CREATE');
   const canAdmin =
@@ -108,7 +131,9 @@ export function UserManagementPanel() {
         subtitle="Identity & Access Administration — Manage institutional accounts, RBAC role assignments (SoD enforced), desk scopes, lockout controls, and audit trails."
         actions={
           canCreateUser ? (
-            <Button onClick={() => setShowCreateModal(true)}>+ Create User</Button>
+            <Button icon={<PersonAdd20Regular />} onClick={() => setShowCreateModal(true)}>
+              + Create User
+            </Button>
           ) : undefined
         }
       />
@@ -121,13 +146,14 @@ export function UserManagementPanel() {
           <label htmlFor="user-search-query" className="block text-xs font-medium text-slate-600">
             Search (username, name, email)
           </label>
-          <input
+          <FluentInput
             id="user-search-query"
             type="text"
             placeholder="e.g. trader_hcm, @tfx.local..."
+            contentBefore={<Search20Regular aria-hidden="true" />}
             value={queryInput}
             onChange={(e) => setQueryInput(e.target.value)}
-            className={FILTER_INPUT_CLASSES}
+            className={styles.filterControl}
           />
         </div>
 
@@ -135,34 +161,34 @@ export function UserManagementPanel() {
           <label htmlFor="user-filter-status" className="block text-xs font-medium text-slate-600">
             Status
           </label>
-          <select
+          <FluentSelect
             id="user-filter-status"
             value={statusFilter}
             onChange={(e) => {
               setStatusFilter(parseUserStatusFilter(e.target.value));
               setPage(0);
             }}
-            className={FILTER_INPUT_CLASSES}
+            className={styles.filterControl}
           >
             <option value="">All Statuses</option>
             <option value="ACTIVE">ACTIVE</option>
             <option value="LOCKED">LOCKED</option>
             <option value="DISABLED">DISABLED</option>
-          </select>
+          </FluentSelect>
         </div>
 
         <div>
           <label htmlFor="user-filter-role" className="block text-xs font-medium text-slate-600">
             Role
           </label>
-          <select
+          <FluentSelect
             id="user-filter-role"
             value={roleFilter}
             onChange={(e) => {
               setRoleFilter(e.target.value);
               setPage(0);
             }}
-            className={FILTER_INPUT_CLASSES}
+            className={styles.filterControl}
           >
             <option value="">All Roles</option>
             {roles.map((r) => (
@@ -170,14 +196,14 @@ export function UserManagementPanel() {
                 {r.code}
               </option>
             ))}
-          </select>
+          </FluentSelect>
         </div>
 
         <div>
           <label htmlFor="user-sort-by" className="block text-xs font-medium text-slate-600">
             Sort By
           </label>
-          <select
+          <FluentSelect
             id="user-sort-by"
             value={`${sortBy}:${sortDir}`}
             onChange={(e) => {
@@ -186,21 +212,21 @@ export function UserManagementPanel() {
               setSortDir(parsed.sortDir);
               setPage(0);
             }}
-            className={FILTER_INPUT_CLASSES}
+            className={styles.filterControl}
           >
             <option value="createdAtUtc:DESC">Newest First</option>
             <option value="username:ASC">Username (A-Z)</option>
             <option value="fullName:ASC">Full Name (A-Z)</option>
             <option value="status:ASC">Status</option>
             <option value="lastLoginAtUtc:DESC">Recent Login</option>
-          </select>
+          </FluentSelect>
         </div>
 
         <div className="flex items-end gap-2">
-          <Button type="submit" fullWidth>
+          <Button type="submit" icon={<Search20Regular />} fullWidth>
             Search
           </Button>
-          <Button variant="secondary" onClick={handleResetFilters}>
+          <Button variant="secondary" icon={<ArrowReset20Regular />} onClick={handleResetFilters}>
             Reset
           </Button>
         </div>
@@ -218,8 +244,12 @@ export function UserManagementPanel() {
 
       <section>
         {loading ? (
-          <div role="status" className="py-10 text-center text-sm text-slate-600">
-            Loading user directory...
+          <div
+            role="status"
+            className="flex items-center justify-center gap-2.5 py-10 text-sm text-slate-600"
+          >
+            <Spinner size="small" aria-hidden="true" />
+            <span>Loading user directory...</span>
           </div>
         ) : !userPage || userPage.items.length === 0 ? (
           <div className="border-b border-slate-200 py-10 text-center text-sm text-slate-600">
@@ -297,9 +327,14 @@ export function UserManagementPanel() {
                             </span>
                           )}
                           {row.mustChangePassword && (
-                            <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[11px] font-medium text-amber-900">
+                            <FluentBadge
+                              appearance="tint"
+                              color="warning"
+                              shape="rounded"
+                              size="small"
+                            >
                               Pwd Reset Req.
-                            </span>
+                            </FluentBadge>
                           )}
                         </div>
                       </td>
@@ -310,6 +345,7 @@ export function UserManagementPanel() {
                         <div className="inline-flex flex-wrap justify-end gap-1.5">
                           <Button
                             variant="secondary"
+                            icon={canAdmin ? <Settings20Regular /> : <Eye20Regular />}
                             onClick={() => openUserDetail(row, 'overview')}
                           >
                             {canAdmin ? 'Manage' : 'Inspect'}
@@ -317,6 +353,13 @@ export function UserManagementPanel() {
                           {canAdmin && row.userId !== user.userId && row.status !== 'DISABLED' && (
                             <Button
                               variant={row.status === 'LOCKED' ? 'primary' : 'danger'}
+                              icon={
+                                row.status === 'LOCKED' ? (
+                                  <LockOpen20Regular />
+                                ) : (
+                                  <LockClosed20Regular />
+                                )
+                              }
                               onClick={() => openUserDetail(row, 'security')}
                             >
                               {row.status === 'LOCKED' ? 'Unlock' : 'Lock / Reset'}
@@ -338,6 +381,7 @@ export function UserManagementPanel() {
               <div className="flex gap-2">
                 <Button
                   variant="secondary"
+                  icon={<ChevronLeft20Regular />}
                   disabled={page <= 0 || loading}
                   onClick={() => setPage((p) => Math.max(0, p - 1))}
                 >
@@ -345,6 +389,7 @@ export function UserManagementPanel() {
                 </Button>
                 <Button
                   variant="secondary"
+                  icon={<ChevronRight20Regular />}
                   disabled={page + 1 >= userPage.totalPages || loading}
                   onClick={() => setPage((p) => p + 1)}
                 >

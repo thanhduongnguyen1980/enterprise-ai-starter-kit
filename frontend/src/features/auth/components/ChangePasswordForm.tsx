@@ -1,3 +1,5 @@
+import { Checkbox } from '@fluentui/react-components';
+import { Key20Regular, SignOut20Regular } from '@fluentui/react-icons';
 import { useState, type FormEvent } from 'react';
 import { Button } from '../../../components/ui/Button';
 import { ErrorBanner } from '../../../components/ui/ErrorBanner';
@@ -148,15 +150,11 @@ export function ChangePasswordForm({
           disabled={submitting}
         />
 
-        <label className="flex items-center gap-2 text-xs font-medium text-slate-600">
-          <input
-            type="checkbox"
-            checked={showPasswords}
-            onChange={(e) => setShowPasswords(e.target.checked)}
-            className="h-4 w-4 rounded border-slate-300 text-blue-700 focus:ring-blue-600"
-          />
-          Show passwords
-        </label>
+        <Checkbox
+          checked={showPasswords}
+          onChange={(_ev, data) => setShowPasswords(Boolean(data.checked))}
+          label="Show passwords"
+        />
 
         <div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-200 pt-4">
           {onCancel && !mandatory && (
@@ -165,11 +163,16 @@ export function ChangePasswordForm({
             </Button>
           )}
           {mandatory && onSignOut && (
-            <Button variant="secondary" onClick={() => void onSignOut()} disabled={submitting}>
+            <Button
+              variant="secondary"
+              icon={<SignOut20Regular />}
+              onClick={() => void onSignOut()}
+              disabled={submitting}
+            >
               Sign out
             </Button>
           )}
-          <Button type="submit" disabled={submitting}>
+          <Button type="submit" icon={<Key20Regular />} disabled={submitting}>
             {submitting ? 'Updating password...' : 'Update Password'}
           </Button>
         </div>

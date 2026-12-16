@@ -1,3 +1,4 @@
+import { KeyReset20Regular, LockClosed20Regular, LockOpen20Regular } from '@fluentui/react-icons';
 import { useState, type FormEvent } from 'react';
 import { Button } from '../../../components/ui/Button';
 import { Input } from '../../../components/ui/Input';
@@ -188,7 +189,12 @@ export function UserSecurityTab({
                   hint="Immediately revokes all active Access JWT & Refresh sessions."
                   disabled={busy}
                 />
-                <Button type="submit" variant="danger" disabled={busy}>
+                <Button
+                  type="submit"
+                  variant="danger"
+                  icon={<LockClosed20Regular />}
+                  disabled={busy}
+                >
                   {busy ? 'Locking...' : 'Lock Account Immediately'}
                 </Button>
               </form>
@@ -208,7 +214,12 @@ export function UserSecurityTab({
                   onChange={(e) => setUnlockReason(e.target.value)}
                   disabled={busy}
                 />
-                <Button type="submit" variant="primary" disabled={busy}>
+                <Button
+                  type="submit"
+                  variant="primary"
+                  icon={<LockOpen20Regular />}
+                  disabled={busy}
+                >
                   {busy ? 'Unlocking...' : 'Unlock Account'}
                 </Button>
               </form>
@@ -244,7 +255,12 @@ export function UserSecurityTab({
               onChange={(e) => setResetReason(e.target.value)}
               disabled={busy}
             />
-            <Button type="submit" variant="danger" disabled={busy}>
+            <Button
+              type="submit"
+              variant="danger"
+              icon={<KeyReset20Regular />}
+              disabled={busy}
+            >
               {busy ? 'Resetting password...' : 'Reset Password & Revoke Sessions'}
             </Button>
           </form>
