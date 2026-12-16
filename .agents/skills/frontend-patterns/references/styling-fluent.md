@@ -1,11 +1,12 @@
-# Frontend UI Design System & Layout Patterns (Microsoft Fluent Minimalist)
+# Frontend UI Design System & Layout Patterns (Microsoft Fluent 2 + Tailwind CSS v4)
 
-> Configured natively via `@tailwindcss/vite` and `src/index.css` (`@import "tailwindcss";`, no `tailwind.config.js`). Consult alongside `src/ui-playground/` (DEV route `/ui-playground`) when creating new views, tables, forms, or refactoring layout structure.
+> Production uses **Microsoft Fluent 2 (`@fluentui/react-components` v9 + `@fluentui/react-icons`) + Tailwind CSS v4 (`@tailwindcss/vite`, `@import "tailwindcss";`) Coexistence**. Consult alongside `src/ui-playground/` (DEV route `/ui-playground`) when creating new views, tables, forms, modals, or refactoring layout structure.
 
-## 1. Core Philosophy
+## 1. Core Philosophy & Coexistence Mandate (MANDATORY)
+- **Role Split:** Use **Tailwind CSS v4** for page layout, grids, responsive breakpoints (`sm:`, `md:`, `lg:`, `xl:`), spacing, `tabular-nums`, and flat `1px` hairlines (`border-slate-200`, `divide-y`, `divide-x`). Use **`@fluentui/react-components` + `@fluentui/react-icons` + Griffel `makeStyles`/`tokens`** (under root `<FluentProvider theme={webLightTheme}>` in `src/App.tsx` and Segoe UI font stack in `src/index.css`) for all interactive UI controls, icons, badges, spinners, tabs, and floating overlays.
+- **Zero Raw Form/Action Controls:** Do NOT introduce raw `<input>`, `<select>`, `<textarea>`, `<button>` action controls, or manual Tailwind `animate-spin` divs inside `features/` or `routes/`. Always reuse `src/components/ui/` (`Button`, `Input`, `Modal`, `StatusBadge`, `ErrorBanner`, `CommandBar`, `PageHeader`) or `@fluentui/react-components` (`Checkbox`, `Select`, `TabList`/`Tab`, `Spinner`, `Badge`, `Tooltip`, `Popover`, `Dialog`). Legacy Fluent UI v8 (`@fluentui/react`) is strictly forbidden.
 - **Flat & Content-First:** Prioritize typography, alignment, and whitespace over decorative containers.
 - **Anti-Card Policy:** Do NOT wrap tables, forms, KPI metrics, or lists inside floating rounded cards. Use `1px` hairline dividers (`border-slate-200`) and subtle surface contrast (`bg-slate-50` vs `bg-white`).
-- **Responsive Utility:** Keep mobile-first Tailwind prefixes (`sm:`, `md:`, `lg:`, `xl:`) for grids, padding, table column visibility, and drawer collapsing.
 
 ## 2. Forbidden vs. Required Tailwind Classes
 | Element | BANNED (Default AI Habits) | REQUIRED (Microsoft Fluent Style) |
@@ -31,9 +32,10 @@
 - **Forms:** `grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-4` directly on white canvas; section title `text-base font-semibold text-slate-900 pb-2 border-b border-slate-200 mb-4`; inputs `h-8 px-2.5 text-sm bg-white border border-slate-300 rounded text-slate-900 focus:outline-none focus:border-blue-700 focus:ring-1 focus:ring-blue-700`.
 
 ## 5. Pre-Output Self-Check
-1. Zero `shadow-*` on static page sections, tables, or metric blocks (floating overlays only)?
-2. Zero `rounded-xl` / `rounded-2xl` classes?
-3. Sections separated by whitespace and `1px` `border-slate-200` hairlines instead of nested cards?
-4. Numeric/monetary columns use `tabular-nums text-right` with no zebra striping?
-5. Responsive across mobile (`grid-cols-1`) and desktop (`md:` / `lg:`)?
-6. Checked against the matching `/design-system`, `/layouts`, or `/pages` reference in `src/ui-playground/` (`/ui-playground` in DEV)?
+1. Used `src/components/ui/` or `@fluentui/react-components` + `@fluentui/react-icons` (`Checkbox`, `Select`, `Spinner`, `TabList`, `Badge`, `Input`, `Button`, `Modal`) instead of raw HTML `<input>`/`<select>`/`<button>` controls or custom CSS spinners?
+2. Preserved accessible semantics (`<label htmlFor>`, `role="alert"`, `aria-invalid`, `role="status"`) compatible with React Testing Library queries?
+3. Zero `shadow-*` on static page sections, tables, or metric blocks (floating overlays / `Modal` `tokens.shadow28` only)?
+4. Zero `rounded-xl` / `rounded-2xl` / `even:bg-` classes?
+5. Sections separated by whitespace and `1px` `border-slate-200` hairlines instead of nested cards?
+6. Numeric/monetary/timestamp columns use `tabular-nums text-right` and layouts stay responsive (`grid-cols-1` -> `md:` / `lg:`)?
+7. Checked against the matching `/design-system`, `/layouts`, or `/pages` reference in `src/ui-playground/` (`/ui-playground` in DEV)?

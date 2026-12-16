@@ -1,3 +1,9 @@
+import { Spinner } from '@fluentui/react-components';
+import {
+  ArrowClockwise20Regular,
+  Info20Regular,
+  SignOut20Regular,
+} from '@fluentui/react-icons';
 import { useState } from 'react';
 import { Button } from '../../../components/ui/Button';
 import { CommandBar } from '../../../components/ui/CommandBar';
@@ -96,6 +102,7 @@ export function SessionPanel() {
             <>
               <Button
                 variant="secondary"
+                icon={<ArrowClockwise20Regular />}
                 onClick={handleRefreshProfile}
                 disabled={busyAction !== null}
               >
@@ -103,6 +110,7 @@ export function SessionPanel() {
               </Button>
               <Button
                 variant="danger"
+                icon={<SignOut20Regular />}
                 onClick={handleLogoutAll}
                 disabled={busyAction !== null}
               >
@@ -158,6 +166,7 @@ export function SessionPanel() {
         <CommandBar className="px-0">
           <Button
             variant="ghost"
+            icon={<ArrowClockwise20Regular />}
             onClick={() => void loadSessions()}
             disabled={loadingSessions || busyAction !== null}
           >
@@ -173,8 +182,12 @@ export function SessionPanel() {
 
         <div className="mt-2">
           {loadingSessions ? (
-            <div role="status" className="py-8 text-center text-sm text-slate-600">
-              Loading active sessions...
+            <div
+              role="status"
+              className="flex items-center justify-center gap-2.5 py-8 text-sm text-slate-600"
+            >
+              <Spinner size="small" aria-hidden="true" />
+              <span>Loading active sessions...</span>
             </div>
           ) : sessions.length === 0 ? (
             <div className="border-b border-slate-200 py-8 text-center text-sm text-slate-600">
@@ -230,6 +243,7 @@ export function SessionPanel() {
                       <td className="py-2 pl-4 text-right">
                         <Button
                           variant="secondary"
+                          icon={<SignOut20Regular />}
                           disabled={busyAction !== null}
                           onClick={() => void handleRevokeSession(session)}
                         >
@@ -245,10 +259,13 @@ export function SessionPanel() {
         </div>
       </section>
 
-      <section className="border-t border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-600">
-        <span className="font-semibold text-slate-900">Phase 1 Security Milestone Active:</span>{' '}
-        FX Spot deal capture, Maker-Checker approval, and blotter workflows are scheduled for the
-        next delivery phase and are intentionally not enabled yet.
+      <section className="flex items-start gap-2.5 border-t border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-600">
+        <Info20Regular aria-hidden="true" className="mt-0.5 shrink-0 text-blue-700" />
+        <div>
+          <span className="font-semibold text-slate-900">Phase 1 Security Milestone Active:</span>{' '}
+          FX Spot deal capture, Maker-Checker approval, and blotter workflows are scheduled for the
+          next delivery phase and are intentionally not enabled yet.
+        </div>
       </section>
     </div>
   );

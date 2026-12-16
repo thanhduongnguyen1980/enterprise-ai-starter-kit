@@ -1,3 +1,4 @@
+import { LockClosed20Regular, Save20Regular } from '@fluentui/react-icons';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Button } from '../../../components/ui/Button';
 import { Input } from '../../../components/ui/Input';
@@ -89,13 +90,16 @@ export function UserProfileTab({
   return (
     <div className="space-y-6">
       {detail.lockedReason && (
-        <div className="rounded border border-red-200 bg-red-50 p-4 text-sm text-red-900">
-          <div className="font-semibold">Administrative Lock Metadata</div>
-          <p className="mt-1">Reason: {detail.lockedReason}</p>
-          <p className="mt-1 font-mono text-xs tabular-nums text-red-800">
-            Locked At: {detail.lockedAtUtc ? formatUtcDateTime(detail.lockedAtUtc) : '—'} · Locked
-            By: {detail.lockedBy ?? '—'}
-          </p>
+        <div className="flex items-start gap-2.5 rounded border border-red-200 bg-red-50 p-4 text-sm text-red-900">
+          <LockClosed20Regular aria-hidden="true" className="mt-0.5 shrink-0 text-red-700" />
+          <div>
+            <div className="font-semibold">Administrative Lock Metadata</div>
+            <p className="mt-1">Reason: {detail.lockedReason}</p>
+            <p className="mt-1 font-mono text-xs tabular-nums text-red-800">
+              Locked At: {detail.lockedAtUtc ? formatUtcDateTime(detail.lockedAtUtc) : '—'} · Locked
+              By: {detail.lockedBy ?? '—'}
+            </p>
+          </div>
         </div>
       )}
 
@@ -154,7 +158,7 @@ export function UserProfileTab({
 
         {canAdmin && (
           <div className="flex justify-end">
-            <Button type="submit" disabled={busy || isDisabled}>
+            <Button type="submit" icon={<Save20Regular />} disabled={busy || isDisabled}>
               {busy ? 'Saving...' : 'Save Profile Changes'}
             </Button>
           </div>

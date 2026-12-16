@@ -1,3 +1,5 @@
+import { Spinner } from '@fluentui/react-components';
+import { ChevronLeft20Regular, ChevronRight20Regular } from '@fluentui/react-icons';
 import { Button } from '../../../components/ui/Button';
 import { ErrorBanner } from '../../../components/ui/ErrorBanner';
 import { StatusBadge } from '../../../components/ui/StatusBadge';
@@ -30,8 +32,12 @@ export function AuditEventsTable({
 
   if (loading) {
     return (
-      <div role="status" className="py-8 text-center text-sm text-slate-600">
-        Loading audit events...
+      <div
+        role="status"
+        className="flex items-center justify-center gap-2.5 py-8 text-sm text-slate-600"
+      >
+        <Spinner size="small" aria-hidden="true" />
+        <span>Loading audit events...</span>
       </div>
     );
   }
@@ -110,6 +116,7 @@ export function AuditEventsTable({
         <div className="flex gap-2">
           <Button
             variant="secondary"
+            icon={<ChevronLeft20Regular />}
             disabled={page <= 0 || loading}
             onClick={() => setPage((p) => Math.max(0, p - 1))}
           >
@@ -117,6 +124,7 @@ export function AuditEventsTable({
           </Button>
           <Button
             variant="secondary"
+            icon={<ChevronRight20Regular />}
             disabled={page + 1 >= auditPage.totalPages || loading}
             onClick={() => setPage((p) => p + 1)}
           >

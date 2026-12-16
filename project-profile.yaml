@@ -25,7 +25,7 @@ stack:
   frontend:
     language: "TypeScript 5.x"
     framework: "React 18"
-    styling: "Tailwind CSS v4 (Microsoft Fluent Minimalist)"
+    styling: "Microsoft Fluent 2 (@fluentui/react-components v9) + Tailwind CSS v4 Coexistence"
     build_tool: "Vite 6"
     test_runner: "Vitest + React Testing Library"
     api_client_mode: "generated-from-openapi (frontend/src/api/generated/tfx-v1.d.ts)"

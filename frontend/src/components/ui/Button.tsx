@@ -1,21 +1,59 @@
+import {
+  Button as FluentButton,
+  type ButtonProps as FluentButtonProps,
+  makeStyles,
+  mergeClasses,
+  tokens,
+} from '@fluentui/react-components';
 import type { ButtonHTMLAttributes } from 'react';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'ghost';
 
-export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+export interface ButtonProps
+  extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'color' | 'size'> {
   variant?: ButtonVariant;
   fullWidth?: boolean;
+  icon?: FluentButtonProps['icon'];
 }
 
-const VARIANT_CLASSES: Record<ButtonVariant, string> = {
-  primary:
-    'border-blue-700 bg-blue-700 text-white hover:bg-blue-800 focus-visible:ring-blue-600',
-  secondary:
-    'border-slate-300 bg-white text-slate-800 hover:bg-slate-100 focus-visible:ring-slate-500',
-  danger:
-    'border-red-700 bg-red-700 text-white hover:bg-red-800 focus-visible:ring-red-600',
-  ghost:
-    'border-transparent bg-transparent text-slate-700 hover:bg-slate-100 focus-visible:ring-slate-500',
+const useStyles = makeStyles({
+  base: {
+    fontWeight: tokens.fontWeightSemibold,
+  },
+  fullWidth: {
+    width: '100%',
+  },
+  danger: {
+    backgroundColor: tokens.colorPaletteRedBackground3,
+    borderTopColor: tokens.colorPaletteRedBackground3,
+    borderRightColor: tokens.colorPaletteRedBackground3,
+    borderBottomColor: tokens.colorPaletteRedBackground3,
+    borderLeftColor: tokens.colorPaletteRedBackground3,
+    color: tokens.colorNeutralForegroundOnBrand,
+    ':hover': {
+      backgroundColor: '#b91c1c',
+      borderTopColor: '#b91c1c',
+      borderRightColor: '#b91c1c',
+      borderBottomColor: '#b91c1c',
+      borderLeftColor: '#b91c1c',
+      color: tokens.colorNeutralForegroundOnBrand,
+    },
+    ':hover:active': {
+      backgroundColor: '#991b1b',
+      borderTopColor: '#991b1b',
+      borderRightColor: '#991b1b',
+      borderBottomColor: '#991b1b',
+      borderLeftColor: '#991b1b',
+      color: tokens.colorNeutralForegroundOnBrand,
+    },
+  },
+});
+
+const APPEARANCE_BY_VARIANT: Record<ButtonVariant, FluentButtonProps['appearance']> = {
+  primary: 'primary',
+  secondary: 'secondary',
+  danger: 'primary',
+  ghost: 'subtle',
 };
 
 export function Button({
@@ -23,18 +61,26 @@ export function Button({
   fullWidth = false,
   className = '',
   type = 'button',
+  icon,
+  children,
   ...rest
 }: ButtonProps) {
-  const classes = [
-    'inline-flex h-8 items-center justify-center gap-1.5 rounded border px-3 text-sm font-medium transition-colors',
-    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1',
-    'disabled:cursor-not-allowed disabled:opacity-60',
-    VARIANT_CLASSES[variant],
-    fullWidth ? 'w-full' : '',
-    className,
-  ]
-    .filter(Boolean)
-    .join(' ');
+  const styles = useStyles();
 
-  return <button type={type} className={classes} {...rest} />;
+  return (
+    <FluentButton
+      type={type}
+      appearance={APPEARANCE_BY_VARIANT[variant]}
+      icon={icon}
+      className={mergeClasses(
+        styles.base,
+        fullWidth && styles.fullWidth,
+        variant === 'danger' && styles.danger,
+        className,
+      )}
+      {...rest}
+    >
+      {children}
+    </FluentButton>
+  );
 }

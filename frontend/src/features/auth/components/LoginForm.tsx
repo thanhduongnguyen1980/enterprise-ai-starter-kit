@@ -1,3 +1,15 @@
+import {
+  Input as FluentInput,
+  Spinner,
+  makeStyles,
+  tokens,
+} from '@fluentui/react-components';
+import {
+  Eye20Regular,
+  EyeOff20Regular,
+  Person20Regular,
+  ShieldCheckmark20Regular,
+} from '@fluentui/react-icons';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Button } from '../../../components/ui/Button';
 import { ErrorBanner } from '../../../components/ui/ErrorBanner';
@@ -39,7 +51,26 @@ function validateCredentials(username: string, password: string): ValidationErro
   return errors;
 }
 
+const useStyles = makeStyles({
+  brandMark: {
+    backgroundColor: tokens.colorBrandBackground,
+    color: tokens.colorNeutralForegroundOnBrand,
+    borderRadius: tokens.borderRadiusSmall,
+  },
+  card: {
+    backgroundColor: tokens.colorNeutralBackground1,
+    borderTopColor: tokens.colorNeutralStroke2,
+    borderRightColor: tokens.colorNeutralStroke2,
+    borderBottomColor: tokens.colorNeutralStroke2,
+    borderLeftColor: tokens.colorNeutralStroke2,
+  },
+  fullWidthInput: {
+    width: '100%',
+  },
+});
+
 export function LoginForm({ onSubmit, notice }: LoginFormProps) {
+  const styles = useStyles();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -130,7 +161,9 @@ export function LoginForm({ onSubmit, notice }: LoginFormProps) {
     <div className="flex min-h-screen flex-col justify-center bg-slate-50 px-4 py-12 sm:px-6 lg:px-8">
       <div className="mx-auto w-full max-w-md">
         <div className="mb-6 text-center">
-          <div className="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded bg-blue-700 text-sm font-bold tracking-tight text-white">
+          <div
+            className={`${styles.brandMark} mx-auto mb-3 flex h-10 w-10 items-center justify-center text-sm font-bold tracking-tight`}
+          >
             TFX
           </div>
           <h1 className="text-xl font-semibold tracking-tight text-slate-900">
@@ -141,16 +174,13 @@ export function LoginForm({ onSubmit, notice }: LoginFormProps) {
           </p>
         </div>
 
-        <div className="border border-slate-200 bg-white p-6 sm:p-8">
+        <div className={`${styles.card} border p-6 sm:p-8`}>
           {isSubmitting && (
             <div
               role="status"
               className="mb-5 flex items-start gap-2.5 rounded border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-900"
             >
-              <span
-                aria-hidden="true"
-                className="mt-0.5 h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-blue-600/30 border-t-blue-700"
-              />
+              <Spinner size="tiny" aria-hidden="true" className="mt-0.5 shrink-0" />
               <span>
                 {isSlowResponse
                   ? 'Still authenticating user — waiting for the backend server to respond (it may be waking up)...'
@@ -182,6 +212,7 @@ export function LoginForm({ onSubmit, notice }: LoginFormProps) {
               type="text"
               autoComplete="username"
               placeholder="e.g. trader_hcm01"
+              contentBefore={<Person20Regular aria-hidden="true" />}
               value={username}
               onChange={(e) => {
                 setUsername(e.target.value);
@@ -205,12 +236,22 @@ export function LoginForm({ onSubmit, notice }: LoginFormProps) {
                   aria-pressed={showPassword}
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
                   disabled={isSubmitting}
-                  className="text-xs font-medium text-blue-700 hover:text-blue-800 focus-visible:outline-none focus-visible:underline disabled:opacity-60"
+                  className="inline-flex items-center gap-1 text-xs font-medium text-blue-700 hover:text-blue-800 focus-visible:outline-none focus-visible:underline disabled:opacity-60"
                 >
-                  {showPassword ? 'Hide' : 'Show'}
+                  {showPassword ? (
+                    <>
+                      <EyeOff20Regular aria-hidden="true" />
+                      <span>Hide</span>
+                    </>
+                  ) : (
+                    <>
+                      <Eye20Regular aria-hidden="true" />
+                      <span>Show</span>
+                    </>
+                  )}
                 </button>
               </div>
-              <input
+              <FluentInput
                 id="login-password"
                 name="password"
                 type={showPassword ? 'text' : 'password'}
@@ -227,14 +268,7 @@ export function LoginForm({ onSubmit, notice }: LoginFormProps) {
                 aria-describedby={fieldErrors.password ? 'login-password-error' : undefined}
                 disabled={isSubmitting}
                 required
-                className={[
-                  'block h-8 w-full rounded border bg-white px-2.5 text-sm text-slate-900 placeholder:text-slate-400',
-                  'transition-colors focus:outline-none focus:ring-1 focus:ring-offset-0',
-                  'disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500',
-                  fieldErrors.password
-                    ? 'border-red-500 focus:border-red-600 focus:ring-red-200'
-                    : 'border-slate-300 focus:border-blue-700 focus:ring-blue-700',
-                ].join(' ')}
+                className={styles.fullWidthInput}
               />
               {fieldErrors.password && (
                 <p id="login-password-error" role="alert" className="text-xs font-medium text-red-700">
@@ -243,24 +277,23 @@ export function LoginForm({ onSubmit, notice }: LoginFormProps) {
               )}
             </div>
 
-            <Button type="submit" variant="primary" fullWidth disabled={isSubmitting}>
-              {isSubmitting ? (
-                <>
-                  <span
-                    aria-hidden="true"
-                    className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white"
-                  />
-                  Signing in...
-                </>
-              ) : (
-                'Sign in'
-              )}
+            <Button
+              type="submit"
+              variant="primary"
+              fullWidth
+              disabled={isSubmitting}
+              icon={isSubmitting ? <Spinner size="tiny" aria-hidden="true" /> : undefined}
+            >
+              {isSubmitting ? 'Signing in...' : 'Sign in'}
             </Button>
           </form>
 
-          <div className="mt-6 border-t border-slate-200 pt-4 text-xs text-slate-600">
-            Protected by ISO/IEC 27001 session controls: RS256 in-memory access tokens, rotating
-            HttpOnly cookies, and automated lockout after repeated failed attempts.
+          <div className="mt-6 flex items-start gap-2 border-t border-slate-200 pt-4 text-xs text-slate-600">
+            <ShieldCheckmark20Regular aria-hidden="true" className="mt-0.5 shrink-0 text-blue-700" />
+            <span>
+              Protected by ISO/IEC 27001 session controls: RS256 in-memory access tokens, rotating
+              HttpOnly cookies, and automated lockout after repeated failed attempts.
+            </span>
           </div>
         </div>
       </div>

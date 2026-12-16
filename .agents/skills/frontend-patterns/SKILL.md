@@ -1,6 +1,6 @@
 ---
 name: frontend-patterns
-description: Frontend coding patterns for React 18, TypeScript 5, Tailwind CSS v4 (Microsoft Fluent Minimalist), OpenAPI codegen, RFC 7807 error handling, and Vitest. Load on demand when editing frontend/.
+description: Frontend coding patterns for React 18, TypeScript 5, Microsoft Fluent 2 (@fluentui/react-components) + Tailwind CSS v4 Coexistence, OpenAPI codegen, RFC 7807 error handling, and Vitest. Load on demand when editing frontend/.
 ---
 
 # Frontend Patterns
@@ -13,5 +13,5 @@ Load ONLY the reference(s) relevant to the current task:
 |---|---|
 | Vertical feature layout, boundaries, component decomposition | `references/architecture.md` |
 | OpenAPI codegen, strict TS, RFC 7807 errors, security & a11y | `references/api-error-security.md` |
-| Tailwind CSS v4 Microsoft Fluent Minimalist UI patterns | `references/styling-fluent.md` |
+| Microsoft Fluent 2 + Tailwind CSS v4 UI patterns & tokens | `references/styling-fluent.md` |
 | Vitest + React Testing Library & Do/Don't quick reference | `references/testing.md` |

@@ -1,3 +1,4 @@
+import { Badge as FluentBadge, type BadgeProps as FluentBadgeProps } from '@fluentui/react-components';
 import type { ReactNode } from 'react';
 
 export type BadgeTone = 'success' | 'danger' | 'warning' | 'neutral' | 'info';
@@ -8,20 +9,23 @@ export interface StatusBadgeProps {
   className?: string;
 }
 
-const TONE_CLASSES: Record<BadgeTone, string> = {
-  success: 'bg-emerald-100 text-emerald-800',
-  danger: 'bg-red-100 text-red-800',
-  warning: 'bg-amber-100 text-amber-900',
-  neutral: 'bg-slate-200 text-slate-700',
-  info: 'bg-blue-50 text-blue-800 ring-1 ring-inset ring-blue-200',
+const FLUENT_COLOR_BY_TONE: Record<BadgeTone, FluentBadgeProps['color']> = {
+  success: 'success',
+  danger: 'danger',
+  warning: 'warning',
+  neutral: 'subtle',
+  info: 'brand',
 };
 
 export function StatusBadge({ tone, children, className = '' }: StatusBadgeProps) {
   return (
-    <span
-      className={`inline-flex items-center rounded px-2 py-0.5 text-xs font-semibold ${TONE_CLASSES[tone]} ${className}`.trim()}
+    <FluentBadge
+      appearance="tint"
+      shape="rounded"
+      color={FLUENT_COLOR_BY_TONE[tone]}
+      className={className}
     >
       {children}
-    </span>
+    </FluentBadge>
   );
 }

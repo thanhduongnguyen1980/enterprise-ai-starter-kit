@@ -4,7 +4,7 @@
 
 - **Project:** Treasury FX Engine (`TFX`) — Base Package `com.enterprise.tfx` (`project-profile.yaml`)
 - **Last Updated:** `2026-12-17`
-- **Current Stage (`[CURRENT]`):** Phase 1 (Auth Option A + Admin User Management `V2` + Append-Only Audit + Architecture Remediation), **Dynamic RBAC (`ADR-0007` / `V3`, Option T1 clean cutover, Render/Vercel CI/CD)**, and **Frontend Microsoft Fluent Minimalist UI** completed.
+- **Current Stage (`[CURRENT]`):** Phase 1 (Auth Option A + Admin User Management `V2` + Append-Only Audit + Architecture Remediation), **Dynamic RBAC (`ADR-0007` / `V3`, Option T1 clean cutover, Render/Vercel CI/CD)**, and **Frontend Microsoft Fluent 2 (`@fluentui/react-components`) + Tailwind v4 Coexistence UI** completed.
 - **Next Stages (`[TARGET]`):** Phase 2 (`V4` Idempotency/Outbox per `ADR-0005`, `ADR-0008` `desks` ownership, `V5` Reference Data + Book STP Config + `BusinessDayCalculator`) -> Phase 3 (`V6` FX Spot Deals).
 
 ---
@@ -12,7 +12,7 @@
 ## 1. Approved Architecture & Contract SSOT
 - **ADRs (`docs/architecture/adr/`):** `ADR-0001..0007` are **Approved** (do NOT alter without Human Approval Gate `AGENTS.md` §5).
 - **Open Decisions (`docs/architecture/open-decisions.md`):** `OD-01..06`, `OD-10..13` **Closed** (`ADR-0008` `desks` ownership deferred); `OD-07` defaulted; `OD-08`/`OD-09` post-MVP; `OD-14` open & `OD-15` partial (SCA/SAST open) pre-staging.
-- **Git Baseline (at handoff):** `users-management` (`95b5a10`) merged cleanly into `main` (`3bf352b`) and pushed to `origin` (`feat/auth-and-tailwind`, `feat/new-feature` at `02e7028`).
+- **Git Baseline (at handoff):** `users-management` merged cleanly into `main` and synced to `origin` (`feat/auth-and-tailwind`, `feat/new-feature` at `02e7028`).
 - **OpenAPI 3.1 Contract:** `docs/architecture/openapi/tfx-v1.yaml` -> generates `frontend/src/api/generated/tfx-v1.d.ts` (never hand-edit).
 - **RBAC Governance (`ADR-0007`):** `docs/security/rbac-permission-catalog.md` + `docs/security/rbac-security-governance.md` (Option T1 clean cutover, `SYSTEM_ADMIN`/`AUDITOR` locked, Model 1 MVP -> Model 2 Maker-Checker before Staging/Prod).
 
@@ -22,8 +22,8 @@
   - `auth/` — Strict acyclic 4-layer DAG (`api/`, `application/`, `domain/`, `infrastructure/`) verified by `ArchitectureBoundaryTest` and `RepositoryJpqlContractTest`; RS256 RAM JWT + rotating `HttpOnly` cookie + lockout + reuse detection + Admin User Management (`UC01..05`) + Dynamic DB-backed RBAC (`V3__init_dynamic_rbac.sql`, `RoleManagementController`/`Service`, `PermissionSodPolicy`, `PermissionCatalogIntegrityValidator`, Option T1 cutover).
   - `audit/` — Flat append-only module (`trg_audit_events_immutable` DB trigger + `GET /api/v1/audit-events`).
   - `limit/` — Flat `PreTradeLimitPort` + `NoOpPreTradeLimitAdapter` (`SKIPPED_MVP`; Wave 2B hook).
-- **Frontend (`frontend/`, React 18 / TS 5 / Tailwind CSS v4 Microsoft Fluent Minimalist / Vite 6 / Vitest):**
-  - `api/client.ts` (RAM JWT, single-flight 401 refresh, W3C `traceparent`, RFC 7807), `components/ui/` (incl. root `ErrorBoundary`), `features/{auth,users,roles,audit}/`, `lib/`, `routes/`, `ui-playground/` (DEV-only Fluent 2 living reference at `/ui-playground`, zero prod footprint).
+- **Frontend (`frontend/`, React 18 / TS 5 / Fluent 2 `@fluentui/react-components` + Tailwind CSS v4 / Vite 6 / Vitest):**
+  - `App.tsx` (`<FluentProvider theme={webLightTheme}>`), `api/client.ts` (RAM JWT, `timeoutMs`, single-flight 401 refresh, W3C `traceparent`, RFC 7807 + HTTP 504 mapping), `components/ui/` (Fluent 2 primitives + root `ErrorBoundary`), `features/{auth,users,roles,audit}/` (`tfx_session_hint` non-sensitive bootstrap cookie, `90s` login / `8s` refresh timeouts), `lib/`, `routes/`, `ui-playground/` (DEV-only Fluent 2 living reference at `/ui-playground`).
 - **Build, CI/CD & Local Ops:** Unified sequential Maven workspace (`pom.xml`, `-Xmx2g` in `.mvn/jvm.config`), `.github/workflows/{ci,backend-ci-cd,frontend-ci-cd}.yml` (`ci.yml` runs `npm ci`, OpenAPI diff drift check on `tfx-v1.d.ts`, frontend `typecheck`/`lint`/`test`/`build`; Render/Vercel CD), `run-test.cmd` / `run-test-skiptest.cmd` / `stop-test.cmd`, `docs/operations/local-manual-test-guide.md`.
 
 ## 3. Environment & Synthetic DEV Notes (`.env` — Gitignored)

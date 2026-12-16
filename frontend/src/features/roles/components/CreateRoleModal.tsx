@@ -1,3 +1,4 @@
+import { Add20Regular } from '@fluentui/react-icons';
 import { useState, type FormEvent } from 'react';
 import { Button } from '../../../components/ui/Button';
 import { ErrorBanner } from '../../../components/ui/ErrorBanner';
@@ -131,7 +132,7 @@ export function CreateRoleModal({ onCreated, onClose }: CreateRoleModalProps) {
           <Button type="button" variant="secondary" disabled={submitting} onClick={onClose}>
             Cancel
           </Button>
-          <Button type="submit" disabled={submitting}>
+          <Button type="submit" icon={<Add20Regular />} disabled={submitting}>
             {submitting ? 'Creating role...' : 'Create Role'}
           </Button>
         </div>
