@@ -1,6 +1,6 @@
 # Frontend UI Design System & Layout Patterns (Microsoft Fluent Minimalist)
 
-> Configured natively via `@tailwindcss/vite` and `src/index.css` (`@import "tailwindcss";`, no `tailwind.config.js`). Consult when creating new views, tables, forms, or refactoring layout structure.
+> Configured natively via `@tailwindcss/vite` and `src/index.css` (`@import "tailwindcss";`, no `tailwind.config.js`). Consult alongside `src/ui-playground/` (DEV route `/ui-playground`) when creating new views, tables, forms, or refactoring layout structure.
 
 ## 1. Core Philosophy
 - **Flat & Content-First:** Prioritize typography, alignment, and whitespace over decorative containers.
@@ -36,3 +36,4 @@
 3. Sections separated by whitespace and `1px` `border-slate-200` hairlines instead of nested cards?
 4. Numeric/monetary columns use `tabular-nums text-right` with no zebra striping?
 5. Responsive across mobile (`grid-cols-1`) and desktop (`md:` / `lg:`)?
+6. Checked against the matching `/design-system`, `/layouts`, or `/pages` reference in `src/ui-playground/` (`/ui-playground` in DEV)?

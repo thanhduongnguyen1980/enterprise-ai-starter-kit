@@ -11,15 +11,15 @@ Load ONLY the relevant reference from `.agents/skills/frontend-patterns/referenc
 - `testing.md` — Vitest + React Testing Library rules and Do/Don't quick reference
 
 ## 2. Hard Architecture & Boundary Constraints
-- **Vertical Feature Layout:** Organize under `frontend/src/` into `api/` (`generated/` + `client.ts`), `components/ui/` (generic presentational primitives ONLY), `features/<domain>/` (`types.ts`, `api/`, `components/`, `__tests__/`), `lib/` (pure utilities), and `routes/` (App Shell & routing).
-- **Feature Boundary Law:** Cross-feature imports are allowed ONLY via another feature's explicit public entry points. Never put feature-specific business selectors inside `components/ui/`.
+- **Vertical Feature Layout:** Organize under `frontend/src/` into `api/` (`generated/` + `client.ts`), `components/ui/` (generic presentational primitives ONLY), `features/<domain>/` (`types.ts`, `api/`, `components/`, `__tests__/`), `lib/` (pure utilities), `routes/` (App Shell & routing), and `ui-playground/` (DEV-only living UI reference tree-shaken in production).
+- **Feature Boundary Law:** Cross-feature imports are allowed ONLY via another feature's explicit public entry points. Never put feature-specific business selectors inside `components/ui/`, and never import `ui-playground/` from production modules (only lazy-loaded in `routes/AppRoutes.tsx` behind `import.meta.env.DEV`).
 - **No Unilateral Architecture Changes:** Do NOT add npm dependencies or collapse vertical features into horizontal layer folders without Human Approval (`AGENTS.md` §5).
 
 ## 3. Core Implementation Guardrails
 - **OpenAPI Codegen:** Never hand-edit `src/api/generated/`. Regenerate via `.\mvnw.cmd -pl frontend validate -Popenapi` (or `npm --prefix frontend run generate:openapi`) only after approved OpenAPI YAML changes, and inspect the diff.
 - **Strict TypeScript & Financial Precision:** Avoid `any`, `@ts-ignore`, and unvalidated casts (`as Foo`); parse DOM/select values with runtime allowlists. Keep monetary inputs as strings (never do currency math in JS floats).
 - **Errors & Async States:** Normalize ALL caught errors with `toProblemDetail(...)` from `src/lib/problemDetailMapper.ts` (never swallow network errors). Every async view MUST handle `loading`, `error`, `empty`, and `success`.
-- **Styling (Tailwind CSS v4 Fluent Minimalist):** Flat `1px` hairlines (`border-slate-200`, `divide-y`/`divide-x`), NO card soup (`shadow-*` banned on static layout blocks; allowed only on floating overlays), `tabular-nums` for numbers/rates/timestamps. Load `styling-fluent.md` when creating/refactoring views.
+- **Styling & Living Reference (`styling-fluent.md` + `src/ui-playground/`):** Before creating/refactoring any view: (1) Read `.agents/skills/frontend-patterns/references/styling-fluent.md`; (2) Inspect matching patterns in `src/ui-playground/` (`/design-system`, `/layouts`, `/pages` via DEV `/ui-playground`); (3) Build flat `1px` hairlines (`border-slate-200`, `divide-y`/`divide-x`), NO card soup (`shadow-*` banned on static blocks; allowed only on floating overlays), and `tabular-nums` for numbers/rates/timestamps; (4) Self-audit zero `banned utilities`. Keep `@fluentui/react-components` isolated to `ui-playground/` unless approved for production.
 - **Security & A11y:** Never use `dangerouslySetInnerHTML` with untrusted content; never store access tokens/secrets in `localStorage`/`sessionStorage`; prefer native HTML semantics and WCAG AA contrast.
 
 ## 4. Narrow Verification Commands (Windows PowerShell, Offline)

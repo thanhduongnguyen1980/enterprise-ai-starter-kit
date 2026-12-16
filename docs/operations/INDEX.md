@@ -7,7 +7,7 @@
 - **Unified Maven Workspace (`[CURRENT]`):** Root [pom.xml](../../pom.xml) + [mvnw.cmd](../../mvnw.cmd) / [mvnw](../../mvnw) orchestrating [backend/pom.xml](../../backend/pom.xml) and [frontend/pom.xml](../../frontend/pom.xml) sequentially (`-Xmx2g` via `.mvn/jvm.config`).
 - **Session Handover & Local Setup:** [../SESSION_HANDOFF.md](../SESSION_HANDOFF.md)
 - **CI/CD Workflows (`[CURRENT]`):**
-  - [.github/workflows/ci.yml](../../.github/workflows/ci.yml) — PR/push verification for Backend (Java 17 / Maven, `-Xmx2g`) and Frontend (Node 20 / OpenAPI codegen / typecheck / lint / Vitest).
+  - [.github/workflows/ci.yml](../../.github/workflows/ci.yml) — PR/push verification for Backend (Java 17 / Maven, `-Xmx2g`) and Frontend (Node 20 / `npm ci` / OpenAPI drift check / typecheck / lint / Vitest / production build).
   - [.github/workflows/backend-ci-cd.yml](../../.github/workflows/backend-ci-cd.yml) — Backend `clean verify` and Render deploy hook trigger (`main` / `workflow_dispatch`).
   - [.github/workflows/frontend-ci-cd.yml](../../.github/workflows/frontend-ci-cd.yml) — Frontend typecheck, lint, unit tests, production build, and Vercel deploy hook trigger (`main` / `workflow_dispatch`).
 

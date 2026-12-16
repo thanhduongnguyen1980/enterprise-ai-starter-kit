@@ -12,6 +12,8 @@
     "generate:openapi": "openapi-typescript ../docs/architecture/openapi/tfx-v1.yaml -o src/api/generated/tfx-v1.d.ts"
   },
   "dependencies": {
+    "@fluentui/react-components": "^9.75.3",
+    "@fluentui/react-icons": "^2.0.348",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
   },

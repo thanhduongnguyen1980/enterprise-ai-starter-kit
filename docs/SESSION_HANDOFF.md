@@ -22,7 +22,7 @@
   - `audit/` — Flat append-only module (`trg_audit_events_immutable` DB trigger + `GET /api/v1/audit-events`).
   - `limit/` — Flat `PreTradeLimitPort` + `NoOpPreTradeLimitAdapter` (`SKIPPED_MVP`; Wave 2B hook).
 - **Frontend (`frontend/`, React 18 / TS 5 / Tailwind CSS v4 Microsoft Fluent Minimalist / Vite 6 / Vitest):**
-  - `api/client.ts` (RAM JWT, single-flight 401 refresh, W3C `traceparent`, RFC 7807), `components/ui/`, `features/{auth,users,roles,audit}/`, `lib/`, `routes/`.
+  - `api/client.ts` (RAM JWT, single-flight 401 refresh, W3C `traceparent`, RFC 7807), `components/ui/`, `features/{auth,users,roles,audit}/`, `lib/`, `routes/`, `ui-playground/` (DEV-only Fluent 2 living reference at `/ui-playground`, zero prod footprint).
 - **Build, CI/CD & Local Ops:** Unified sequential Maven workspace (`pom.xml`, `-Xmx2g` in `.mvn/jvm.config`), `.github/workflows/{ci,backend-ci-cd,frontend-ci-cd}.yml` (Render/Vercel), `run-test.cmd` / `stop-test.cmd`, `docs/operations/local-manual-test-guide.md`.
 
 ## 3. Environment & Synthetic DEV Notes (`.env` — Gitignored)

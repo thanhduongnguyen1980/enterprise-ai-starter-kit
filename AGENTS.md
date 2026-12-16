@@ -23,7 +23,7 @@ Consult ONLY the matching index/file when your task touches that domain:
 ## 3. Role & Skill Routing (Load On Demand)
 - **Roles:** `.agents/roles/{ba,architect,dev,qa-test}.md` — load ONLY the active role for the current task.
 - **Skills:** `.agents/skills/<skill>/SKILL.md` — load only when triggered:
-  - Module Patterns: `backend-patterns` (when editing `backend/`), `frontend-patterns` (when editing `frontend/`)
+  - Module Patterns: `backend-patterns` (when editing `backend/`), `frontend-patterns` (when editing `frontend/`; living UI reference in `frontend/src/ui-playground/` via DEV route `/ui-playground`)
   - Coding / Refactoring: `karpathy-guidelines`, `ponytail-enterprise`
   - Bug Fixing: `systematic-debugging`
   - Architecture / API / DB Design: `enterprise-architecture`
