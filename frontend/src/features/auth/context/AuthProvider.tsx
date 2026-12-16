@@ -8,7 +8,7 @@ import {
   type ReactNode,
 } from 'react';
 import { registerAccessTokenRefresher, setInMemoryAccessToken } from '../../../api/client';
-import { ApiProblemError } from '../../../lib/problemDetailMapper';
+import { ApiProblemError, isBackendTimeoutOrUnavailable } from '../../../lib/problemDetailMapper';
 import {
   changePasswordApi,
   getCurrentUserApi,
@@ -41,6 +41,42 @@ export interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
+// Non-sensitive UX hint only (never stores tokens, PII, or secrets; zero Web Storage writes).
+// Prevents blocking first-time visitors on /login waiting for /api/v1/auth/refresh when no session existed.
+const SESSION_HINT_COOKIE = 'tfx_session_hint';
+const SESSION_HINT_MAX_AGE_SECONDS = 8 * 60 * 60;
+
+export function hasSessionHint(): boolean {
+  if (typeof document === 'undefined') {
+    return false;
+  }
+  return document.cookie.split(';').some((part) => part.trim() === `${SESSION_HINT_COOKIE}=1`);
+}
+
+export function setSessionHint(active: boolean): void {
+  if (typeof document === 'undefined') {
+    return;
+  }
+  const secure = window.location.protocol === 'https:' ? '; Secure' : '';
+  if (active) {
+    document.cookie = `${SESSION_HINT_COOKIE}=1; Path=/; Max-Age=${SESSION_HINT_MAX_AGE_SECONDS}; SameSite=Lax${secure}`;
+  } else {
+    document.cookie = `${SESSION_HINT_COOKIE}=; Path=/; Max-Age=0; SameSite=Lax${secure}`;
+  }
+}
+
+function resolveSessionFailureNotice(error: unknown, defaultNotice: string | null): string | null {
+  if (error instanceof ApiProblemError) {
+    if (error.problem.errorCode === 'AUTH_TOKEN_REUSE_DETECTED') {
+      return 'Security alert: your session was terminated due to token reuse detection. Please sign in again.';
+    }
+    if (isBackendTimeoutOrUnavailable(error.problem)) {
+      return 'Authentication timed out while connecting to the backend server. The server may still be waking up — please sign in again.';
+    }
+  }
+  return defaultNotice;
+}
+
 // Single-flight guard prevents React 18 StrictMode double-mount from sending duplicate rotating refresh cookies.
 let activeRefreshRequest: Promise<LoginResponse> | null = null;
 
@@ -68,12 +104,16 @@ export function AuthProvider({
     if (initialUser) {
       return 'authenticated';
     }
-    return skipInitialRefresh ? 'unauthenticated' : 'initializing';
+    if (skipInitialRefresh || !hasSessionHint()) {
+      return 'unauthenticated';
+    }
+    return 'initializing';
   });
   const [user, setUser] = useState<UserProfile | null>(initialUser);
   const [sessionNotice, setSessionNotice] = useState<string | null>(null);
 
   const clearAuthState = useCallback((notice: string | null = null) => {
+    setSessionHint(false);
     setInMemoryAccessToken(null);
     setUser(null);
     setStatus('unauthenticated');
@@ -83,19 +123,14 @@ export function AuthProvider({
   const performSilentRefresh = useCallback(async (): Promise<string | null> => {
     try {
       const response = await singleFlightRefresh();
+      setSessionHint(true);
       setInMemoryAccessToken(response.accessToken);
       setUser(response.user);
       setStatus('authenticated');
       setSessionNotice(null);
       return response.accessToken;
     } catch (error) {
-      if (error instanceof ApiProblemError && error.problem.errorCode === 'AUTH_TOKEN_REUSE_DETECTED') {
-        clearAuthState(
-          'Security alert: your session was terminated due to token reuse detection. Please sign in again.',
-        );
-      } else {
-        clearAuthState('Your session has expired. Please sign in again.');
-      }
+      clearAuthState(resolveSessionFailureNotice(error, 'Your session has expired. Please sign in again.'));
       return null;
     }
   }, [clearAuthState]);
@@ -108,7 +143,7 @@ export function AuthProvider({
   }, [performSilentRefresh]);
 
   useEffect(() => {
-    if (initialUser || skipInitialRefresh) {
+    if (initialUser || skipInitialRefresh || !hasSessionHint()) {
       return;
     }
 
@@ -118,26 +153,26 @@ export function AuthProvider({
         if (cancelled) {
           return;
         }
+        setSessionHint(true);
         setInMemoryAccessToken(response.accessToken);
         setUser(response.user);
         setStatus('authenticated');
       })
-      .catch(() => {
+      .catch((error: unknown) => {
         if (cancelled) {
           return;
         }
-        setInMemoryAccessToken(null);
-        setUser(null);
-        setStatus('unauthenticated');
+        clearAuthState(resolveSessionFailureNotice(error, null));
       });
 
     return () => {
       cancelled = true;
     };
-  }, [initialUser, skipInitialRefresh]);
+  }, [initialUser, skipInitialRefresh, clearAuthState]);
 
   const login = useCallback(async (credentials: LoginRequest): Promise<LoginResponse> => {
     const response = await loginApi(credentials);
+    setSessionHint(true);
     setInMemoryAccessToken(response.accessToken);
     setUser(response.user);
     setStatus('authenticated');

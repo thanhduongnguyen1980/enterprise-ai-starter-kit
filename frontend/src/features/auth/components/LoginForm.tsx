@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Button } from '../../../components/ui/Button';
 import { ErrorBanner } from '../../../components/ui/ErrorBanner';
 import { Input } from '../../../components/ui/Input';
@@ -44,8 +44,22 @@ export function LoginForm({ onSubmit, notice }: LoginFormProps) {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isSlowResponse, setIsSlowResponse] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<ValidationErrors>({});
   const [serverProblem, setServerProblem] = useState<ProblemDetailPayload | null>(null);
+
+  useEffect(() => {
+    if (!isSubmitting) {
+      setIsSlowResponse(false);
+      return;
+    }
+    const timer = setTimeout(() => {
+      setIsSlowResponse(true);
+    }, 4000);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [isSubmitting]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -66,19 +80,43 @@ export function LoginForm({ onSubmit, notice }: LoginFormProps) {
       });
     } catch (error) {
       if (error instanceof ApiProblemError) {
-        setServerProblem(error.problem);
-        const mapped = mapFieldErrors(error.problem.errors);
-        if (mapped.username || mapped.password) {
-          setFieldErrors({
-            username: mapped.username,
-            password: mapped.password,
+        if (
+          error.problem.errorCode === 'REQUEST_TIMEOUT' ||
+          error.problem.errorCode === 'GATEWAY_TIMEOUT' ||
+          error.problem.status === 504
+        ) {
+          setServerProblem({
+            ...error.problem,
+            title: 'User Authentication Timed Out',
+            detail:
+              'Timed out while authenticating user with the backend server. The server may still be starting up — please wait a moment and try again.',
           });
+        } else if (
+          error.problem.errorCode === 'SERVICE_UNAVAILABLE' ||
+          error.problem.status === 502 ||
+          error.problem.status === 503
+        ) {
+          setServerProblem({
+            ...error.problem,
+            title: 'Authentication Server Unavailable',
+            detail:
+              'Unable to complete user authentication because the backend server is starting up or temporarily unreachable. Please try again shortly.',
+          });
+        } else {
+          setServerProblem(error.problem);
+          const mapped = mapFieldErrors(error.problem.errors);
+          if (mapped.username || mapped.password) {
+            setFieldErrors({
+              username: mapped.username,
+              password: mapped.password,
+            });
+          }
         }
       } else {
         setServerProblem(
           createNetworkProblem(
-            'Connection Error',
-            'Unable to reach the authentication server. Verify the backend service is running and try again.',
+            'Authentication Connection Error',
+            'Unable to reach the authentication server while authenticating user. Verify the backend service is running and try again.',
             '/api/v1/auth/login',
           ),
         );
@@ -104,7 +142,24 @@ export function LoginForm({ onSubmit, notice }: LoginFormProps) {
         </div>
 
         <div className="border border-slate-200 bg-white p-6 sm:p-8">
-          {notice && (
+          {isSubmitting && (
+            <div
+              role="status"
+              className="mb-5 flex items-start gap-2.5 rounded border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-900"
+            >
+              <span
+                aria-hidden="true"
+                className="mt-0.5 h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-blue-600/30 border-t-blue-700"
+              />
+              <span>
+                {isSlowResponse
+                  ? 'Still authenticating user — waiting for the backend server to respond (it may be waking up)...'
+                  : 'Authenticating user with the backend server...'}
+              </span>
+            </div>
+          )}
+
+          {notice && !isSubmitting && (
             <div
               role="status"
               className="mb-5 rounded border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900"

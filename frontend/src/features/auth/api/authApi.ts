@@ -7,11 +7,15 @@ import type {
   UserSession,
 } from '../types';
 
+export const AUTH_REFRESH_TIMEOUT_MS = 8000;
+export const AUTH_LOGIN_TIMEOUT_MS = 90_000;
+
 export function loginApi(payload: LoginRequest): Promise<LoginResponse> {
   return apiFetch<LoginResponse>('/api/v1/auth/login', {
     method: 'POST',
     body: payload,
     skipAuthRefresh: true,
+    timeoutMs: AUTH_LOGIN_TIMEOUT_MS,
   });
 }
 
@@ -19,6 +23,7 @@ export function refreshSessionApi(): Promise<LoginResponse> {
   return apiFetch<LoginResponse>('/api/v1/auth/refresh', {
     method: 'POST',
     skipAuthRefresh: true,
+    timeoutMs: AUTH_REFRESH_TIMEOUT_MS,
   });
 }
 

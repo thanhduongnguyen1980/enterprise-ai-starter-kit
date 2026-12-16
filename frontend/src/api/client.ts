@@ -1,4 +1,8 @@
-import { ApiProblemError, parseProblemDetail } from '../lib/problemDetailMapper';
+import {
+  ApiProblemError,
+  createTimeoutProblem,
+  parseProblemDetail,
+} from '../lib/problemDetailMapper';
 
 export interface ApiRequestOptions {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
@@ -6,6 +10,7 @@ export interface ApiRequestOptions {
   idempotencyKey?: string;
   signal?: AbortSignal;
   skipAuthRefresh?: boolean;
+  timeoutMs?: number;
 }
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? '';
@@ -78,13 +83,53 @@ async function executeFetch(path: string, options: ApiRequestOptions): Promise<{
     headers.set('Idempotency-Key', options.idempotencyKey);
   }
 
-  const response = await fetch(`${API_BASE_URL}${path}`, {
-    method: options.method ?? 'GET',
-    headers,
-    credentials: 'include',
-    body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
-    signal: options.signal,
-  });
+  const hasTimeout = typeof options.timeoutMs === 'number' && options.timeoutMs > 0;
+  const controller = hasTimeout ? new AbortController() : null;
+  let timedOut = false;
+  let timeoutId: ReturnType<typeof setTimeout> | undefined;
+
+  const onCallerAbort = () => {
+    controller?.abort();
+  };
+
+  if (controller) {
+    if (options.signal?.aborted) {
+      controller.abort();
+    } else if (options.signal) {
+      options.signal.addEventListener('abort', onCallerAbort, { once: true });
+    }
+    timeoutId = setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, options.timeoutMs);
+  }
+
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE_URL}${path}`, {
+      method: options.method ?? 'GET',
+      headers,
+      credentials: 'include',
+      body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+      signal: controller ? controller.signal : options.signal,
+    });
+  } catch (error) {
+    if (timedOut) {
+      throw new ApiProblemError(
+        createTimeoutProblem(
+          'Backend Request Timed Out',
+          'The backend server took too long to respond and timed out. Please wait a moment and try again.',
+          path,
+        ),
+      );
+    }
+    throw error;
+  } finally {
+    if (timeoutId !== undefined) {
+      clearTimeout(timeoutId);
+    }
+    options.signal?.removeEventListener('abort', onCallerAbort);
+  }
 
   return { response, traceId };
 }

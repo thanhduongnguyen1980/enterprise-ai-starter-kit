@@ -40,6 +40,9 @@ describe('LoginForm', () => {
     const submittingButton = screen.getByRole('button', { name: /Signing in.../i });
     expect(submittingButton).toBeDisabled();
     expect(screen.getByLabelText('Username')).toBeDisabled();
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Authenticating user with the backend server...',
+    );
     expect(onSubmit).toHaveBeenCalledWith({
       username: 'trader_hcm01',
       password: 'Synthetic#2026Login!',
@@ -49,6 +52,32 @@ describe('LoginForm', () => {
     await waitFor(() => {
       expect(screen.getByRole('button', { name: 'Sign in' })).not.toBeDisabled();
     });
+  });
+
+  it('renders a clear authentication timeout banner on 504 / REQUEST_TIMEOUT failures', async () => {
+    const onSubmit = vi.fn().mockRejectedValueOnce(
+      new ApiProblemError({
+        type: 'https://errors.enterprise.internal/request-timeout',
+        title: 'Backend Request Timed Out',
+        status: 504,
+        detail: 'Request timed out.',
+        instance: '/api/v1/auth/login',
+        errorCode: 'REQUEST_TIMEOUT',
+        traceId: 'client-timeout',
+        errors: [],
+      }),
+    );
+
+    render(<LoginForm onSubmit={onSubmit} />);
+
+    fireEvent.change(screen.getByLabelText('Username'), { target: { value: 'trader_hcm01' } });
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'Synthetic#2026Login!' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('User Authentication Timed Out');
+    expect(alert).toHaveTextContent('Timed out while authenticating user with the backend server.');
+    expect(alert).toHaveTextContent('REQUEST_TIMEOUT');
   });
 
   it('renders RFC 7807 error banner with errorCode and traceId on 401 and 423 failures', async () => {

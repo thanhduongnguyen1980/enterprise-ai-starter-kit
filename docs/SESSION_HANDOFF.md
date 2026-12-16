@@ -11,7 +11,8 @@
 
 ## 1. Approved Architecture & Contract SSOT
 - **ADRs (`docs/architecture/adr/`):** `ADR-0001..0007` are **Approved** (do NOT alter without Human Approval Gate `AGENTS.md` §5).
-- **Open Decisions (`docs/architecture/open-decisions.md`):** `OD-01..06`, `OD-10..13` **Closed** (`ADR-0008` `desks` ownership deferred); `OD-07` defaulted; `OD-08`/`OD-09` post-MVP.
+- **Open Decisions (`docs/architecture/open-decisions.md`):** `OD-01..06`, `OD-10..13` **Closed** (`ADR-0008` `desks` ownership deferred); `OD-07` defaulted; `OD-08`/`OD-09` post-MVP; `OD-14` open & `OD-15` partial (SCA/SAST open) pre-staging.
+- **Git Baseline (at handoff):** `users-management` (`95b5a10`) merged cleanly into `main` (`3bf352b`) and pushed to `origin` (`feat/auth-and-tailwind`, `feat/new-feature` at `02e7028`).
 - **OpenAPI 3.1 Contract:** `docs/architecture/openapi/tfx-v1.yaml` -> generates `frontend/src/api/generated/tfx-v1.d.ts` (never hand-edit).
 - **RBAC Governance (`ADR-0007`):** `docs/security/rbac-permission-catalog.md` + `docs/security/rbac-security-governance.md` (Option T1 clean cutover, `SYSTEM_ADMIN`/`AUDITOR` locked, Model 1 MVP -> Model 2 Maker-Checker before Staging/Prod).
 
@@ -22,8 +23,8 @@
   - `audit/` — Flat append-only module (`trg_audit_events_immutable` DB trigger + `GET /api/v1/audit-events`).
   - `limit/` — Flat `PreTradeLimitPort` + `NoOpPreTradeLimitAdapter` (`SKIPPED_MVP`; Wave 2B hook).
 - **Frontend (`frontend/`, React 18 / TS 5 / Tailwind CSS v4 Microsoft Fluent Minimalist / Vite 6 / Vitest):**
-  - `api/client.ts` (RAM JWT, single-flight 401 refresh, W3C `traceparent`, RFC 7807), `components/ui/`, `features/{auth,users,roles,audit}/`, `lib/`, `routes/`, `ui-playground/` (DEV-only Fluent 2 living reference at `/ui-playground`, zero prod footprint).
-- **Build, CI/CD & Local Ops:** Unified sequential Maven workspace (`pom.xml`, `-Xmx2g` in `.mvn/jvm.config`), `.github/workflows/{ci,backend-ci-cd,frontend-ci-cd}.yml` (Render/Vercel), `run-test.cmd` / `stop-test.cmd`, `docs/operations/local-manual-test-guide.md`.
+  - `api/client.ts` (RAM JWT, single-flight 401 refresh, W3C `traceparent`, RFC 7807), `components/ui/` (incl. root `ErrorBoundary`), `features/{auth,users,roles,audit}/`, `lib/`, `routes/`, `ui-playground/` (DEV-only Fluent 2 living reference at `/ui-playground`, zero prod footprint).
+- **Build, CI/CD & Local Ops:** Unified sequential Maven workspace (`pom.xml`, `-Xmx2g` in `.mvn/jvm.config`), `.github/workflows/{ci,backend-ci-cd,frontend-ci-cd}.yml` (`ci.yml` runs `npm ci`, OpenAPI diff drift check on `tfx-v1.d.ts`, frontend `typecheck`/`lint`/`test`/`build`; Render/Vercel CD), `run-test.cmd` / `run-test-skiptest.cmd` / `stop-test.cmd`, `docs/operations/local-manual-test-guide.md`.
 
 ## 3. Environment & Synthetic DEV Notes (`.env` — Gitignored)
 - Template: `.env.example`. Critical keys: `TFX_DB_URL` (Neon `-pooler`), `TFX_FLYWAY_URL` (direct Neon endpoint without `-pooler` per `OD-10`), `TFX_DEV_SEED_ENABLED`, `TFX_DEV_SEED_PASSWORD`, `TFX_AUTH_COOKIE_SECURE` (test via `http://localhost:5173`), `TFX_JWT_PRIVATE_KEY_PEM` / `TFX_JWT_PUBLIC_KEY_PEM` (KMS/Vault required before staging/prod).
@@ -39,4 +40,4 @@
 ## 5. Next Session Immediate Priorities
 1. **Phase 2 (Next):** `V4` Idempotency & Outbox (`ADR-0005`), resolve `ADR-0008` (`desks` ownership between `auth/` and `referencedata/`), then `V5` Reference Data + Book STP Config + `BusinessDayCalculator`.
 2. **Phase 3 (Following Phase 2):** `V6` FX Spot Deals (`fxdeal/`), `FxCalculator`, `FxDealStateMachine`, `StpPolicyEvaluator`, and Frontend FX/Reference Data views.
-3. **Pre-Staging Hardening (`OD-14`, `OD-15`, `ADR-0007` Model 2):** Remove hardcoded Neon fallback & enforce `tfx_app` least-privilege DB role, harden CI (OpenAPI drift + SCA/SAST), and enable RBAC Model 2 Maker-Checker before Staging/Prod.
+3. **Pre-Staging Hardening (`OD-14`, `OD-15`, `ADR-0007` Model 2):** Remove hardcoded Neon fallback & enforce `tfx_app` least-privilege DB role, add SCA/SAST scans to CI (OpenAPI drift + `npm run build` already wired in `ci.yml`), and enable RBAC Model 2 Maker-Checker before Staging/Prod.
