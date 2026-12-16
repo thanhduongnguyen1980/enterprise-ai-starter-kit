@@ -40,9 +40,9 @@ export function Modal({
       aria-labelledby={titleId}
     >
       <div
-        className={`max-h-[92vh] w-full ${maxWidthClass} overflow-y-auto rounded-xl border border-slate-200 bg-white p-6 shadow-xl`}
+        className={`max-h-[92vh] w-full ${maxWidthClass} overflow-y-auto rounded-md border border-slate-200 bg-white p-6 shadow-md`}
       >
-        <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 pb-4">
+        <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 pb-4">
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <h2 id={titleId} className="text-lg font-bold text-slate-900">

@@ -34,10 +34,13 @@ frontend/src/
   - Parse `application/problem+json` centrally in `api/client.ts`.
   - Normalize ALL caught errors with `toProblemDetail(...)`, `createNetworkProblem(...)`, and `createClientValidationProblem(...)` from `src/lib/problemDetailMapper.ts`. **Never** silently swallow non-`ApiProblemError` network errors.
 - **UI States & Accessibility:** Every async view MUST explicitly handle `loading`, `error`, `empty`, and `success` states. Prefer native HTML semantics (`<button>`, `<label htmlFor>`, `role="dialog"`, `aria-modal="true"`) and reuse `components/ui/Modal` & `StatusBadge`. Never leak internal backend class names into user-facing UI copy.
-- **Styling (Tailwind CSS v4):** Configured natively via `@tailwindcss/vite` and `src/index.css` (`@import "tailwindcss";`, no `tailwind.config.js` or PostCSS config needed).
-  - Use utility classes directly; avoid inline `style={{}}` for static styling and avoid custom CSS files outside `src/index.css`.
-  - Follow the enterprise palette: neutral `slate-*` surfaces/text, primary `blue-700`/`blue-800` actions, semantic `emerald-*` (success), `amber-*` (warning/pending), and `red-*` (danger/error) with WCAG AA contrast.
-  - Apply mobile-first responsive utilities (`sm:`, `md:`, `lg:`) and `tabular-nums` for monetary amounts, FX rates, and timestamps.
+- **Styling (Tailwind CSS v4 — Microsoft Fluent Minimalist):** Configured natively via `@tailwindcss/vite` and `src/index.css` (`@import "tailwindcss";`, no `tailwind.config.js`).
+  - **Flat & Hairline Hierarchy (NO Card Soup):** Do NOT wrap sections, KPIs, or form groups in standalone cards with drop shadows. Separate blocks using `1px` borders (`border-slate-200`), `divide-y`/`divide-x divide-slate-200`, and subtle surface contrast (`bg-slate-50` canvas vs `bg-white` workspace).
+  - **Banned vs. Allowed Utilities:**
+    - *Banned on layout containers:* `shadow`, `shadow-sm/md/lg/xl/2xl` (allowed ONLY on floating `Modal` dialogs, dropdowns, and tooltips), `rounded-xl/2xl/3xl`, and decorative gradients.
+    - *Required:* Sharp/subtle corners (`rounded` 4px for buttons/inputs/badges, `rounded-md` 6px max for main panels, `rounded-none` for full-bleed tables/bars), compact enterprise density, and `tabular-nums` for monetary amounts, FX rates, and timestamps.
+  - **Palette & Responsive:** Keep existing enterprise palette (`slate-*` surfaces/borders/text, `blue-700`/`blue-800` primary actions, `emerald-*`/`amber-*`/`red-*` semantic states with WCAG AA contrast) and mobile-first responsive utilities (`sm:`, `md:`, `lg:`).
+  - **On-Demand Pattern Reference:** Read `frontend/docs/UI_PATTERNS.md` ONLY when creating new views, tables, forms, or refactoring layout structure.
 - **Security:** Never use `dangerouslySetInnerHTML` with untrusted content; never store access tokens or secrets in `localStorage`/`sessionStorage`; never commit API keys in `.env`.
 
 ## 3. Correct vs Wrong Code Organization Examples
@@ -63,6 +66,9 @@ frontend/src/
 | Currency arithmetic in JS floats (`0.1 + 0.2`) | Keep strings in inputs; perform financial calculations server-side |
 | Swallowing API/network errors silently | Use `toProblemDetail(...)` + `<ErrorBanner>` showing `errorCode` and `traceId` |
 | Installing a new npm package for simple UI/state | Reuse `components/ui/`, custom hooks, or native browser APIs first |
+| Wrapping sections/KPIs in `shadow-*` + `rounded-xl` cards | Use flat `bg-white border border-slate-200` panels subdivided by `divide-y` / `divide-x divide-slate-200` |
+| Scattering action buttons above/below tables | Group page actions into a unified `border-b border-slate-200` Command Bar |
+| Creating duplicate UI primitives inside `features/` | Reuse or extend primitives in `src/components/ui/` (`Button`, `Input`, `Modal`, `StatusBadge`, `ErrorBanner`) |
 
 ## 5. Testing & Narrow Verification Commands
 - Use **Vitest** + **React Testing Library**; test user-visible behavior (roles, labels, error banners, API states), not internal implementation details.

@@ -88,24 +88,26 @@ export function CreateRoleModal({ onCreated, onClose }: CreateRoleModalProps) {
       <form onSubmit={handleSubmit} className="mt-4 space-y-4" noValidate>
         {error && <ErrorBanner problem={error} />}
 
-        <Input
-          id="create-role-code"
-          label="Role Code (UPPER_SNAKE_CASE)"
-          placeholder="e.g. HELPDESK_OPS"
-          value={code}
-          onChange={(e) => setCode(e.target.value.toUpperCase())}
-          hint="Cannot start with reserved prefix SYSTEM_."
-          disabled={submitting}
-        />
+        <div className="grid grid-cols-1 gap-x-6 gap-y-4 md:grid-cols-2">
+          <Input
+            id="create-role-code"
+            label="Role Code (UPPER_SNAKE_CASE)"
+            placeholder="e.g. HELPDESK_OPS"
+            value={code}
+            onChange={(e) => setCode(e.target.value.toUpperCase())}
+            hint="Cannot start with reserved prefix SYSTEM_."
+            disabled={submitting}
+          />
 
-        <Input
-          id="create-role-name"
-          label="Display Name"
-          placeholder="e.g. IT Helpdesk Operator"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          disabled={submitting}
-        />
+          <Input
+            id="create-role-name"
+            label="Display Name"
+            placeholder="e.g. IT Helpdesk Operator"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            disabled={submitting}
+          />
+        </div>
 
         <Input
           id="create-role-description"
@@ -125,7 +127,7 @@ export function CreateRoleModal({ onCreated, onClose }: CreateRoleModalProps) {
           disabled={submitting}
         />
 
-        <div className="flex justify-end gap-2 pt-2">
+        <div className="flex justify-end gap-2 border-t border-slate-200 pt-3">
           <Button type="button" variant="secondary" disabled={submitting} onClick={onClose}>
             Cancel
           </Button>

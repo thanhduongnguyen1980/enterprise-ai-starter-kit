@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Button } from '../../../components/ui/Button';
 import { ErrorBanner } from '../../../components/ui/ErrorBanner';
 import { Input } from '../../../components/ui/Input';
+import { StatusBadge } from '../../../components/ui/StatusBadge';
 import {
   ApiProblemError,
   createNetworkProblem,
@@ -93,18 +94,12 @@ export function ChangePasswordForm({
   }
 
   return (
-    <div className="mx-auto max-w-lg rounded-xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-      <div>
-        <span
-          className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-            mandatory
-              ? 'bg-amber-100 text-amber-900'
-              : 'bg-blue-50 text-blue-800'
-          }`}
-        >
+    <div className="max-w-xl bg-white">
+      <div className="border-b border-slate-200 pb-4">
+        <StatusBadge tone={mandatory ? 'warning' : 'info'}>
           {mandatory ? 'Action Required' : 'Account Security'}
-        </span>
-        <h2 className="mt-2 text-xl font-bold text-slate-900">Change Password</h2>
+        </StatusBadge>
+        <h2 className="mt-2 text-xl font-semibold text-slate-900">Change Password</h2>
         <p className="mt-1 text-sm text-slate-600">
           {mandatory
             ? `Your account (${username}) uses a temporary password and requires a password update before accessing workspace resources.`
@@ -163,7 +158,7 @@ export function ChangePasswordForm({
           Show passwords
         </label>
 
-        <div className="flex flex-wrap items-center justify-end gap-2 pt-2">
+        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-200 pt-4">
           {onCancel && !mandatory && (
             <Button variant="secondary" onClick={onCancel} disabled={submitting}>
               Cancel

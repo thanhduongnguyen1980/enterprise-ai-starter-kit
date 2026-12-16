@@ -25,7 +25,7 @@ function LoginPage() {
     return (
       <div
         role="status"
-        className="flex min-h-screen items-center justify-center bg-slate-100 text-sm text-slate-600"
+        className="flex min-h-screen items-center justify-center bg-white text-sm text-slate-600"
       >
         Checking session...
       </div>
@@ -85,9 +85,9 @@ function AuthenticatedWorkspace() {
       return (
         <section
           role="alert"
-          className="rounded-xl border border-red-200 bg-red-50 p-6 text-sm text-red-900"
+          className="rounded border border-red-200 bg-red-50 p-5 text-sm text-red-900"
         >
-          <h2 className="text-base font-bold text-red-950">Access Denied</h2>
+          <h2 className="text-base font-semibold text-red-950">Access Denied</h2>
           <p className="mt-1">
             You do not have <code className="font-mono">USER_READ</code> authority to view User
             Management.
@@ -108,9 +108,9 @@ function AuthenticatedWorkspace() {
       return (
         <section
           role="alert"
-          className="rounded-xl border border-red-200 bg-red-50 p-6 text-sm text-red-900"
+          className="rounded border border-red-200 bg-red-50 p-5 text-sm text-red-900"
         >
-          <h2 className="text-base font-bold text-red-950">Access Denied</h2>
+          <h2 className="text-base font-semibold text-red-950">Access Denied</h2>
           <p className="mt-1">
             You do not have <code className="font-mono">ROLE_READ</code> authority to view Roles
             &amp; Permissions.

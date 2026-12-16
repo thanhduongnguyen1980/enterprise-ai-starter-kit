@@ -89,32 +89,32 @@ export function UserProfileTab({
   return (
     <div className="space-y-6">
       {detail.lockedReason && (
-        <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-900">
+        <div className="rounded border border-red-200 bg-red-50 p-4 text-sm text-red-900">
           <div className="font-semibold">Administrative Lock Metadata</div>
           <p className="mt-1">Reason: {detail.lockedReason}</p>
-          <p className="mt-1 font-mono text-xs text-red-800">
+          <p className="mt-1 font-mono text-xs tabular-nums text-red-800">
             Locked At: {detail.lockedAtUtc ? formatUtcDateTime(detail.lockedAtUtc) : '—'} · Locked
             By: {detail.lockedBy ?? '—'}
           </p>
         </div>
       )}
 
-      <dl className="grid gap-3 rounded-lg border border-slate-200 bg-slate-50 p-4 text-xs sm:grid-cols-3">
-        <div>
-          <dt className="font-semibold uppercase text-slate-500">Last Login (UTC)</dt>
-          <dd className="mt-1 font-mono tabular-nums text-slate-800">
+      <dl className="grid grid-cols-1 divide-y divide-slate-200 border-y border-slate-200 bg-white text-xs sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+        <div className="py-3 sm:pr-4">
+          <dt className="font-semibold uppercase text-slate-600">Last Login (UTC)</dt>
+          <dd className="mt-1 font-mono tabular-nums text-slate-900">
             {detail.lastLoginAtUtc ? formatUtcDateTime(detail.lastLoginAtUtc) : 'Never'}
           </dd>
         </div>
-        <div>
-          <dt className="font-semibold uppercase text-slate-500">Created (UTC)</dt>
-          <dd className="mt-1 font-mono tabular-nums text-slate-800">
+        <div className="py-3 sm:px-4">
+          <dt className="font-semibold uppercase text-slate-600">Created (UTC)</dt>
+          <dd className="mt-1 font-mono tabular-nums text-slate-900">
             {formatUtcDateTime(detail.createdAtUtc)}
           </dd>
         </div>
-        <div>
-          <dt className="font-semibold uppercase text-slate-500">Password Updated (UTC)</dt>
-          <dd className="mt-1 font-mono tabular-nums text-slate-800">
+        <div className="py-3 sm:pl-4">
+          <dt className="font-semibold uppercase text-slate-600">Password Updated (UTC)</dt>
+          <dd className="mt-1 font-mono tabular-nums text-slate-900">
             {detail.passwordChangedAtUtc
               ? formatUtcDateTime(detail.passwordChangedAtUtc)
               : 'Initial / Seeded'}
@@ -123,7 +123,7 @@ export function UserProfileTab({
       </dl>
 
       <form className="space-y-4" onSubmit={handleSubmit} noValidate>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-x-8 gap-y-4 md:grid-cols-2">
           <Input
             id="edit-fullname"
             label="Full Name"

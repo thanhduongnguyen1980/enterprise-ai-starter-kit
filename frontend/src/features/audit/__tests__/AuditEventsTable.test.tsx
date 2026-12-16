@@ -62,4 +62,32 @@ describe('AuditEventsTable', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('NETWORK_ERROR');
   });
+
+  it('renders loading and empty states cleanly when no audit events exist', async () => {
+    setInMemoryAccessToken('audit.jwt.token');
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          items: [],
+          page: 0,
+          size: 15,
+          totalElements: 0,
+          totalPages: 0,
+        }),
+        { status: 200, headers: { 'content-type': 'application/json' } },
+      ),
+    );
+
+    render(
+      <AuditEventsTable
+        resourceType="USER"
+        resourceId="30000000-0000-4000-8000-000000000001"
+      />,
+    );
+
+    expect(screen.getByRole('status')).toHaveTextContent('Loading audit events...');
+    expect(
+      await screen.findByText('No administrative audit events recorded for this user yet.'),
+    ).toBeInTheDocument();
+  });
 });

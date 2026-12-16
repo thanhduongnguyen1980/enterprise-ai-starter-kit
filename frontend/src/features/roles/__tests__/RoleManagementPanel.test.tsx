@@ -203,4 +203,35 @@ describe('RoleManagementPanel', () => {
       screen.queryByRole('button', { name: 'Save Permissions & Revoke Sessions' }),
     ).not.toBeInTheDocument();
   });
+
+  it('renders empty and error states cleanly when loading roles', async () => {
+    setInMemoryAccessToken('admin.jwt.token');
+
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+      if (url.endsWith('/api/v1/permissions')) return jsonResponse(PERMISSIONS_CATALOG);
+      if (url.endsWith('/api/v1/roles')) return jsonResponse([]);
+      return jsonResponse({}, 404);
+    });
+
+    const { unmount } = render(
+      <AuthProvider initialUser={ADMIN_USER} skipInitialRefresh>
+        <RoleManagementPanel />
+      </AuthProvider>,
+    );
+
+    expect(screen.getByRole('status')).toHaveTextContent('Loading roles and permission catalog...');
+    expect(await screen.findByText('No roles found.')).toBeInTheDocument();
+    unmount();
+
+    vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('Failed to fetch'));
+
+    render(
+      <AuthProvider initialUser={ADMIN_USER} skipInitialRefresh>
+        <RoleManagementPanel />
+      </AuthProvider>,
+    );
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('NETWORK_ERROR');
+  });
 });

@@ -20,9 +20,9 @@ export function ProtectedRoute({ children }: ProtectedRouteProps) {
     return (
       <div
         role="status"
-        className="flex min-h-screen items-center justify-center bg-slate-50 px-4 text-sm text-slate-600"
+        className="flex min-h-screen items-center justify-center bg-white px-4 text-sm text-slate-600"
       >
-        <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-5 py-4 shadow-sm">
+        <div className="flex items-center gap-3 rounded border border-slate-200 bg-slate-50 px-5 py-3">
           <span
             aria-hidden="true"
             className="h-4 w-4 animate-spin rounded-full border-2 border-blue-600/30 border-t-blue-700"

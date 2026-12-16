@@ -98,15 +98,15 @@ export function UserRolesTab({
 
   return (
     <div className="space-y-5">
-      <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
-        <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+      <div className="border-b border-slate-200 pb-4">
+        <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-600">
           Derived Effective Authorities (Read-Only)
         </h3>
         <div className="mt-2 flex flex-wrap gap-1.5">
           {detail.authorities.map((auth) => (
             <span
               key={auth}
-              className="rounded bg-white px-2 py-0.5 font-mono text-xs text-slate-700 ring-1 ring-inset ring-slate-200"
+              className="rounded border border-slate-200 bg-slate-50 px-2 py-0.5 font-mono text-xs text-slate-700"
             >
               {auth}
             </span>

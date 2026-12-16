@@ -13,12 +13,12 @@ export function Input({ id, label, error, hint, className = '', ...rest }: Input
   const describedBy = error ? errorId : hint ? hintId : undefined;
 
   const inputClasses = [
-    'block w-full rounded-lg border bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400',
-    'transition-colors focus:outline-none focus:ring-2 focus:ring-offset-0',
+    'block h-8 w-full rounded border bg-white px-2.5 text-sm text-slate-900 placeholder:text-slate-400',
+    'transition-colors focus:outline-none focus:ring-1 focus:ring-offset-0',
     'disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500',
     error
       ? 'border-red-500 focus:border-red-600 focus:ring-red-200'
-      : 'border-slate-300 focus:border-blue-600 focus:ring-blue-100',
+      : 'border-slate-300 focus:border-blue-700 focus:ring-blue-700',
     className,
   ]
     .filter(Boolean)

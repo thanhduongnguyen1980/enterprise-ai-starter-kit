@@ -122,7 +122,7 @@ export function RolePermissionMatrix({
       {canUpdatePermissions && role.activeSessionCount > 0 && (
         <div
           role="note"
-          className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900"
+          className="rounded border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900"
         >
           <span className="font-semibold">Immediate Session Revocation Impact:</span> Saving
           permission changes on <code className="font-mono font-semibold">{role.code}</code> will
@@ -136,23 +136,20 @@ export function RolePermissionMatrix({
 
       <div className="space-y-4">
         {groupedByResource.map(([resource, items]) => (
-          <fieldset
-            key={resource}
-            className="rounded-lg border border-slate-200 bg-slate-50/60 p-4"
-          >
-            <legend className="px-1.5 text-xs font-bold uppercase tracking-wider text-slate-700">
+          <fieldset key={resource} className="border-b border-slate-200 pb-4">
+            <legend className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-600">
               {resource} ({items.filter((i) => selectedSet.has(i.code)).length}/{items.length})
             </legend>
-            <div className="mt-2 grid gap-2 sm:grid-cols-2">
+            <div className="grid gap-2 sm:grid-cols-2">
               {items.map((perm) => {
                 const checked = selectedSet.has(perm.code);
                 const locked = isPermissionLocked(perm);
                 return (
                   <label
                     key={perm.permissionId}
-                    className={`flex items-start gap-2.5 rounded-lg border px-3 py-2 text-xs transition-colors ${
+                    className={`flex items-start gap-2.5 rounded border px-3 py-2 text-xs transition-colors ${
                       checked
-                        ? 'border-blue-200 bg-blue-50/70 text-slate-900'
+                        ? 'border-blue-300 bg-blue-50/50 text-slate-900'
                         : 'border-slate-200 bg-white text-slate-700'
                     } ${locked ? 'opacity-70' : 'cursor-pointer hover:border-blue-300'}`}
                   >
@@ -188,7 +185,7 @@ export function RolePermissionMatrix({
       </div>
 
       {canUpdatePermissions && (
-        <div className="rounded-lg border border-slate-200 bg-white p-4 space-y-3">
+        <div className="space-y-3 border-t border-slate-200 pt-4">
           <Input
             id="role-perm-reason"
             label="Audit Reason for Permission Change (Required)"

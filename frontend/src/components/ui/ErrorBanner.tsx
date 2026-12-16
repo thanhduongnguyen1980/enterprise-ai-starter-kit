@@ -8,7 +8,7 @@ export function ErrorBanner({ problem }: ErrorBannerProps) {
   return (
     <div
       role="alert"
-      className="rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-900"
+      className="rounded border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-900"
     >
       <div className="font-semibold text-red-950">{problem.title}</div>
       <p className="mt-1 text-red-800">{problem.detail}</p>

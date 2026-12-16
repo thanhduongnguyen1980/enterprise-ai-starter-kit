@@ -330,4 +330,24 @@ describe('UserManagementPanel', () => {
     });
     expect(screen.getByRole('alert')).toHaveTextContent('trace-sod-422');
   });
+
+  it('displays loading state and surfaces network error via ErrorBanner when directory fails to load', async () => {
+    setInMemoryAccessToken('admin.jwt.token');
+
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+      if (url.endsWith('/api/v1/users/roles')) return jsonResponse(ROLES_CATALOG);
+      if (url.endsWith('/api/v1/users/desks')) return jsonResponse(DESKS_CATALOG);
+      throw new TypeError('Failed to fetch');
+    });
+
+    render(
+      <AuthProvider initialUser={ADMIN_USER} skipInitialRefresh>
+        <UserManagementPanel />
+      </AuthProvider>,
+    );
+
+    expect(screen.getByRole('status')).toHaveTextContent('Loading user directory...');
+    expect(await screen.findByRole('alert')).toHaveTextContent('NETWORK_ERROR');
+  });
 });

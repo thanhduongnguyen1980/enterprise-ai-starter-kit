@@ -74,20 +74,12 @@ export function UserDetailModal({
   const badges = (
     <>
       {detail && <StatusBadge tone={userStatusBadgeTone(detail.status)}>{detail.status}</StatusBadge>}
-      {detail?.lockType === 'PERMANENT_ADMIN' && (
-        <span className="rounded-full bg-red-50 px-2.5 py-0.5 text-xs font-semibold text-red-700 ring-1 ring-inset ring-red-200">
-          Admin Locked
-        </span>
-      )}
+      {detail?.lockType === 'PERMANENT_ADMIN' && <StatusBadge tone="danger">Admin Locked</StatusBadge>}
       {detail?.lockType === 'TEMPORARY_BRUTE_FORCE' && (
         <StatusBadge tone="warning">Brute-Force Lockout</StatusBadge>
       )}
       {detail?.mustChangePassword && <StatusBadge tone="warning">Must Change Password</StatusBadge>}
-      {!canAdmin && (
-        <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700">
-          Read-Only Audit Mode
-        </span>
-      )}
+      {!canAdmin && <StatusBadge tone="neutral">Read-Only Audit Mode</StatusBadge>}
     </>
   );
 
@@ -109,7 +101,7 @@ export function UserDetailModal({
       onClose={onClose}
     >
       <nav
-        className="mt-4 flex flex-wrap gap-1 border-b border-slate-200 pb-3"
+        className="mt-4 flex flex-wrap gap-6 border-b border-slate-200"
         aria-label="User detail sections"
       >
         {tabs.map((tab) => (
@@ -121,10 +113,11 @@ export function UserDetailModal({
               setError(null);
               setSuccessMessage(null);
             }}
-            className={`rounded-lg px-3 py-1.5 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${
+            aria-current={activeTab === tab.id ? 'page' : undefined}
+            className={`-mb-px border-b-2 pb-2.5 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 ${
               activeTab === tab.id
-                ? 'bg-blue-700 text-white'
-                : 'text-slate-700 hover:bg-slate-100'
+                ? 'border-blue-700 font-semibold text-slate-900'
+                : 'border-transparent font-normal text-slate-600 hover:text-slate-900'
             }`}
           >
             {tab.label}
@@ -141,7 +134,7 @@ export function UserDetailModal({
       {successMessage && (
         <div
           role="status"
-          className="mt-4 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-900"
+          className="mt-4 rounded border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-900"
         >
           {successMessage}
         </div>

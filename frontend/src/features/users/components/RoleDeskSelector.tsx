@@ -29,9 +29,9 @@ export function RoleSelector({
           return (
             <label
               key={role.roleId}
-              className={`flex items-start gap-2.5 rounded-lg border p-3 text-sm transition-colors ${
+              className={`flex items-start gap-2.5 rounded border p-2.5 text-sm transition-colors ${
                 checked
-                  ? 'border-blue-600 bg-blue-50/70'
+                  ? 'border-blue-700 bg-blue-50/50'
                   : 'border-slate-200 bg-white hover:bg-slate-50'
               } ${readOnly ? 'opacity-75' : 'cursor-pointer'}`}
             >
@@ -92,7 +92,7 @@ export function DeskSelector({
             return (
               <label
                 key={desk.deskId}
-                className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-800"
+                className="inline-flex cursor-pointer items-center gap-2 rounded border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-800"
               >
                 <input
                   type="checkbox"
@@ -113,9 +113,9 @@ export function DeskSelector({
             return (
               <label
                 key={desk.deskId}
-                className={`flex items-start gap-2.5 rounded-lg border p-3 text-sm transition-colors ${
+                className={`flex items-start gap-2.5 rounded border p-2.5 text-sm transition-colors ${
                   checked
-                    ? 'border-emerald-600 bg-emerald-50/70'
+                    ? 'border-emerald-600 bg-emerald-50/50'
                     : 'border-slate-200 bg-white hover:bg-slate-50'
                 } ${readOnly ? 'opacity-75' : 'cursor-pointer'}`}
               >

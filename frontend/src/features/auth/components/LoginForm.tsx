@@ -89,13 +89,13 @@ export function LoginForm({ onSubmit, notice }: LoginFormProps) {
   }
 
   return (
-    <div className="flex min-h-screen flex-col justify-center bg-slate-100 px-4 py-12 sm:px-6 lg:px-8">
+    <div className="flex min-h-screen flex-col justify-center bg-slate-50 px-4 py-12 sm:px-6 lg:px-8">
       <div className="mx-auto w-full max-w-md">
         <div className="mb-6 text-center">
-          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-blue-700 text-lg font-bold tracking-tight text-white shadow-sm">
+          <div className="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded bg-blue-700 text-sm font-bold tracking-tight text-white">
             TFX
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+          <h1 className="text-xl font-semibold tracking-tight text-slate-900">
             Treasury FX Engine
           </h1>
           <p className="mt-1 text-sm text-slate-600">
@@ -103,11 +103,11 @@ export function LoginForm({ onSubmit, notice }: LoginFormProps) {
           </p>
         </div>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+        <div className="border border-slate-200 bg-white p-6 sm:p-8">
           {notice && (
             <div
               role="status"
-              className="mb-5 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900"
+              className="mb-5 rounded border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900"
             >
               {notice}
             </div>
@@ -173,12 +173,12 @@ export function LoginForm({ onSubmit, notice }: LoginFormProps) {
                 disabled={isSubmitting}
                 required
                 className={[
-                  'block w-full rounded-lg border bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400',
-                  'transition-colors focus:outline-none focus:ring-2 focus:ring-offset-0',
+                  'block h-8 w-full rounded border bg-white px-2.5 text-sm text-slate-900 placeholder:text-slate-400',
+                  'transition-colors focus:outline-none focus:ring-1 focus:ring-offset-0',
                   'disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500',
                   fieldErrors.password
                     ? 'border-red-500 focus:border-red-600 focus:ring-red-200'
-                    : 'border-slate-300 focus:border-blue-600 focus:ring-blue-100',
+                    : 'border-slate-300 focus:border-blue-700 focus:ring-blue-700',
                 ].join(' ')}
               />
               {fieldErrors.password && (
@@ -203,7 +203,7 @@ export function LoginForm({ onSubmit, notice }: LoginFormProps) {
             </Button>
           </form>
 
-          <div className="mt-6 border-t border-slate-100 pt-4 text-xs text-slate-500">
+          <div className="mt-6 border-t border-slate-200 pt-4 text-xs text-slate-600">
             Protected by ISO/IEC 27001 session controls: RS256 in-memory access tokens, rotating
             HttpOnly cookies, and automated lockout after repeated failed attempts.
           </div>

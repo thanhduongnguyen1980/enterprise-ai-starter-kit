@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Button } from '../../../components/ui/Button';
 import { ErrorBanner } from '../../../components/ui/ErrorBanner';
+import { PageHeader } from '../../../components/ui/PageHeader';
 import { StatusBadge } from '../../../components/ui/StatusBadge';
 import { formatUtcDateTime } from '../../../lib/formatUtcDate';
 import { useAuth } from '../../auth/context/AuthProvider';
@@ -19,6 +20,9 @@ import {
 import { CreateUserModal } from './CreateUserModal';
 import { OneTimePasswordBanner } from './OneTimePasswordBanner';
 import { UserDetailModal, type UserDetailTab } from './UserDetailModal';
+
+const FILTER_INPUT_CLASSES =
+  'mt-1 block h-8 w-full rounded border border-slate-300 bg-white px-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-700 focus:outline-none focus:ring-1 focus:ring-blue-700';
 
 export function UserManagementPanel() {
   const { user, hasAuthority } = useAuth();
@@ -93,122 +97,114 @@ export function UserManagementPanel() {
   }
 
   return (
-    <div className="space-y-6">
-      <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <div className="flex items-center gap-2">
-              <p className="text-xs font-semibold uppercase tracking-wider text-blue-700">
-                Identity & Access Administration
-              </p>
-              {!canAdmin && (
-                <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700">
-                  Read-Only (Auditor)
-                </span>
-              )}
-            </div>
-            <h2 className="mt-1 text-xl font-bold text-slate-900">User Management</h2>
-            <p className="text-sm text-slate-600">
-              Manage institutional accounts, RBAC role assignments (SoD enforced), desk scopes,
-              lockout controls, and audit trails.
-            </p>
-          </div>
-          {canCreateUser && <Button onClick={() => setShowCreateModal(true)}>+ Create User</Button>}
+    <div className="space-y-5">
+      <PageHeader
+        title={
+          <span className="flex flex-wrap items-center gap-2">
+            <span>User Management</span>
+            {!canAdmin && <StatusBadge tone="neutral">Read-Only (Auditor)</StatusBadge>}
+          </span>
+        }
+        subtitle="Identity & Access Administration — Manage institutional accounts, RBAC role assignments (SoD enforced), desk scopes, lockout controls, and audit trails."
+        actions={
+          canCreateUser ? (
+            <Button onClick={() => setShowCreateModal(true)}>+ Create User</Button>
+          ) : undefined
+        }
+      />
+
+      <form
+        onSubmit={handleSearchSubmit}
+        className="grid grid-cols-1 gap-3 border-b border-slate-200 bg-white pb-4 sm:grid-cols-2 lg:grid-cols-6"
+      >
+        <div className="lg:col-span-2">
+          <label htmlFor="user-search-query" className="block text-xs font-medium text-slate-600">
+            Search (username, name, email)
+          </label>
+          <input
+            id="user-search-query"
+            type="text"
+            placeholder="e.g. trader_hcm, @tfx.local..."
+            value={queryInput}
+            onChange={(e) => setQueryInput(e.target.value)}
+            className={FILTER_INPUT_CLASSES}
+          />
         </div>
 
-        <form
-          onSubmit={handleSearchSubmit}
-          className="mt-6 grid gap-3 border-t border-slate-100 pt-5 sm:grid-cols-2 lg:grid-cols-6"
-        >
-          <div className="lg:col-span-2">
-            <label htmlFor="user-search-query" className="block text-xs font-medium text-slate-600">
-              Search (username, name, email)
-            </label>
-            <input
-              id="user-search-query"
-              type="text"
-              placeholder="e.g. trader_hcm, @tfx.local..."
-              value={queryInput}
-              onChange={(e) => setQueryInput(e.target.value)}
-              className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-100"
-            />
-          </div>
+        <div>
+          <label htmlFor="user-filter-status" className="block text-xs font-medium text-slate-600">
+            Status
+          </label>
+          <select
+            id="user-filter-status"
+            value={statusFilter}
+            onChange={(e) => {
+              setStatusFilter(parseUserStatusFilter(e.target.value));
+              setPage(0);
+            }}
+            className={FILTER_INPUT_CLASSES}
+          >
+            <option value="">All Statuses</option>
+            <option value="ACTIVE">ACTIVE</option>
+            <option value="LOCKED">LOCKED</option>
+            <option value="DISABLED">DISABLED</option>
+          </select>
+        </div>
 
-          <div>
-            <label htmlFor="user-filter-status" className="block text-xs font-medium text-slate-600">
-              Status
-            </label>
-            <select
-              id="user-filter-status"
-              value={statusFilter}
-              onChange={(e) => {
-                setStatusFilter(parseUserStatusFilter(e.target.value));
-                setPage(0);
-              }}
-              className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-100"
-            >
-              <option value="">All Statuses</option>
-              <option value="ACTIVE">ACTIVE</option>
-              <option value="LOCKED">LOCKED</option>
-              <option value="DISABLED">DISABLED</option>
-            </select>
-          </div>
+        <div>
+          <label htmlFor="user-filter-role" className="block text-xs font-medium text-slate-600">
+            Role
+          </label>
+          <select
+            id="user-filter-role"
+            value={roleFilter}
+            onChange={(e) => {
+              setRoleFilter(e.target.value);
+              setPage(0);
+            }}
+            className={FILTER_INPUT_CLASSES}
+          >
+            <option value="">All Roles</option>
+            {roles.map((r) => (
+              <option key={r.roleId} value={r.code}>
+                {r.code}
+              </option>
+            ))}
+          </select>
+        </div>
 
-          <div>
-            <label htmlFor="user-filter-role" className="block text-xs font-medium text-slate-600">
-              Role
-            </label>
-            <select
-              id="user-filter-role"
-              value={roleFilter}
-              onChange={(e) => {
-                setRoleFilter(e.target.value);
-                setPage(0);
-              }}
-              className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-100"
-            >
-              <option value="">All Roles</option>
-              {roles.map((r) => (
-                <option key={r.roleId} value={r.code}>
-                  {r.code}
-                </option>
-              ))}
-            </select>
-          </div>
+        <div>
+          <label htmlFor="user-sort-by" className="block text-xs font-medium text-slate-600">
+            Sort By
+          </label>
+          <select
+            id="user-sort-by"
+            value={`${sortBy}:${sortDir}`}
+            onChange={(e) => {
+              const parsed = parseUserSortOption(e.target.value);
+              setSortBy(parsed.sortBy);
+              setSortDir(parsed.sortDir);
+              setPage(0);
+            }}
+            className={FILTER_INPUT_CLASSES}
+          >
+            <option value="createdAtUtc:DESC">Newest First</option>
+            <option value="username:ASC">Username (A-Z)</option>
+            <option value="fullName:ASC">Full Name (A-Z)</option>
+            <option value="status:ASC">Status</option>
+            <option value="lastLoginAtUtc:DESC">Recent Login</option>
+          </select>
+        </div>
 
-          <div>
-            <label htmlFor="user-sort-by" className="block text-xs font-medium text-slate-600">
-              Sort By
-            </label>
-            <select
-              id="user-sort-by"
-              value={`${sortBy}:${sortDir}`}
-              onChange={(e) => {
-                const parsed = parseUserSortOption(e.target.value);
-                setSortBy(parsed.sortBy);
-                setSortDir(parsed.sortDir);
-                setPage(0);
-              }}
-              className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-100"
-            >
-              <option value="createdAtUtc:DESC">Newest First</option>
-              <option value="username:ASC">Username (A-Z)</option>
-              <option value="fullName:ASC">Full Name (A-Z)</option>
-              <option value="status:ASC">Status</option>
-              <option value="lastLoginAtUtc:DESC">Recent Login</option>
-            </select>
-          </div>
-
-          <div className="flex items-end gap-2">
-            <Button type="submit" fullWidth>
-              Search
-            </Button>
-            <Button variant="secondary" onClick={handleResetFilters}>
-              Reset
-            </Button>
-          </div>
-        </form>
-      </section>
+        <div className="flex items-end gap-2">
+          <Button type="submit" fullWidth>
+            Search
+          </Button>
+          <Button variant="secondary" onClick={handleResetFilters}>
+            Reset
+          </Button>
+        </div>
+      </form>
 
       {credentialNotice && (
         <OneTimePasswordBanner
@@ -220,72 +216,80 @@ export function UserManagementPanel() {
       {catalogError && <ErrorBanner problem={catalogError} />}
       {error && <ErrorBanner problem={error} />}
 
-      <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+      <section>
         {loading ? (
-          <div role="status" className="py-10 text-center text-sm text-slate-500">
+          <div role="status" className="py-10 text-center text-sm text-slate-600">
             Loading user directory...
           </div>
         ) : !userPage || userPage.items.length === 0 ? (
-          <div className="rounded-lg border border-dashed border-slate-200 py-10 text-center text-sm text-slate-500">
+          <div className="border-b border-slate-200 py-10 text-center text-sm text-slate-600">
             No users matched the current filter criteria.
           </div>
         ) : (
           <>
-            <div className="overflow-x-auto">
+            <div className="w-full overflow-x-auto">
               <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
-                <thead>
-                  <tr className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                    <th className="py-2.5 pr-4">User</th>
-                    <th className="px-3 py-2.5">Roles</th>
-                    <th className="px-3 py-2.5">Desks</th>
-                    <th className="px-3 py-2.5">Status</th>
-                    <th className="px-3 py-2.5">Last Login (UTC)</th>
-                    <th className="py-2.5 pl-3 text-right">Actions</th>
+                <thead className="border-b border-slate-200 bg-white text-xs font-semibold uppercase tracking-wider text-slate-600">
+                  <tr>
+                    <th scope="col" className="py-2.5 pr-4">
+                      User
+                    </th>
+                    <th scope="col" className="px-3 py-2.5">
+                      Roles
+                    </th>
+                    <th scope="col" className="hidden px-3 py-2.5 md:table-cell">
+                      Desks
+                    </th>
+                    <th scope="col" className="px-3 py-2.5">
+                      Status
+                    </th>
+                    <th scope="col" className="hidden px-3 py-2.5 text-right md:table-cell">
+                      Last Login (UTC)
+                    </th>
+                    <th scope="col" className="py-2.5 pl-3 text-right">
+                      Actions
+                    </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-slate-200 text-slate-800">
                   {userPage.items.map((row) => (
-                    <tr key={row.userId} className="hover:bg-slate-50/70">
-                      <td className="py-3 pr-4">
+                    <tr key={row.userId} className="h-10 hover:bg-slate-50">
+                      <td className="py-2.5 pr-4">
                         <div className="font-semibold text-slate-900">{row.fullName}</div>
                         <div className="font-mono text-xs text-slate-600">{row.username}</div>
-                        <div className="text-xs text-slate-500">{row.email}</div>
+                        <div className="text-xs text-slate-600">{row.email}</div>
                       </td>
-                      <td className="px-3 py-3">
+                      <td className="px-3 py-2.5">
                         <div className="flex flex-wrap gap-1">
                           {row.roles.map((r) => (
-                            <span
-                              key={r}
-                              className="rounded bg-blue-50 px-2 py-0.5 text-xs font-semibold text-blue-800 ring-1 ring-inset ring-blue-200"
-                            >
+                            <StatusBadge key={r} tone="info">
                               {r}
-                            </span>
+                            </StatusBadge>
                           ))}
                         </div>
                       </td>
-                      <td className="px-3 py-3">
+                      <td className="hidden px-3 py-2.5 md:table-cell">
                         {row.desks.length > 0 ? (
                           <div className="flex flex-wrap gap-1">
                             {row.desks.map((d) => (
-                              <span
-                                key={d.deskId}
-                                className="rounded bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-800 ring-1 ring-inset ring-emerald-200"
-                              >
+                              <StatusBadge key={d.deskId} tone="success">
                                 {d.code}
-                              </span>
+                              </StatusBadge>
                             ))}
                           </div>
                         ) : (
                           <span className="text-xs text-slate-400">Global</span>
                         )}
                       </td>
-                      <td className="px-3 py-3">
+                      <td className="px-3 py-2.5">
                         <div className="flex flex-col items-start gap-1">
                           <StatusBadge tone={userStatusBadgeTone(row.status)}>
                             {row.status}
                           </StatusBadge>
                           {row.lockType === 'PERMANENT_ADMIN' && (
-                            <span className="text-[11px] font-medium text-red-700">Admin Locked</span>
+                            <span className="text-[11px] font-medium text-red-700">
+                              Admin Locked
+                            </span>
                           )}
                           {row.lockType === 'TEMPORARY_BRUTE_FORCE' && (
                             <span className="text-[11px] font-medium text-amber-700">
@@ -299,10 +303,10 @@ export function UserManagementPanel() {
                           )}
                         </div>
                       </td>
-                      <td className="whitespace-nowrap px-3 py-3 font-mono text-xs tabular-nums text-slate-600">
+                      <td className="hidden whitespace-nowrap px-3 py-2.5 text-right font-mono text-xs tabular-nums text-slate-600 md:table-cell">
                         {row.lastLoginAtUtc ? formatUtcDateTime(row.lastLoginAtUtc) : 'Never'}
                       </td>
-                      <td className="whitespace-nowrap py-3 pl-3 text-right">
+                      <td className="whitespace-nowrap py-2.5 pl-3 text-right">
                         <div className="inline-flex flex-wrap justify-end gap-1.5">
                           <Button
                             variant="secondary"
@@ -326,8 +330,8 @@ export function UserManagementPanel() {
               </table>
             </div>
 
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-4 text-xs text-slate-600">
-              <span>
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-3 text-xs text-slate-600">
+              <span className="tabular-nums">
                 Page {userPage.page + 1} of {Math.max(1, userPage.totalPages)} (
                 {userPage.totalElements} users)
               </span>
