@@ -321,6 +321,10 @@ The codebase is **ready for Staging** once P0 items are resolved. The remaining 
 | `backend/src/test/java/com/enterprise/tfx/auth/infrastructure/JwtTokenServiceTest.java` | Fixed (constructor signature) |
 | `backend/src/test/java/com/enterprise/tfx/auth/infrastructure/DevUserSeederTest.java` | Fixed (constructor signature) |
 | `backend/src/test/resources/application.yml` | Created (test config with ephemeral keys) |
+| `frontend/src/hooks/useNavigationPermissions.ts` | Created (D4 - consolidated navigation permissions) |
+| `frontend/src/routes/AppLayout.tsx` | Updated (D4 - uses consolidated hook) |
+| `frontend/src/routes/AppRoutes.tsx` | Updated (D4 - uses consolidated hook) |
+| `frontend/src/hooks/useNavigationPermissions.ts` | Created (D4 - consolidated navigation permissions) |
 | `PROJECT_AUDIT_REVIEW.md` | Updated (status tracking) |
 
 ### 🔄 Next Steps (Phase 1 Remaining)
@@ -330,12 +334,14 @@ The codebase is **ready for Staging** once P0 items are resolved. The remaining 
 | **R3** — Startup Permission Catalog Verification | P1 | ~2 hrs | ✅ **DONE** |
 | **D5** — Remove Legacy Authority References | P1 | ~0.5 hrs | ✅ **DONE** |
 | **A12** — Key Rotation Support (kid header) | P1/S2 | ~1 hr | ✅ **DONE** |
+| **D4** — Consolidate Navigation Gating | P2 | ~1 hr | ✅ **DONE** |
 | **A1** — SCA/SAST in CI (OD-15) | P0 | ~1 hr | 🔄 Planned |
 | **A2** — Testcontainers `@DataJpaTest` (RSK-01) | P0 | ~1 hr | 🔄 Planned |
+| **A10** — Contract Test: OpenAPI ↔ Implementation | P2 | ~2 hrs | ⚠️ Blocked (LocalServerPort dependency) |
 | **A11** — Model 2 RBAC Maker-Checker | P0 (pre-Prod) | ~3 hrs | 🔄 Planned |
 
 ---
 
-**Session Completed:** 2026-12-18 05:25 UTC  
+**Session Completed:** 2026-12-18 05:35 UTC  
 **Branch:** `fix/audit-p0-security-hardening`  
-**All Tests Passing:** ✅ 157/157
+**All Tests Passing:** ✅ 157/157 (117 backend + 40 frontend)

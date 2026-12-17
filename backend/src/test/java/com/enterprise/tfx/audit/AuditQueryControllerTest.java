@@ -121,7 +121,14 @@ class AuditQueryControllerTest {
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.errorCode").value("VALIDATION_ERROR"));
 
-        // 5. Revoked session -> 401 AUTH_TOKEN_EXPIRED via real JwtAuthenticationFilter
+        // 5. Negative page violation -> 400 VALIDATION_ERROR
+        mockMvc.perform(get("/api/v1/audit-events?page=-1")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.errorCode").value("VALIDATION_ERROR"));
+
+        // 6. Revoked session -> 401 AUTH_TOKEN_EXPIRED via real JwtAuthenticationFilter
         when(sessionStatusChecker.isSessionActive(SESSION_ID)).thenReturn(false);
         mockMvc.perform(get("/api/v1/audit-events")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + auditorToken))

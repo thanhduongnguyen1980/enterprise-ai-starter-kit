@@ -165,7 +165,7 @@ export function LoginForm({ onSubmit, notice }: LoginFormProps) {
                 TFX
               </div>
               <span className="text-sm font-semibold text-ink-secondary">
-                Treasury FX Engine
+                Treasury FX @Nguyen Thanh Duong
               </span>
             </div>
             <h1 className="mt-4 text-2xl font-semibold tracking-tight text-ink">Sign in</h1>

@@ -178,6 +178,13 @@ class ReferenceDataControllerTest {
                         .content("{\"stpEnabled\":true,\"stpMaxAmountVnd\":\"-500\",\"expectedVersion\":1}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errorCode").value("VALIDATION_ERROR"));
+
+        // Invalid negative page -> 400 VALIDATION_ERROR
+        mockMvc.perform(get("/api/v1/reference-data/counterparties?page=-1")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.errorCode").value("VALIDATION_ERROR"));
     }
 
     @Test

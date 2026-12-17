@@ -12,7 +12,7 @@ import {
 } from '@fluentui/react-icons';
 import { useState, type ReactNode } from 'react';
 import { Button } from '../components/ui/Button';
-import { useAuth } from '../features/auth/context/AuthProvider';
+import { useNavigationPermissions } from '../hooks/useNavigationPermissions';
 import { useRouter } from './RouterContext';
 
 export interface AppLayoutProps {
@@ -69,16 +69,10 @@ const useStyles = makeStyles({
 
 export function AppLayout({ children, onSignOut }: AppLayoutProps) {
   const styles = useStyles();
-  const { user, hasAuthority } = useAuth();
+  const { canReadFxDeals, canReadRefData, canReadUsers, canReadRoles, mustChangePassword, user } = useNavigationPermissions();
   const { pathname, navigate } = useRouter();
   const [signingOut, setSigningOut] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
-
-  const canReadFxDeals = hasAuthority('FX_DEAL_READ') || hasAuthority('FX_DEAL_GLOBAL_READ');
-  const canReadRefData = hasAuthority('REF_DATA_READ');
-  const canReadUsers = hasAuthority('USER_READ');
-  const canReadRoles = hasAuthority('ROLE_READ');
-  const mustChangePassword = user?.mustChangePassword ?? false;
 
   const navItems: NavItem[] = [
     { path: '/', label: 'Sessions & Profile', icon: <PersonAccounts20Regular /> },
