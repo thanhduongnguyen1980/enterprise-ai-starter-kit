@@ -47,7 +47,7 @@ export function OneTimePasswordBanner({ notice, onDismiss }: OneTimePasswordBann
           <span className="text-xs font-semibold text-ink-muted">Temporary Password:</span>
           <code
             data-testid="one-time-temporary-password"
-            className="select-all rounded bg-surface-subtle px-2 py-0.5 font-mono text-sm font-bold text-ink"
+            className="min-w-0 select-all break-all rounded bg-surface-subtle px-2 py-0.5 font-mono text-sm font-bold text-ink"
           >
             {notice.temporaryPassword}
           </code>

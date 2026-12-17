@@ -213,11 +213,11 @@ export function CreateUserModal({ roles, desks, onCreated, onClose }: CreateUser
           }
         />
 
-        <div className="flex items-center justify-end gap-2 border-t border-stroke pt-4">
-          <Button variant="secondary" onClick={onClose} disabled={submitting}>
+        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-stroke pt-4">
+          <Button variant="secondary" size="small" onClick={onClose} disabled={submitting}>
             Cancel
           </Button>
-          <Button type="submit" icon={<PersonAdd20Regular />} disabled={submitting}>
+          <Button type="submit" size="small" icon={<PersonAdd20Regular />} disabled={submitting}>
             {submitting ? 'Creating user...' : 'Create User'}
           </Button>
         </div>

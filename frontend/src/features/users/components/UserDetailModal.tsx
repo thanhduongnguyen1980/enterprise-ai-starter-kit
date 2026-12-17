@@ -1,4 +1,4 @@
-import { Spinner, Tab, TabList, Tag } from '@fluentui/react-components';
+import { Spinner, Tab, TabList, Tag, makeStyles } from '@fluentui/react-components';
 import {
   Desktop20Regular,
   History20Regular,
@@ -40,6 +40,12 @@ export interface UserDetailModalProps {
   onClose: () => void;
 }
 
+const useStyles = makeStyles({
+  tabList: {
+    flexWrap: 'wrap',
+  },
+});
+
 export function UserDetailModal({
   userId,
   initialTab = 'overview',
@@ -52,6 +58,7 @@ export function UserDetailModal({
   onCredentialIssued,
   onClose,
 }: UserDetailModalProps) {
+  const styles = useStyles();
   const [activeTab, setActiveTab] = useState<UserDetailTab>(
     initialTab === 'security' && !canAdmin ? 'overview' : initialTab,
   );
@@ -109,7 +116,7 @@ export function UserDetailModal({
       badges={badges}
       subtitle={
         detail ? (
-          <p className="mt-1 font-mono text-xs text-ink-muted">
+          <p className="mt-1 break-all font-mono text-xs text-ink-muted sm:break-normal">
             ID: {detail.userId} · Version: v{detail.version} · Failed Attempts:{' '}
             {detail.failedLoginAttempts}
           </p>
@@ -122,6 +129,7 @@ export function UserDetailModal({
       <div className="mt-2 border-b border-stroke">
         <TabList
           size="small"
+          className={styles.tabList}
           aria-label="User detail sections"
           selectedValue={activeTab}
           onTabSelect={(_ev, data) => {

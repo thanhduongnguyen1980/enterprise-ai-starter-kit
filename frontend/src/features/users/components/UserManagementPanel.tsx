@@ -153,9 +153,9 @@ export function UserManagementPanel() {
 
       <form
         onSubmit={handleSearchSubmit}
-        className="flex flex-wrap items-end gap-3 border-b border-stroke bg-surface pb-3"
+        className="grid grid-cols-1 gap-2.5 border-b border-stroke bg-surface pb-3 sm:grid-cols-2 lg:flex lg:flex-wrap lg:items-end"
       >
-        <div className="min-w-[220px] flex-1">
+        <div className="min-w-0 sm:col-span-2 lg:min-w-[220px] lg:flex-1">
           <label htmlFor="user-search-query" className="block text-xs font-medium text-ink-muted">
             Search (username, name, email)
           </label>
@@ -171,7 +171,7 @@ export function UserManagementPanel() {
           />
         </div>
 
-        <div className="w-36">
+        <div className="w-full lg:w-36">
           <label htmlFor="user-filter-status" className="block text-xs font-medium text-ink-muted">
             Status
           </label>
@@ -192,7 +192,7 @@ export function UserManagementPanel() {
           </FluentSelect>
         </div>
 
-        <div className="w-44">
+        <div className="w-full lg:w-44">
           <label htmlFor="user-filter-role" className="block text-xs font-medium text-ink-muted">
             Role
           </label>
@@ -215,7 +215,7 @@ export function UserManagementPanel() {
           </FluentSelect>
         </div>
 
-        <div className="w-40">
+        <div className="w-full lg:w-40">
           <label htmlFor="user-sort-by" className="block text-xs font-medium text-ink-muted">
             Sort By
           </label>
@@ -239,7 +239,7 @@ export function UserManagementPanel() {
           </FluentSelect>
         </div>
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-1.5 sm:justify-end lg:justify-start">
           <Button type="submit" size="small" variant="secondary" icon={<Search20Regular />}>
             Search
           </Button>
@@ -274,8 +274,8 @@ export function UserManagementPanel() {
           </div>
         ) : (
           <>
-            <div className="w-full overflow-x-auto">
-              <Table size="small" aria-label="User directory">
+            <div className="w-full max-w-full overflow-x-auto">
+              <Table size="small" aria-label="User directory" className="min-w-full">
                 <TableHeader>
                   <TableRow>
                     <TableHeaderCell>User</TableHeaderCell>
@@ -292,9 +292,9 @@ export function UserManagementPanel() {
                   {userPage.items.map((row) => (
                     <TableRow key={row.userId}>
                       <TableCell>
-                        <div className="py-1.5">
+                        <div className="min-w-[140px] py-1.5">
                           <div className="font-semibold text-ink">{row.fullName}</div>
-                          <div className="font-mono text-xs text-ink-muted">
+                          <div className="break-all font-mono text-xs text-ink-muted sm:break-normal">
                             {row.username} · {row.email}
                           </div>
                         </div>

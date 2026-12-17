@@ -128,11 +128,11 @@ export function CreateRoleModal({ onCreated, onClose }: CreateRoleModalProps) {
           disabled={submitting}
         />
 
-        <div className="flex justify-end gap-2 border-t border-stroke pt-3">
-          <Button type="button" variant="secondary" disabled={submitting} onClick={onClose}>
+        <div className="flex flex-wrap justify-end gap-2 border-t border-stroke pt-3">
+          <Button type="button" variant="secondary" size="small" disabled={submitting} onClick={onClose}>
             Cancel
           </Button>
-          <Button type="submit" icon={<Add20Regular />} disabled={submitting}>
+          <Button type="submit" size="small" icon={<Add20Regular />} disabled={submitting}>
             {submitting ? 'Creating role...' : 'Create Role'}
           </Button>
         </div>

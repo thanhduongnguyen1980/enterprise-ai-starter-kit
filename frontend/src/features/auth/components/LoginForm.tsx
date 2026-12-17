@@ -61,8 +61,7 @@ const useStyles = makeStyles({
   },
   authPanel: {
     backgroundColor: tokens.colorNeutralBackground1,
-    borderRadius: tokens.borderRadiusLarge,
-    boxShadow: tokens.shadow16,
+    borderRadius: tokens.borderRadiusMedium,
   },
 });
 

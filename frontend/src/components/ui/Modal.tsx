@@ -25,10 +25,28 @@ export interface ModalProps {
 
 const useStyles = makeStyles({
   surface: {
-    width: 'calc(100vw - 32px)',
+    boxSizing: 'border-box',
+    width: 'calc(100vw - 24px)',
+    minWidth: 0,
     maxHeight: '92vh',
     overflowY: 'auto',
     borderRadius: tokens.borderRadiusMedium,
+    borderTopWidth: tokens.strokeWidthThin,
+    borderRightWidth: tokens.strokeWidthThin,
+    borderBottomWidth: tokens.strokeWidthThin,
+    borderLeftWidth: tokens.strokeWidthThin,
+    borderTopStyle: 'solid',
+    borderRightStyle: 'solid',
+    borderBottomStyle: 'solid',
+    borderLeftStyle: 'solid',
+    borderTopColor: tokens.colorNeutralStroke2,
+    borderRightColor: tokens.colorNeutralStroke2,
+    borderBottomColor: tokens.colorNeutralStroke2,
+    borderLeftColor: tokens.colorNeutralStroke2,
+    boxShadow: tokens.shadow16,
+    '@media (max-width: 639px)': {
+      padding: tokens.spacingHorizontalL,
+    },
   },
   surfaceMedium: {
     maxWidth: '42rem',
@@ -43,6 +61,7 @@ const useStyles = makeStyles({
     paddingBottom: tokens.spacingVerticalM,
   },
   content: {
+    minWidth: 0,
     overflowY: 'visible',
   },
 });
@@ -91,9 +110,9 @@ export function Modal({
               />
             }
           >
-            <div className="space-y-1 pr-2">
+            <div className="min-w-0 space-y-1 pr-2">
               <div className="flex flex-wrap items-center gap-2">
-                <span>{title}</span>
+                <span className="break-words">{title}</span>
                 {badges}
               </div>
               {subtitle}

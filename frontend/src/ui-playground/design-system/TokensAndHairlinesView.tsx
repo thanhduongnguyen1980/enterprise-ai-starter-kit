@@ -89,7 +89,7 @@ export function TokensAndHairlinesView() {
         </h2>
         <div className="grid grid-cols-1 divide-y divide-stroke border-y border-stroke md:grid-cols-3 md:divide-x md:divide-y-0">
           <div className="p-4">
-            <div className="text-xs font-semibold uppercase tracking-wider text-ink-muted">
+            <div className="text-xs font-semibold text-ink-muted">
               Full-Bleed Regions
             </div>
             <div className="mt-2 flex items-center gap-2">
@@ -99,7 +99,7 @@ export function TokensAndHairlinesView() {
             <p className="mt-2 text-xs text-ink-muted">Tables, CommandBars, App Shell rails.</p>
           </div>
           <div className="p-4">
-            <div className="text-xs font-semibold uppercase tracking-wider text-ink-muted">
+            <div className="text-xs font-semibold text-ink-muted">
               Interactive Controls
             </div>
             <div className="mt-2 flex items-center gap-2">
@@ -109,7 +109,7 @@ export function TokensAndHairlinesView() {
             <p className="mt-2 text-xs text-ink-muted">Buttons, inputs, selects, status badges.</p>
           </div>
           <div className="p-4">
-            <div className="text-xs font-semibold uppercase tracking-wider text-ink-muted">
+            <div className="text-xs font-semibold text-ink-muted">
               Floating Overlays Only
             </div>
             <div className="mt-2 flex items-center gap-2">

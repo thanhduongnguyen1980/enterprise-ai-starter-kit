@@ -199,17 +199,21 @@ export function SessionPanel() {
               No active sessions found.
             </div>
           ) : (
-            <div className="w-full overflow-x-auto">
-              <Table size="small" aria-label="Active sessions">
+            <div className="w-full max-w-full overflow-x-auto">
+              <Table size="small" aria-label="Active sessions" className="min-w-full">
                 <TableHeader>
                   <TableRow>
                     <TableHeaderCell>Session</TableHeaderCell>
-                    <TableHeaderCell className="text-right">Issued (UTC)</TableHeaderCell>
-                    <TableHeaderCell className="hidden text-right md:table-cell">
+                    <TableHeaderCell className="text-right [&>*]:justify-end">
+                      Issued (UTC)
+                    </TableHeaderCell>
+                    <TableHeaderCell className="hidden text-right md:table-cell [&>*]:justify-end">
                       Expires (UTC)
                     </TableHeaderCell>
                     <TableHeaderCell className="hidden md:table-cell">Client IP</TableHeaderCell>
-                    <TableHeaderCell className="text-right">Action</TableHeaderCell>
+                    <TableHeaderCell className="text-right [&>*]:justify-end">
+                      Action
+                    </TableHeaderCell>
                   </TableRow>
                 </TableHeader>
                 <TableBody>

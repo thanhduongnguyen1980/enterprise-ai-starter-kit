@@ -101,8 +101,8 @@ export function UserSessionsTab({
   }
 
   return (
-    <div className="w-full overflow-x-auto">
-      <Table size="small" aria-label="User active sessions">
+    <div className="w-full max-w-full overflow-x-auto">
+      <Table size="small" aria-label="User active sessions" className="min-w-full">
         <TableHeader>
           <TableRow>
             <TableHeaderCell>Session</TableHeaderCell>
