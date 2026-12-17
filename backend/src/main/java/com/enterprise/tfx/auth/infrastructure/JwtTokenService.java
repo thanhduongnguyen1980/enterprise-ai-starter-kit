@@ -51,6 +51,7 @@ public class JwtTokenService implements JwtTokenProvider, JwtTokenVerifier {
     private final Clock clock;
     private final PrivateKey privateKey;
     private final PublicKey publicKey;
+    private final boolean usingEphemeralKeys;
 
     public JwtTokenService(AuthProperties authProperties, ObjectMapper objectMapper, Clock clock) {
         this.authProperties = authProperties;
@@ -60,6 +61,11 @@ public class JwtTokenService implements JwtTokenProvider, JwtTokenVerifier {
         KeyPair keyPair = loadOrGenerateKeyPair(authProperties);
         this.privateKey = keyPair.getPrivate();
         this.publicKey = keyPair.getPublic();
+        this.usingEphemeralKeys = authProperties.rsaPrivateKeyPem() == null || authProperties.rsaPrivateKeyPem().isBlank();
+    }
+
+    public boolean isUsingEphemeralKeys() {
+        return usingEphemeralKeys;
     }
 
     @Override
