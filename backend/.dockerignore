@@ -1,4 +1,10 @@
-target/
-.git/
+.git
+.github
+.mvn/wrapper/maven-wrapper.jar
+**/target/
+frontend/
+docs/
+*.md
+.DS_Store
 .env*
 *.log
