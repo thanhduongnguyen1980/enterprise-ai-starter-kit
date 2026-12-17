@@ -134,4 +134,20 @@ public class CurrencyPairEntity {
     public Instant getUpdatedAtUtc() {
         return updatedAtUtc;
     }
+
+    public void update(
+            int spotLagDays,
+            int rateScale,
+            BigDecimal marketReferenceRate,
+            int maxToleranceBps,
+            ReferenceDataStatus status,
+            Instant now
+    ) {
+        this.spotLagDays = spotLagDays;
+        this.rateScale = rateScale;
+        this.marketReferenceRate = marketReferenceRate;
+        this.maxToleranceBps = maxToleranceBps;
+        this.status = status;
+        this.updatedAtUtc = now;
+    }
 }

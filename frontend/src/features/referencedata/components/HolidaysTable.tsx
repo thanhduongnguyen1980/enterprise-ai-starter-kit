@@ -9,17 +9,35 @@ import {
   Tag,
   mergeClasses,
 } from '@fluentui/react-components';
+import { Add20Regular, Settings20Regular } from '@fluentui/react-icons';
 import { useMemo, useState } from 'react';
+import { Button } from '../../../components/ui/Button';
 import { CommandBar } from '../../../components/ui/CommandBar';
 import { useFlatTableStyles } from '../../../components/ui/flatTableStyles';
+import { StatusBadge } from '../../../components/ui/StatusBadge';
 import type { CurrencyItem, HolidayItem } from '../types';
 
 export interface HolidaysTableProps {
   currencies: readonly CurrencyItem[];
   holidays: readonly HolidayItem[];
+  canCreate: boolean;
+  canUpdate: boolean;
+  onCreateCurrency: () => void;
+  onEditCurrency: (currency: CurrencyItem) => void;
+  onCreateHoliday: () => void;
+  onEditHoliday: (holiday: HolidayItem) => void;
 }
 
-export function HolidaysTable({ currencies, holidays }: HolidaysTableProps) {
+export function HolidaysTable({
+  currencies,
+  holidays,
+  canCreate,
+  canUpdate,
+  onCreateCurrency,
+  onEditCurrency,
+  onCreateHoliday,
+  onEditHoliday,
+}: HolidaysTableProps) {
   const tableStyles = useFlatTableStyles();
   const [currencyFilter, setCurrencyFilter] = useState<string>('ALL');
 
@@ -33,9 +51,21 @@ export function HolidaysTable({ currencies, holidays }: HolidaysTableProps) {
   return (
     <div className="space-y-4">
       <section className="space-y-2">
-        <h2 className="border-b border-stroke pb-1.5 text-sm font-semibold text-ink">
-          ISO 4217 Currencies ({currencies.length})
-        </h2>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stroke pb-1.5">
+          <h2 className="text-sm font-semibold text-ink">
+            ISO 4217 Currencies ({currencies.length})
+          </h2>
+          {canCreate && (
+            <Button
+              variant="primary"
+              size="small"
+              icon={<Add20Regular />}
+              onClick={onCreateCurrency}
+            >
+              Add Currency
+            </Button>
+          )}
+        </div>
         <div className="w-full max-w-full overflow-x-auto pb-1">
           <Table
             size="small"
@@ -52,6 +82,14 @@ export function HolidaysTable({ currencies, holidays }: HolidaysTableProps) {
                 >
                   Decimal Scale
                 </TableHeaderCell>
+                <TableHeaderCell className={tableStyles.headerCell}>Status</TableHeaderCell>
+                {canUpdate && (
+                  <TableHeaderCell
+                    className={mergeClasses(tableStyles.headerCell, tableStyles.headerCellRight)}
+                  >
+                    Actions
+                  </TableHeaderCell>
+                )}
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -81,6 +119,23 @@ export function HolidaysTable({ currencies, holidays }: HolidaysTableProps) {
                   >
                     {ccy.decimalScale}
                   </TableCell>
+                  <TableCell className={mergeClasses(tableStyles.cell, 'whitespace-nowrap')}>
+                    <StatusBadge tone={ccy.status === 'ACTIVE' ? 'success' : 'neutral'}>
+                      {ccy.status}
+                    </StatusBadge>
+                  </TableCell>
+                  {canUpdate && (
+                    <TableCell className={mergeClasses(tableStyles.cell, 'whitespace-nowrap text-right')}>
+                      <Button
+                        variant="secondary"
+                        size="small"
+                        icon={<Settings20Regular />}
+                        onClick={() => onEditCurrency(ccy)}
+                      >
+                        Configure
+                      </Button>
+                    </TableCell>
+                  )}
                 </TableRow>
               ))}
             </TableBody>
@@ -109,6 +164,16 @@ export function HolidaysTable({ currencies, holidays }: HolidaysTableProps) {
           <span className="ml-auto text-xs tabular-nums text-ink-muted">
             {filteredHolidays.length} scheduled holidays
           </span>
+          {canCreate && (
+            <Button
+              variant="primary"
+              size="small"
+              icon={<Add20Regular />}
+              onClick={onCreateHoliday}
+            >
+              Add Holiday
+            </Button>
+          )}
         </CommandBar>
 
         {filteredHolidays.length === 0 ? (
@@ -128,6 +193,14 @@ export function HolidaysTable({ currencies, holidays }: HolidaysTableProps) {
                   <TableHeaderCell className={tableStyles.headerCell}>Currency</TableHeaderCell>
                   <TableHeaderCell className={tableStyles.headerCell}>Calendar</TableHeaderCell>
                   <TableHeaderCell className={tableStyles.headerCell}>Holiday Name</TableHeaderCell>
+                  <TableHeaderCell className={tableStyles.headerCell}>Status</TableHeaderCell>
+                  {canUpdate && (
+                    <TableHeaderCell
+                      className={mergeClasses(tableStyles.headerCell, tableStyles.headerCellRight)}
+                    >
+                      Actions
+                    </TableHeaderCell>
+                  )}
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -157,6 +230,23 @@ export function HolidaysTable({ currencies, holidays }: HolidaysTableProps) {
                     <TableCell className={mergeClasses(tableStyles.cell, 'text-sm text-ink-secondary')}>
                       {holiday.holidayName}
                     </TableCell>
+                    <TableCell className={mergeClasses(tableStyles.cell, 'whitespace-nowrap')}>
+                      <StatusBadge tone={holiday.status === 'ACTIVE' ? 'success' : 'neutral'}>
+                        {holiday.status}
+                      </StatusBadge>
+                    </TableCell>
+                    {canUpdate && (
+                      <TableCell className={mergeClasses(tableStyles.cell, 'whitespace-nowrap text-right')}>
+                        <Button
+                          variant="secondary"
+                          size="small"
+                          icon={<Settings20Regular />}
+                          onClick={() => onEditHoliday(holiday)}
+                        >
+                          Configure
+                        </Button>
+                      </TableCell>
+                    )}
                   </TableRow>
                 ))}
               </TableBody>

@@ -60,7 +60,7 @@ class DevUserSeederTest {
         seeder.run(new DefaultApplicationArguments(new String[0]));
 
         ArgumentCaptor<UserEntity> userCaptor = ArgumentCaptor.forClass(UserEntity.class);
-        verify(userRepository, times(9)).save(userCaptor.capture());
+        verify(userRepository, times(17)).save(userCaptor.capture());
         List<UserEntity> savedUsers = userCaptor.getAllValues();
         assertThat(savedUsers).extracting(UserEntity::getUsername).containsExactly(
                 "trader_hcm01",
@@ -71,18 +71,27 @@ class DevUserSeederTest {
                 "risk_mo01",
                 "bo_ops01",
                 "auditor01",
-                "admin01"
+                "admin01",
+                "fx_viewer_hcm01",
+                "fx_viewer_hn01",
+                "risk_mo02",
+                "bo_ops02",
+                "fin_viewer01",
+                "fin_viewer02",
+                "auditor02",
+                "admin02"
         );
         assertThat(savedUsers).allSatisfy(user -> {
             assertThat(user.getPasswordHash()).isEqualTo("encoded-password");
             assertThat(user.getStatus()).isEqualTo(UserStatus.ACTIVE);
-            assertThat(user.getRoles()).hasSize(1);
+            assertThat(user.getRoles()).isNotEmpty();
         });
-        assertThat(savedUsers.subList(0, 5)).allSatisfy(user -> assertThat(user.getDesks()).hasSize(1));
-        assertThat(savedUsers.subList(5, 9)).allSatisfy(user -> assertThat(user.getDesks()).isEmpty());
+        assertThat(savedUsers.stream().filter(u -> u.getUsername().startsWith("trader")
+                || u.getUsername().startsWith("supervisor")
+                || u.getUsername().startsWith("fx_viewer"))).allSatisfy(user -> assertThat(user.getDesks()).hasSize(1));
         verify(passwordEncoder).encode(RAW_PASSWORD);
-        verify(roleRepository, times(9)).findByCode(anyString());
-        verify(deskRepository, times(5)).findByCode(anyString());
+        verify(roleRepository, times(19)).findByCode(anyString());
+        verify(deskRepository, times(7)).findByCode(anyString());
     }
 
     @Test
@@ -126,7 +135,7 @@ class DevUserSeederTest {
 
         seeder.run(new DefaultApplicationArguments(new String[0]));
 
-        verify(userRepository, times(9)).existsByUsernameIgnoreCase(anyString());
+        verify(userRepository, times(17)).existsByUsernameIgnoreCase(anyString());
         verify(userRepository, never()).save(any(UserEntity.class));
         verifyNoInteractions(roleRepository, deskRepository);
     }

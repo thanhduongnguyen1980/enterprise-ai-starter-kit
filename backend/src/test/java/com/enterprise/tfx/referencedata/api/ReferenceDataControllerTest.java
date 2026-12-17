@@ -5,6 +5,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -26,6 +27,7 @@ import com.enterprise.tfx.referencedata.application.CounterpartyResponse;
 import com.enterprise.tfx.referencedata.application.CurrencyPairResponse;
 import com.enterprise.tfx.referencedata.application.CurrencyResponse;
 import com.enterprise.tfx.referencedata.application.HolidayResponse;
+import com.enterprise.tfx.referencedata.application.ReferenceDataCommandService;
 import com.enterprise.tfx.referencedata.application.ReferenceDataQueryService;
 import com.enterprise.tfx.referencedata.application.SpotDateResponse;
 import java.math.BigDecimal;
@@ -71,6 +73,9 @@ class ReferenceDataControllerTest {
     private ReferenceDataQueryService queryService;
 
     @MockitoBean
+    private ReferenceDataCommandService commandService;
+
+    @MockitoBean
     private BookStpConfigService bookStpConfigService;
 
     @MockitoBean
@@ -92,21 +97,21 @@ class ReferenceDataControllerTest {
         String traderToken = registerToken("trader-ref", "FO_TRADER", Set.of("REF_DATA_READ", "FX_DEAL_READ"), Set.of(DESK_HCM));
         String adminToken = registerToken("admin-ref", "SYSTEM_ADMIN", Set.of("REF_DATA_READ", "BOOK_STP_UPDATE"), Set.of());
 
-        when(queryService.listActiveCurrencies()).thenReturn(List.of(
-                new CurrencyResponse("USD", "US Dollar", 2, "US", "ACTIVE")
+        when(queryService.listCurrencies(false)).thenReturn(List.of(
+                new CurrencyResponse("USD", "US Dollar", 2, "US", "ACTIVE", 0L)
         ));
-        when(queryService.listActiveCurrencyPairs()).thenReturn(List.of(
-                new CurrencyPairResponse(UUID.randomUUID(), "USD/VND", "USD", "VND", 2, 6, "25400.000000", 200, "ACTIVE")
+        when(queryService.listCurrencyPairs(false)).thenReturn(List.of(
+                new CurrencyPairResponse(UUID.randomUUID(), "USD/VND", "USD", "VND", 2, 6, "25400.000000", 200, "ACTIVE", 0L)
         ));
-        when(queryService.listActiveCounterparties(null, 0, 20)).thenReturn(new PageResponse<>(
-                List.of(new CounterpartyResponse(UUID.randomUUID(), "CPTY_VCB", "Vietcombank", "BFTVVNVX", "BANK", "AA", "ACTIVE")),
+        when(queryService.listCounterparties(null, 0, 20, false)).thenReturn(new PageResponse<>(
+                List.of(new CounterpartyResponse(UUID.randomUUID(), "CPTY_VCB", "Vietcombank", "BFTVVNVX", "BANK", "AA", "ACTIVE", 0L)),
                 0, 20, 1L, 1
         ));
         when(queryService.listAccessibleBooks(any())).thenReturn(List.of(
                 new BookResponse(BOOK_ID, DESK_HCM, "FX_HCM", "HCM_SPOT_01", "HCM Spot", "VND", false, null, "ACTIVE", 0L)
         ));
-        when(queryService.listHolidays("USD", 2026)).thenReturn(List.of(
-                new HolidayResponse(UUID.randomUUID(), "USD", "US", LocalDate.of(2026, 12, 25), "Christmas Day")
+        when(queryService.listHolidays("USD", 2026, false)).thenReturn(List.of(
+                new HolidayResponse(UUID.randomUUID(), "USD", "US", LocalDate.of(2026, 12, 25), "Christmas Day", "ACTIVE", 0L)
         ));
         when(queryService.calculateSpotDate("USD/VND", LocalDate.of(2026, 12, 17))).thenReturn(
                 new SpotDateResponse("USD/VND", LocalDate.of(2026, 12, 17), LocalDate.of(2026, 12, 21), 2, "FOLLOWING")
@@ -173,6 +178,69 @@ class ReferenceDataControllerTest {
                         .content("{\"stpEnabled\":true,\"stpMaxAmountVnd\":\"-500\",\"expectedVersion\":1}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errorCode").value("VALIDATION_ERROR"));
+    }
+
+    @Test
+    void enforcesRefDataCreateAndUpdatePermissionsSeparatelyFromBookStp() throws Exception {
+        when(sessionStatusChecker.isSessionActive(SESSION_ID)).thenReturn(true);
+
+        String readOnlyToken = registerToken("ro-ref", "AUDITOR", Set.of("REF_DATA_READ"), Set.of());
+        String refEditorToken = registerToken("ed-ref", "BO_OPERATOR", Set.of("REF_DATA_READ", "REF_DATA_CREATE", "REF_DATA_UPDATE"), Set.of());
+        String stpOnlyToken = registerToken("stp-only", "SYSTEM_ADMIN", Set.of("REF_DATA_READ", "BOOK_STP_UPDATE"), Set.of());
+
+        // Read-only and STP-only users cannot create or update Reference Data -> 403 FORBIDDEN_ACCESS
+        mockMvc.perform(post("/api/v1/reference-data/currency-pairs")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + readOnlyToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"baseCurrency\":\"GBP\",\"quoteCurrency\":\"USD\",\"spotLagDays\":2,\"rateScale\":6,\"maxToleranceBps\":200}"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.errorCode").value("FORBIDDEN_ACCESS"));
+
+        mockMvc.perform(post("/api/v1/reference-data/counterparties")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + stpOnlyToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"code\":\"CPTY_TEST\",\"legalName\":\"Test Bank\",\"partyType\":\"BANK\"}"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.errorCode").value("FORBIDDEN_ACCESS"));
+
+        // RefData Editor without BOOK_STP_UPDATE cannot mutate Book STP -> 403 FORBIDDEN_ACCESS
+        mockMvc.perform(patch("/api/v1/reference-data/books/" + BOOK_ID + "/stp-config")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + refEditorToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"stpEnabled\":true,\"stpMaxAmountVnd\":\"5000000000\",\"expectedVersion\":0}"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.errorCode").value("FORBIDDEN_ACCESS"));
+
+        // RefData Editor can create/update Currency, Currency Pair, Counterparty, Holiday
+        UUID pairId = UUID.randomUUID();
+        when(commandService.createCurrencyPair(
+                any(), eq("GBP"), eq("USD"), eq(2), eq(6), eq(new BigDecimal("1.275000")), eq(200), eq("ACTIVE")
+        )).thenReturn(new CurrencyPairResponse(
+                pairId, "GBP/USD", "GBP", "USD", 2, 6, "1.275000", 200, "ACTIVE", 0L
+        ));
+
+        mockMvc.perform(post("/api/v1/reference-data/currency-pairs")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + refEditorToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"baseCurrency\":\"GBP\",\"quoteCurrency\":\"USD\",\"spotLagDays\":2,\"rateScale\":6,\"marketReferenceRate\":\"1.275000\",\"maxToleranceBps\":200,\"status\":\"ACTIVE\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.symbol").value("GBP/USD"))
+                .andExpect(jsonPath("$.version").value(0));
+
+        UUID holidayId = UUID.randomUUID();
+        when(commandService.updateHoliday(
+                any(), eq(holidayId), eq("VN"), eq(LocalDate.of(2026, 9, 2)), eq("National Day"), eq("INACTIVE"), eq(0L)
+        )).thenReturn(new HolidayResponse(
+                holidayId, "VND", "VN", LocalDate.of(2026, 9, 2), "National Day", "INACTIVE", 1L
+        ));
+
+        mockMvc.perform(patch("/api/v1/reference-data/holidays/" + holidayId)
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + refEditorToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"calendarCode\":\"VN\",\"holidayDate\":\"2026-09-02\",\"holidayName\":\"National Day\",\"status\":\"INACTIVE\",\"expectedVersion\":0}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("INACTIVE"))
+                .andExpect(jsonPath("$.version").value(1));
     }
 
     private String registerToken(String token, String role, Set<String> authorities, Set<UUID> deskIds) {

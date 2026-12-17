@@ -10,26 +10,34 @@ import {
   Tag,
   mergeClasses,
 } from '@fluentui/react-components';
-import { Search20Regular } from '@fluentui/react-icons';
+import { Add20Regular, Search20Regular, Settings20Regular } from '@fluentui/react-icons';
 import { useState, type FormEvent } from 'react';
 import { Button } from '../../../components/ui/Button';
 import { CommandBar } from '../../../components/ui/CommandBar';
 import { useFlatTableStyles } from '../../../components/ui/flatTableStyles';
 import { StatusBadge } from '../../../components/ui/StatusBadge';
-import type { CounterpartyPage } from '../types';
+import type { CounterpartyItem, CounterpartyPage } from '../types';
 
 export interface CounterpartiesTableProps {
   pageData: CounterpartyPage;
   initialQuery: string;
   loading: boolean;
+  canCreate: boolean;
+  canUpdate: boolean;
   onSearch: (query: string, page: number) => Promise<void>;
+  onCreateCounterparty: () => void;
+  onEditCounterparty: (counterparty: CounterpartyItem) => void;
 }
 
 export function CounterpartiesTable({
   pageData,
   initialQuery,
   loading,
+  canCreate,
+  canUpdate,
   onSearch,
+  onCreateCounterparty,
+  onEditCounterparty,
 }: CounterpartiesTableProps) {
   const tableStyles = useFlatTableStyles();
   const [queryInput, setQueryInput] = useState(initialQuery);
@@ -73,6 +81,17 @@ export function CounterpartiesTable({
           <span className="ml-auto text-xs tabular-nums text-ink-muted">
             {pageData.totalElements} counterparties
           </span>
+          {canCreate && (
+            <Button
+              variant="primary"
+              size="small"
+              icon={<Add20Regular />}
+              disabled={loading}
+              onClick={onCreateCounterparty}
+            >
+              Add Counterparty
+            </Button>
+          )}
         </CommandBar>
       </form>
 
@@ -112,6 +131,13 @@ export function CounterpartiesTable({
                     Rating
                   </TableHeaderCell>
                   <TableHeaderCell className={tableStyles.headerCell}>Status</TableHeaderCell>
+                  {canUpdate && (
+                    <TableHeaderCell
+                      className={mergeClasses(tableStyles.headerCell, tableStyles.headerCellRight)}
+                    >
+                      Actions
+                    </TableHeaderCell>
+                  )}
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -154,6 +180,20 @@ export function CounterpartiesTable({
                         {cpty.status}
                       </StatusBadge>
                     </TableCell>
+                    {canUpdate && (
+                      <TableCell
+                        className={mergeClasses(tableStyles.cell, 'whitespace-nowrap text-right')}
+                      >
+                        <Button
+                          variant="secondary"
+                          size="small"
+                          icon={<Settings20Regular />}
+                          onClick={() => onEditCounterparty(cpty)}
+                        >
+                          Configure
+                        </Button>
+                      </TableCell>
+                    )}
                   </TableRow>
                 ))}
               </TableBody>

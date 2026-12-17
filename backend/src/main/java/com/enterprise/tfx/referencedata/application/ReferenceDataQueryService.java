@@ -15,6 +15,7 @@ import com.enterprise.tfx.referencedata.domain.BusinessDayCalculator;
 import com.enterprise.tfx.referencedata.domain.CounterpartyEntity;
 import com.enterprise.tfx.referencedata.domain.CurrencyEntity;
 import com.enterprise.tfx.referencedata.domain.CurrencyPairEntity;
+import com.enterprise.tfx.referencedata.domain.ReferenceDataStatus;
 import com.enterprise.tfx.referencedata.domain.RollConvention;
 import com.enterprise.tfx.referencedata.infrastructure.BookRepository;
 import com.enterprise.tfx.referencedata.infrastructure.CounterpartyRepository;
@@ -82,20 +83,43 @@ public class ReferenceDataQueryService {
     }
 
     public List<CurrencyResponse> listActiveCurrencies() {
-        return currencyRepository.findAllActive().stream()
+        return listCurrencies(false);
+    }
+
+    public List<CurrencyResponse> listCurrencies(boolean includeInactive) {
+        List<CurrencyEntity> entities = includeInactive
+                ? currencyRepository.findAllByOrderByCodeAsc()
+                : currencyRepository.findAllActive();
+        return entities.stream()
                 .map(CurrencyResponse::from)
                 .toList();
     }
 
     public List<CurrencyPairResponse> listActiveCurrencyPairs() {
-        return currencyPairRepository.findAllActive().stream()
+        return listCurrencyPairs(false);
+    }
+
+    public List<CurrencyPairResponse> listCurrencyPairs(boolean includeInactive) {
+        List<CurrencyPairEntity> entities = includeInactive
+                ? currencyPairRepository.findAllByOrderBySymbolAsc()
+                : currencyPairRepository.findAllActive();
+        return entities.stream()
                 .map(CurrencyPairResponse::from)
                 .toList();
     }
 
     public PageResponse<CounterpartyResponse> listActiveCounterparties(String query, int page, int size) {
+        return listCounterparties(query, page, size, false);
+    }
+
+    public PageResponse<CounterpartyResponse> listCounterparties(
+            String query,
+            int page,
+            int size,
+            boolean includeInactive
+    ) {
         Page<CounterpartyResponse> result = counterpartyRepository
-                .searchActive(query, PageRequest.of(page, size))
+                .search(query, includeInactive, PageRequest.of(page, size))
                 .map(CounterpartyResponse::from);
         return PageResponse.from(result);
     }
@@ -118,12 +142,17 @@ public class ReferenceDataQueryService {
     }
 
     public List<HolidayResponse> listHolidays(String currencyCode, Integer year) {
+        return listHolidays(currencyCode, year, false);
+    }
+
+    public List<HolidayResponse> listHolidays(String currencyCode, Integer year, boolean includeInactive) {
         String normalizedCurrency = (currencyCode == null || currencyCode.isBlank())
                 ? null
                 : currencyCode.trim().toUpperCase(Locale.ROOT);
         LocalDate fromDate = year == null ? null : LocalDate.of(year, 1, 1);
         LocalDate toDate = year == null ? null : LocalDate.of(year, 12, 31);
-        return holidayCalendarRepository.searchHolidays(normalizedCurrency, fromDate, toDate).stream()
+        ReferenceDataStatus status = includeInactive ? null : ReferenceDataStatus.ACTIVE;
+        return holidayCalendarRepository.searchHolidays(normalizedCurrency, fromDate, toDate, status).stream()
                 .map(HolidayResponse::from)
                 .toList();
     }

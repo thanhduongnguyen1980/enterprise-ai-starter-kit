@@ -96,4 +96,12 @@ public class CurrencyEntity {
     public Instant getUpdatedAtUtc() {
         return updatedAtUtc;
     }
+
+    public void update(String name, int decimalScale, String defaultCalendarCode, ReferenceDataStatus status, Instant now) {
+        this.name = name;
+        this.decimalScale = decimalScale;
+        this.defaultCalendarCode = defaultCalendarCode;
+        this.status = status;
+        this.updatedAtUtc = now;
+    }
 }

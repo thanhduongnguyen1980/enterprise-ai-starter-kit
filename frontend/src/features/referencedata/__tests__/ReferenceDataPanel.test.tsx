@@ -15,6 +15,16 @@ const ADMIN_USER: UserProfile = {
   mustChangePassword: false,
 };
 
+const BO_EDITOR_USER: UserProfile = {
+  userId: '30000000-0000-4000-8000-000000000007',
+  username: 'bo_ops01',
+  fullName: 'BO Operator',
+  roles: ['BO_OPERATOR'],
+  authorities: ['REF_DATA_READ', 'REF_DATA_CREATE', 'REF_DATA_UPDATE', 'FX_DEAL_GLOBAL_READ'],
+  desks: [],
+  mustChangePassword: false,
+};
+
 const TRADER_USER: UserProfile = {
   userId: '30000000-0000-4000-8000-000000000001',
   username: 'trader_hcm01',
@@ -28,8 +38,8 @@ const TRADER_USER: UserProfile = {
 const BOOK_ID = '60000000-0000-4000-8000-000000000001';
 
 const CURRENCIES = [
-  { code: 'USD', name: 'US Dollar', decimalScale: 2, defaultCalendarCode: 'US', status: 'ACTIVE' },
-  { code: 'VND', name: 'Vietnamese Dong', decimalScale: 0, defaultCalendarCode: 'VN', status: 'ACTIVE' },
+  { code: 'USD', name: 'US Dollar', decimalScale: 2, defaultCalendarCode: 'US', status: 'ACTIVE', version: 0 },
+  { code: 'VND', name: 'Vietnamese Dong', decimalScale: 0, defaultCalendarCode: 'VN', status: 'ACTIVE', version: 0 },
 ];
 
 const PAIRS = [
@@ -43,6 +53,7 @@ const PAIRS = [
     marketReferenceRate: '25400.000000',
     maxToleranceBps: 200,
     status: 'ACTIVE',
+    version: 0,
   },
 ];
 
@@ -68,6 +79,8 @@ const HOLIDAYS = [
     calendarCode: 'VN',
     holidayDate: '2026-04-30',
     holidayName: 'Reunification Day',
+    status: 'ACTIVE',
+    version: 0,
   },
 ];
 
@@ -81,6 +94,7 @@ const COUNTERPARTIES_PAGE = {
       partyType: 'BANK',
       riskRating: 'AA',
       status: 'ACTIVE',
+      version: 0,
     },
   ],
   page: 0,
@@ -188,5 +202,104 @@ describe('ReferenceDataPanel', () => {
     );
 
     expect(await screen.findByRole('alert')).toHaveTextContent('NETWORK_ERROR');
+  });
+
+  it('allows REF_DATA_CREATE and REF_DATA_UPDATE user to configure Currency Pairs, Counterparties, Currencies, and Holidays without BOOK_STP_UPDATE', async () => {
+    setInMemoryAccessToken('bo.jwt');
+
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+      const method = init?.method ?? 'GET';
+
+      if (url.includes('/api/v1/reference-data/currencies') && method === 'GET') {
+        return jsonResponse(CURRENCIES);
+      }
+      if (url.includes('/api/v1/reference-data/currency-pairs') && method === 'GET') {
+        return jsonResponse(PAIRS);
+      }
+      if (url.endsWith('/api/v1/reference-data/books') && method === 'GET') {
+        return jsonResponse(BOOKS);
+      }
+      if (url.includes('/api/v1/reference-data/holidays') && method === 'GET') {
+        return jsonResponse(HOLIDAYS);
+      }
+      if (url.includes('/api/v1/reference-data/counterparties') && method === 'GET') {
+        return jsonResponse(COUNTERPARTIES_PAGE);
+      }
+      if (url.endsWith('/api/v1/reference-data/currency-pairs') && method === 'POST') {
+        return jsonResponse(
+          {
+            pairId: '50000000-0000-4000-8000-000000000099',
+            symbol: 'USD/VND',
+            baseCurrency: 'USD',
+            quoteCurrency: 'VND',
+            spotLagDays: 1,
+            rateScale: 6,
+            marketReferenceRate: '25450.000000',
+            maxToleranceBps: 150,
+            status: 'ACTIVE',
+            version: 0,
+          },
+          201,
+        );
+      }
+      if (
+        url.endsWith('/api/v1/reference-data/holidays/80000000-0000-4000-8000-000000000001') &&
+        method === 'PATCH'
+      ) {
+        return jsonResponse({
+          ...HOLIDAYS[0],
+          status: 'INACTIVE',
+          version: 1,
+        });
+      }
+      return jsonResponse({}, 404);
+    });
+
+    render(
+      <AuthProvider initialUser={BO_EDITOR_USER} skipInitialRefresh>
+        <ReferenceDataPanel />
+      </AuthProvider>,
+    );
+
+    expect(await screen.findByText('HCM_SPOT_01')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Configure STP' })).not.toBeInTheDocument();
+    expect(screen.queryByText('Read-Only')).not.toBeInTheDocument();
+
+    // Tab 2: Currency Pairs create
+    fireEvent.click(screen.getByRole('tab', { name: /Currency Pairs/i }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Add Currency Pair' }));
+    fireEvent.change(screen.getByLabelText('Spot Lag (Business Days, 0–5)'), {
+      target: { value: '1' },
+    });
+    fireEvent.change(screen.getByLabelText('Market Reference Rate'), {
+      target: { value: '25450.000000' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Create Currency Pair' }));
+
+    await waitFor(() => {
+      expect(screen.getByText(/Currency pair USD\/VND saved/i)).toBeInTheDocument();
+    });
+
+    // Tab 3: Counterparties Add button visible
+    fireEvent.click(screen.getByRole('tab', { name: /Counterparties/i }));
+    expect(await screen.findByRole('button', { name: 'Add Counterparty' })).toBeInTheDocument();
+
+    // Tab 4: Currencies & Holidays edit/deactivate
+    fireEvent.click(screen.getByRole('tab', { name: /Currencies & Holidays/i }));
+    expect(await screen.findByRole('button', { name: 'Add Currency' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Add Holiday' })).toBeInTheDocument();
+
+    const configureButtons = screen.getAllByRole('button', { name: 'Configure' });
+    const targetBtn = configureButtons[configureButtons.length - 1];
+    expect(targetBtn).toBeDefined();
+    if (targetBtn) {
+      fireEvent.click(targetBtn);
+    }
+    fireEvent.click(screen.getByRole('button', { name: 'Save Holiday' }));
+
+    await waitFor(() => {
+      expect(screen.getByText(/Holiday VND \(2026-04-30\) saved/i)).toBeInTheDocument();
+    });
   });
 });

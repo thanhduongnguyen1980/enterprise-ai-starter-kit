@@ -9,7 +9,9 @@ public record HolidayResponse(
         String currencyCode,
         String calendarCode,
         LocalDate holidayDate,
-        String holidayName
+        String holidayName,
+        String status,
+        long version
 ) {
     public static HolidayResponse from(HolidayCalendarEntity entity) {
         return new HolidayResponse(
@@ -17,7 +19,9 @@ public record HolidayResponse(
                 entity.getCurrencyCode(),
                 entity.getCalendarCode(),
                 entity.getHolidayDate(),
-                entity.getHolidayName()
+                entity.getHolidayName(),
+                entity.getStatus().name(),
+                entity.getVersion() == null ? 0L : entity.getVersion()
         );
     }
 }

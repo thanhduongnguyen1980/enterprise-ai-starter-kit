@@ -14,25 +14,36 @@ public interface CounterpartyRepository extends JpaRepository<CounterpartyEntity
 
     Page<CounterpartyEntity> findByStatusOrderByCodeAsc(ReferenceDataStatus status, Pageable pageable);
 
+    Page<CounterpartyEntity> findAllByOrderByCodeAsc(Pageable pageable);
+
+    boolean existsByCodeIgnoreCase(String code);
+
     @Query("""
             SELECT c
             FROM CounterpartyEntity c
-            WHERE c.status = :status
+            WHERE (:status IS NULL OR c.status = :status)
               AND (LOWER(c.code) LIKE :pattern OR LOWER(c.legalName) LIKE :pattern)
             ORDER BY c.code ASC
             """)
-    Page<CounterpartyEntity> searchByStatusAndPattern(
+    Page<CounterpartyEntity> searchByOptionalStatusAndPattern(
             @Param("status") ReferenceDataStatus status,
             @Param("pattern") String pattern,
             Pageable pageable
     );
 
     default Page<CounterpartyEntity> searchActive(String query, Pageable pageable) {
+        return search(query, false, pageable);
+    }
+
+    default Page<CounterpartyEntity> search(String query, boolean includeInactive, Pageable pageable) {
+        ReferenceDataStatus status = includeInactive ? null : ReferenceDataStatus.ACTIVE;
         if (query == null || query.isBlank()) {
-            return findByStatusOrderByCodeAsc(ReferenceDataStatus.ACTIVE, pageable);
+            return includeInactive
+                    ? findAllByOrderByCodeAsc(pageable)
+                    : findByStatusOrderByCodeAsc(ReferenceDataStatus.ACTIVE, pageable);
         }
         String pattern = "%" + query.trim().toLowerCase() + "%";
-        return searchByStatusAndPattern(ReferenceDataStatus.ACTIVE, pattern, pageable);
+        return searchByOptionalStatusAndPattern(status, pattern, pageable);
     }
 
     Optional<CounterpartyEntity> findByCounterpartyIdAndStatus(UUID counterpartyId, ReferenceDataStatus status);

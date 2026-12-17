@@ -373,14 +373,32 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List active ISO 4217 currencies and precision/calendar conventions (REF_DATA_READ required) */
+        /** List ISO 4217 currencies and precision/calendar conventions (REF_DATA_READ required) */
         get: operations["listCurrencies"];
+        put?: never;
+        /** Create a new ISO 4217 currency (REF_DATA_CREATE required, audited) */
+        post: operations["createCurrency"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reference-data/currencies/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
         put?: never;
         post?: never;
         delete?: never;
         options?: never;
         head?: never;
-        patch?: never;
+        /** Update or deactivate an ISO 4217 currency (REF_DATA_UPDATE required, audited) */
+        patch: operations["updateCurrency"];
         trace?: never;
     };
     "/api/v1/reference-data/currency-pairs": {
@@ -390,14 +408,32 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List active currency pairs and spot conventions */
+        /** List currency pairs and spot conventions */
         get: operations["listCurrencyPairs"];
+        put?: never;
+        /** Create a new currency pair (REF_DATA_CREATE required, audited) */
+        post: operations["createCurrencyPair"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reference-data/currency-pairs/{pairId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
         put?: never;
         post?: never;
         delete?: never;
         options?: never;
         head?: never;
-        patch?: never;
+        /** Update or deactivate a currency pair (REF_DATA_UPDATE required, audited) */
+        patch: operations["updateCurrencyPair"];
         trace?: never;
     };
     "/api/v1/reference-data/counterparties": {
@@ -407,14 +443,32 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List active counterparties (paginated) */
+        /** List counterparties (paginated) */
         get: operations["listCounterparties"];
+        put?: never;
+        /** Create a new counterparty (REF_DATA_CREATE required, audited) */
+        post: operations["createCounterparty"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reference-data/counterparties/{counterpartyId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
         put?: never;
         post?: never;
         delete?: never;
         options?: never;
         head?: never;
-        patch?: never;
+        /** Update or deactivate a counterparty (REF_DATA_UPDATE required, audited) */
+        patch: operations["updateCounterparty"];
         trace?: never;
     };
     "/api/v1/reference-data/books": {
@@ -461,11 +515,29 @@ export interface paths {
         /** List settlement holiday calendar entries optionally filtered by currency code and year (REF_DATA_READ required) */
         get: operations["listHolidays"];
         put?: never;
-        post?: never;
+        /** Create a new settlement holiday entry (REF_DATA_CREATE required, audited) */
+        post: operations["createHoliday"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reference-data/holidays/{holidayId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update or deactivate a settlement holiday entry (REF_DATA_UPDATE required, audited) */
+        patch: operations["updateHoliday"];
         trace?: never;
     };
     "/api/v1/reference-data/spot-date": {
@@ -908,6 +980,25 @@ export interface components {
             defaultCalendarCode: string;
             /** @enum {string} */
             status: "ACTIVE" | "INACTIVE";
+            /** Format: int64 */
+            version: number;
+        };
+        CreateCurrencyRequest: {
+            code: string;
+            name: string;
+            decimalScale: number;
+            defaultCalendarCode: string;
+            /** @enum {string} */
+            status?: "ACTIVE" | "INACTIVE";
+        };
+        UpdateCurrencyRequest: {
+            name: string;
+            decimalScale: number;
+            defaultCalendarCode: string;
+            /** @enum {string} */
+            status: "ACTIVE" | "INACTIVE";
+            /** Format: int64 */
+            expectedVersion: number;
         };
         HolidayResponse: {
             /** Format: uuid */
@@ -917,6 +1008,29 @@ export interface components {
             /** Format: date */
             holidayDate: string;
             holidayName: string;
+            /** @enum {string} */
+            status: "ACTIVE" | "INACTIVE";
+            /** Format: int64 */
+            version: number;
+        };
+        CreateHolidayRequest: {
+            currencyCode: string;
+            calendarCode: string;
+            /** Format: date */
+            holidayDate: string;
+            holidayName: string;
+            /** @enum {string} */
+            status?: "ACTIVE" | "INACTIVE";
+        };
+        UpdateHolidayRequest: {
+            calendarCode: string;
+            /** Format: date */
+            holidayDate: string;
+            holidayName: string;
+            /** @enum {string} */
+            status: "ACTIVE" | "INACTIVE";
+            /** Format: int64 */
+            expectedVersion: number;
         };
         SpotDateResponse: {
             currencyPair: string;
@@ -941,6 +1055,28 @@ export interface components {
             maxToleranceBps: number;
             /** @enum {string} */
             status: "ACTIVE" | "INACTIVE";
+            /** Format: int64 */
+            version: number;
+        };
+        CreateCurrencyPairRequest: {
+            baseCurrency: string;
+            quoteCurrency: string;
+            spotLagDays: number;
+            rateScale: number;
+            marketReferenceRate?: components["schemas"]["FxRate"] | null;
+            maxToleranceBps: number;
+            /** @enum {string} */
+            status?: "ACTIVE" | "INACTIVE";
+        };
+        UpdateCurrencyPairRequest: {
+            spotLagDays: number;
+            rateScale: number;
+            marketReferenceRate?: components["schemas"]["FxRate"] | null;
+            maxToleranceBps: number;
+            /** @enum {string} */
+            status: "ACTIVE" | "INACTIVE";
+            /** Format: int64 */
+            expectedVersion: number;
         };
         CounterpartyResponse: {
             /** Format: uuid */
@@ -952,6 +1088,29 @@ export interface components {
             riskRating?: string | null;
             /** @enum {string} */
             status: "ACTIVE" | "INACTIVE";
+            /** Format: int64 */
+            version: number;
+        };
+        CreateCounterpartyRequest: {
+            code: string;
+            legalName: string;
+            bicCode?: string | null;
+            /** @enum {string} */
+            partyType: "BANK" | "INTERBANK" | "CORPORATE" | "FI" | "CENTRAL_BANK";
+            riskRating?: string | null;
+            /** @enum {string} */
+            status?: "ACTIVE" | "INACTIVE";
+        };
+        UpdateCounterpartyRequest: {
+            legalName: string;
+            bicCode?: string | null;
+            /** @enum {string} */
+            partyType: "BANK" | "INTERBANK" | "CORPORATE" | "FI" | "CENTRAL_BANK";
+            riskRating?: string | null;
+            /** @enum {string} */
+            status: "ACTIVE" | "INACTIVE";
+            /** Format: int64 */
+            expectedVersion: number;
         };
         CounterpartyPageResponse: {
             items: components["schemas"]["CounterpartyResponse"][];
@@ -1950,14 +2109,16 @@ export interface operations {
     };
     listCurrencies: {
         parameters: {
-            query?: never;
+            query?: {
+                includeInactive?: boolean;
+            };
             header?: never;
             path?: never;
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description Active currencies */
+            /** @description Currencies list */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -1970,16 +2131,79 @@ export interface operations {
             403: components["responses"]["Forbidden"];
         };
     };
-    listCurrencyPairs: {
+    createCurrency: {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateCurrencyRequest"];
+            };
+        };
+        responses: {
+            /** @description Created currency */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CurrencyResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["UnprocessableEntity"];
+        };
+    };
+    updateCurrency: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateCurrencyRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated currency */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CurrencyResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["UnprocessableEntity"];
+        };
+    };
+    listCurrencyPairs: {
+        parameters: {
+            query?: {
+                includeInactive?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
         requestBody?: never;
         responses: {
-            /** @description Active currency pairs */
+            /** @description Currency pairs list */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -1992,11 +2216,74 @@ export interface operations {
             403: components["responses"]["Forbidden"];
         };
     };
+    createCurrencyPair: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateCurrencyPairRequest"];
+            };
+        };
+        responses: {
+            /** @description Created currency pair */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CurrencyPairResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["UnprocessableEntity"];
+        };
+    };
+    updateCurrencyPair: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pairId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateCurrencyPairRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated currency pair */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CurrencyPairResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["UnprocessableEntity"];
+        };
+    };
     listCounterparties: {
         parameters: {
             query?: {
                 /** @description Optional case-insensitive filter on counterparty code or legal name */
                 query?: string;
+                includeInactive?: boolean;
                 page?: components["parameters"]["PageParam"];
                 size?: components["parameters"]["SizeParam"];
             };
@@ -2018,6 +2305,67 @@ export interface operations {
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+        };
+    };
+    createCounterparty: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateCounterpartyRequest"];
+            };
+        };
+        responses: {
+            /** @description Created counterparty */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CounterpartyResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["UnprocessableEntity"];
+        };
+    };
+    updateCounterparty: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                counterpartyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateCounterpartyRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated counterparty */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CounterpartyResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["UnprocessableEntity"];
         };
     };
     listBooks: {
@@ -2078,6 +2426,7 @@ export interface operations {
             query?: {
                 currencyCode?: string;
                 year?: number;
+                includeInactive?: boolean;
             };
             header?: never;
             path?: never;
@@ -2097,6 +2446,68 @@ export interface operations {
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+        };
+    };
+    createHoliday: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateHolidayRequest"];
+            };
+        };
+        responses: {
+            /** @description Created holiday entry */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HolidayResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["UnprocessableEntity"];
+        };
+    };
+    updateHoliday: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                holidayId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateHolidayRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated holiday entry */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HolidayResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["UnprocessableEntity"];
         };
     };
     calculateSpotDate: {

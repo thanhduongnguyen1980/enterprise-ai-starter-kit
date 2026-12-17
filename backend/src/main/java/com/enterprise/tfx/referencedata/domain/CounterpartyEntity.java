@@ -115,4 +115,20 @@ public class CounterpartyEntity {
     public Instant getUpdatedAtUtc() {
         return updatedAtUtc;
     }
+
+    public void update(
+            String legalName,
+            String bicCode,
+            String partyType,
+            String riskRating,
+            ReferenceDataStatus status,
+            Instant now
+    ) {
+        this.legalName = legalName;
+        this.bicCode = bicCode;
+        this.partyType = partyType;
+        this.riskRating = riskRating;
+        this.status = status;
+        this.updatedAtUtc = now;
+    }
 }

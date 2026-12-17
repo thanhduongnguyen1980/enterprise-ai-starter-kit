@@ -2,19 +2,18 @@ package com.enterprise.tfx.referencedata.domain;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
-import jakarta.persistence.PostLoad;
-import jakarta.persistence.PostPersist;
 import jakarta.persistence.Table;
-import jakarta.persistence.Transient;
+import jakarta.persistence.Version;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.UUID;
-import org.springframework.data.domain.Persistable;
 
 @Entity
 @Table(name = "holiday_calendars")
-public class HolidayCalendarEntity implements Persistable<UUID> {
+public class HolidayCalendarEntity {
 
     @Id
     @Column(name = "holiday_id", nullable = false, updatable = false)
@@ -32,14 +31,21 @@ public class HolidayCalendarEntity implements Persistable<UUID> {
     @Column(name = "holiday_name", nullable = false, length = 128)
     private String holidayName;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "status", nullable = false, length = 16)
+    private ReferenceDataStatus status;
+
+    @Version
+    @Column(name = "version", nullable = false)
+    private Long version;
+
     @Column(name = "created_at_utc", nullable = false, updatable = false)
     private Instant createdAtUtc;
 
-    @Transient
-    private boolean newEntity = true;
+    @Column(name = "updated_at_utc", nullable = false)
+    private Instant updatedAtUtc;
 
     protected HolidayCalendarEntity() {
-        this.newEntity = false;
     }
 
     public HolidayCalendarEntity(
@@ -50,29 +56,27 @@ public class HolidayCalendarEntity implements Persistable<UUID> {
             String holidayName,
             Instant createdAtUtc
     ) {
+        this(holidayId, currencyCode, calendarCode, holidayDate, holidayName, ReferenceDataStatus.ACTIVE, createdAtUtc);
+    }
+
+    public HolidayCalendarEntity(
+            UUID holidayId,
+            String currencyCode,
+            String calendarCode,
+            LocalDate holidayDate,
+            String holidayName,
+            ReferenceDataStatus status,
+            Instant now
+    ) {
         this.holidayId = holidayId;
         this.currencyCode = currencyCode;
         this.calendarCode = calendarCode;
         this.holidayDate = holidayDate;
         this.holidayName = holidayName;
-        this.createdAtUtc = createdAtUtc;
-        this.newEntity = true;
-    }
-
-    @PostLoad
-    @PostPersist
-    void markNotNew() {
-        this.newEntity = false;
-    }
-
-    @Override
-    public UUID getId() {
-        return holidayId;
-    }
-
-    @Override
-    public boolean isNew() {
-        return newEntity;
+        this.status = status;
+        this.version = null;
+        this.createdAtUtc = now;
+        this.updatedAtUtc = now;
     }
 
     public UUID getHolidayId() {
@@ -97,5 +101,31 @@ public class HolidayCalendarEntity implements Persistable<UUID> {
 
     public Instant getCreatedAtUtc() {
         return createdAtUtc;
+    }
+
+    public ReferenceDataStatus getStatus() {
+        return status;
+    }
+
+    public Long getVersion() {
+        return version;
+    }
+
+    public Instant getUpdatedAtUtc() {
+        return updatedAtUtc;
+    }
+
+    public void update(
+            String calendarCode,
+            LocalDate holidayDate,
+            String holidayName,
+            ReferenceDataStatus status,
+            Instant now
+    ) {
+        this.calendarCode = calendarCode;
+        this.holidayDate = holidayDate;
+        this.holidayName = holidayName;
+        this.status = status;
+        this.updatedAtUtc = now;
     }
 }

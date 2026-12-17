@@ -10,7 +10,8 @@ public record CounterpartyResponse(
         String bicCode,
         String partyType,
         String riskRating,
-        String status
+        String status,
+        long version
 ) {
     public static CounterpartyResponse from(CounterpartyEntity entity) {
         return new CounterpartyResponse(
@@ -20,7 +21,8 @@ public record CounterpartyResponse(
                 entity.getBicCode(),
                 entity.getPartyType(),
                 entity.getRiskRating(),
-                entity.getStatus().name()
+                entity.getStatus().name(),
+                entity.getVersion() == null ? 0L : entity.getVersion()
         );
     }
 }

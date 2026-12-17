@@ -68,9 +68,13 @@ Chạy trực tiếp từ thư mục gốc repository (`d:\enterprise-ai-starter
 ## 3. Bộ Ca Test Chủ Động Trên Trình Duyệt (Sequential Active Test Cases)
 
 > **Tài khoản DEV synthetic (mật khẩu lấy từ khóa `TFX_DEV_SEED_PASSWORD` trong file `.env` cục bộ):**
-> - Desk `FX_HCM`: `trader_hcm01`, `trader_hcm02` (`FO_TRADER`), `supervisor_hcm01` (`FO_SUPERVISOR`)
-> - Desk `FX_HN`: `trader_hn01` (`FO_TRADER`), `supervisor_hn01` (`FO_SUPERVISOR`)
-> - Khối khác: `risk_mo01` (`MO_RISK`), `bo_ops01` (`BO_OPERATOR`), `auditor01` (`AUDITOR`), `admin01` (`SYSTEM_ADMIN`)
+> - **Front Office `FX_HCM`:** `trader_hcm01`, `trader_hcm02` (`FO_TRADER` — Edit FX), `supervisor_hcm01` (`FO_SUPERVISOR` — Approve/Cancel), `fx_viewer_hcm01` (`FX_VIEWER` — Read-only)
+> - **Front Office `FX_HN`:** `trader_hn01` (`FO_TRADER` — Edit FX), `supervisor_hn01` (`FO_SUPERVISOR` — Approve/Cancel), `fx_viewer_hn01` (`FX_VIEWER` — Read-only)
+> - **Middle Office (`MO_RISK`):** `risk_mo01` (`MO_RISK` + `REF_DATA_EDITOR` — Edit RefData), `risk_mo02` (`MO_RISK` — Read-only)
+> - **Back Office (`BO_OPERATOR`):** `bo_ops01` (`BO_OPERATOR` — Edit RefData), `bo_ops02` (`BO_VIEWER` — Read-only)
+> - **Finance (`FINANCE_VIEWER`):** `fin_viewer01` (`FINANCE_VIEWER` + `REF_DATA_EDITOR` — Edit RefData), `fin_viewer02` (`FINANCE_VIEWER` — Read-only)
+> - **Audit (`AUDITOR` — `LOCKED_READ_ONLY`):** `auditor01`, `auditor02` (Read-only)
+> - **System Admin (`SYSTEM_ADMIN` — `LOCKED_CORE_ADMIN`):** `admin01`, `admin02` (Full Core Admin + `BOOK_STP_UPDATE` + `REF_DATA_CREATE/UPDATE`)
 
 | Mã TC | Mục tiêu kiểm chứng | Thao tác thực hiện lần lượt | Kết quả kỳ vọng (Pass Criteria) |
 |---|---|---|---|

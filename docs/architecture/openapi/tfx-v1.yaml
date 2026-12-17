@@ -742,10 +742,17 @@ paths:
     get:
       tags: [ReferenceData]
       operationId: listCurrencies
-      summary: List active ISO 4217 currencies and precision/calendar conventions (REF_DATA_READ required)
+      summary: List ISO 4217 currencies and precision/calendar conventions (REF_DATA_READ required)
+      parameters:
+        - name: includeInactive
+          in: query
+          required: false
+          schema:
+            type: boolean
+            default: false
       responses:
         '200':
-          description: Active currencies
+          description: Currencies list
           content:
             application/json:
               schema:
@@ -756,15 +763,87 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+    post:
+      tags: [ReferenceData]
+      operationId: createCurrency
+      summary: Create a new ISO 4217 currency (REF_DATA_CREATE required, audited)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateCurrencyRequest'
+      responses:
+        '201':
+          description: Created currency
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CurrencyResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+
+  /api/v1/reference-data/currencies/{code}:
+    patch:
+      tags: [ReferenceData]
+      operationId: updateCurrency
+      summary: Update or deactivate an ISO 4217 currency (REF_DATA_UPDATE required, audited)
+      parameters:
+        - name: code
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: '^[A-Z]{3}$'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateCurrencyRequest'
+      responses:
+        '200':
+          description: Updated currency
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CurrencyResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
 
   /api/v1/reference-data/currency-pairs:
     get:
       tags: [ReferenceData]
       operationId: listCurrencyPairs
-      summary: List active currency pairs and spot conventions
+      summary: List currency pairs and spot conventions
+      parameters:
+        - name: includeInactive
+          in: query
+          required: false
+          schema:
+            type: boolean
+            default: false
       responses:
         '200':
-          description: Active currency pairs
+          description: Currency pairs list
           content:
             application/json:
               schema:
@@ -775,12 +854,79 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+    post:
+      tags: [ReferenceData]
+      operationId: createCurrencyPair
+      summary: Create a new currency pair (REF_DATA_CREATE required, audited)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateCurrencyPairRequest'
+      responses:
+        '201':
+          description: Created currency pair
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CurrencyPairResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+
+  /api/v1/reference-data/currency-pairs/{pairId}:
+    patch:
+      tags: [ReferenceData]
+      operationId: updateCurrencyPair
+      summary: Update or deactivate a currency pair (REF_DATA_UPDATE required, audited)
+      parameters:
+        - name: pairId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateCurrencyPairRequest'
+      responses:
+        '200':
+          description: Updated currency pair
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CurrencyPairResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
 
   /api/v1/reference-data/counterparties:
     get:
       tags: [ReferenceData]
       operationId: listCounterparties
-      summary: List active counterparties (paginated)
+      summary: List counterparties (paginated)
       parameters:
         - name: query
           in: query
@@ -789,6 +935,12 @@ paths:
           schema:
             type: string
             maxLength: 64
+        - name: includeInactive
+          in: query
+          required: false
+          schema:
+            type: boolean
+            default: false
         - $ref: '#/components/parameters/PageParam'
         - $ref: '#/components/parameters/SizeParam'
       responses:
@@ -804,6 +956,71 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+    post:
+      tags: [ReferenceData]
+      operationId: createCounterparty
+      summary: Create a new counterparty (REF_DATA_CREATE required, audited)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateCounterpartyRequest'
+      responses:
+        '201':
+          description: Created counterparty
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CounterpartyResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+
+  /api/v1/reference-data/counterparties/{counterpartyId}:
+    patch:
+      tags: [ReferenceData]
+      operationId: updateCounterparty
+      summary: Update or deactivate a counterparty (REF_DATA_UPDATE required, audited)
+      parameters:
+        - name: counterpartyId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateCounterpartyRequest'
+      responses:
+        '200':
+          description: Updated counterparty
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CounterpartyResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
 
   /api/v1/reference-data/books:
     get:
@@ -874,6 +1091,12 @@ paths:
             type: integer
             minimum: 2020
             maximum: 2100
+        - name: includeInactive
+          in: query
+          required: false
+          schema:
+            type: boolean
+            default: false
       responses:
         '200':
           description: Holiday calendar entries
@@ -889,6 +1112,73 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+    post:
+      tags: [ReferenceData]
+      operationId: createHoliday
+      summary: Create a new settlement holiday entry (REF_DATA_CREATE required, audited)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateHolidayRequest'
+      responses:
+        '201':
+          description: Created holiday entry
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HolidayResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+
+  /api/v1/reference-data/holidays/{holidayId}:
+    patch:
+      tags: [ReferenceData]
+      operationId: updateHoliday
+      summary: Update or deactivate a settlement holiday entry (REF_DATA_UPDATE required, audited)
+      parameters:
+        - name: holidayId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateHolidayRequest'
+      responses:
+        '200':
+          description: Updated holiday entry
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HolidayResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
 
   /api/v1/reference-data/spot-date:
     get:
@@ -2064,7 +2354,7 @@ components:
 
     CurrencyResponse:
       type: object
-      required: [code, name, decimalScale, defaultCalendarCode, status]
+      required: [code, name, decimalScale, defaultCalendarCode, status, version]
       properties:
         code:
           type: string
@@ -2079,10 +2369,60 @@ components:
         status:
           type: string
           enum: [ACTIVE, INACTIVE]
+        version:
+          type: integer
+          format: int64
+
+    CreateCurrencyRequest:
+      type: object
+      required: [code, name, decimalScale, defaultCalendarCode]
+      properties:
+        code:
+          type: string
+          pattern: '^[A-Z]{3}$'
+        name:
+          type: string
+          minLength: 2
+          maxLength: 64
+        decimalScale:
+          type: integer
+          minimum: 0
+          maximum: 4
+        defaultCalendarCode:
+          type: string
+          minLength: 2
+          maxLength: 16
+        status:
+          type: string
+          enum: [ACTIVE, INACTIVE]
+
+    UpdateCurrencyRequest:
+      type: object
+      required: [name, decimalScale, defaultCalendarCode, status, expectedVersion]
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 64
+        decimalScale:
+          type: integer
+          minimum: 0
+          maximum: 4
+        defaultCalendarCode:
+          type: string
+          minLength: 2
+          maxLength: 16
+        status:
+          type: string
+          enum: [ACTIVE, INACTIVE]
+        expectedVersion:
+          type: integer
+          format: int64
+          minimum: 0
 
     HolidayResponse:
       type: object
-      required: [holidayId, currencyCode, calendarCode, holidayDate, holidayName]
+      required: [holidayId, currencyCode, calendarCode, holidayDate, holidayName, status, version]
       properties:
         holidayId:
           type: string
@@ -2098,6 +2438,57 @@ components:
           format: date
         holidayName:
           type: string
+        status:
+          type: string
+          enum: [ACTIVE, INACTIVE]
+        version:
+          type: integer
+          format: int64
+
+    CreateHolidayRequest:
+      type: object
+      required: [currencyCode, calendarCode, holidayDate, holidayName]
+      properties:
+        currencyCode:
+          type: string
+          pattern: '^[A-Z]{3}$'
+        calendarCode:
+          type: string
+          minLength: 2
+          maxLength: 16
+        holidayDate:
+          type: string
+          format: date
+        holidayName:
+          type: string
+          minLength: 2
+          maxLength: 128
+        status:
+          type: string
+          enum: [ACTIVE, INACTIVE]
+
+    UpdateHolidayRequest:
+      type: object
+      required: [calendarCode, holidayDate, holidayName, status, expectedVersion]
+      properties:
+        calendarCode:
+          type: string
+          minLength: 2
+          maxLength: 16
+        holidayDate:
+          type: string
+          format: date
+        holidayName:
+          type: string
+          minLength: 2
+          maxLength: 128
+        status:
+          type: string
+          enum: [ACTIVE, INACTIVE]
+        expectedVersion:
+          type: integer
+          format: int64
+          minimum: 0
 
     SpotDateResponse:
       type: object
@@ -2119,7 +2510,7 @@ components:
 
     CurrencyPairResponse:
       type: object
-      required: [pairId, symbol, baseCurrency, quoteCurrency, spotLagDays, rateScale, maxToleranceBps, status]
+      required: [pairId, symbol, baseCurrency, quoteCurrency, spotLagDays, rateScale, maxToleranceBps, status, version]
       properties:
         pairId:
           type: string
@@ -2148,10 +2539,71 @@ components:
         status:
           type: string
           enum: [ACTIVE, INACTIVE]
+        version:
+          type: integer
+          format: int64
+
+    CreateCurrencyPairRequest:
+      type: object
+      required: [baseCurrency, quoteCurrency, spotLagDays, rateScale, maxToleranceBps]
+      properties:
+        baseCurrency:
+          type: string
+          pattern: '^[A-Z]{3}$'
+        quoteCurrency:
+          type: string
+          pattern: '^[A-Z]{3}$'
+        spotLagDays:
+          type: integer
+          minimum: 0
+          maximum: 5
+        rateScale:
+          type: integer
+          minimum: 0
+          maximum: 6
+        marketReferenceRate:
+          oneOf:
+            - $ref: '#/components/schemas/FxRate'
+            - type: "null"
+        maxToleranceBps:
+          type: integer
+          minimum: 1
+          maximum: 10000
+        status:
+          type: string
+          enum: [ACTIVE, INACTIVE]
+
+    UpdateCurrencyPairRequest:
+      type: object
+      required: [spotLagDays, rateScale, maxToleranceBps, status, expectedVersion]
+      properties:
+        spotLagDays:
+          type: integer
+          minimum: 0
+          maximum: 5
+        rateScale:
+          type: integer
+          minimum: 0
+          maximum: 6
+        marketReferenceRate:
+          oneOf:
+            - $ref: '#/components/schemas/FxRate'
+            - type: "null"
+        maxToleranceBps:
+          type: integer
+          minimum: 1
+          maximum: 10000
+        status:
+          type: string
+          enum: [ACTIVE, INACTIVE]
+        expectedVersion:
+          type: integer
+          format: int64
+          minimum: 0
 
     CounterpartyResponse:
       type: object
-      required: [counterpartyId, code, legalName, partyType, status]
+      required: [counterpartyId, code, legalName, partyType, status, version]
       properties:
         counterpartyId:
           type: string
@@ -2169,6 +2621,58 @@ components:
         status:
           type: string
           enum: [ACTIVE, INACTIVE]
+        version:
+          type: integer
+          format: int64
+
+    CreateCounterpartyRequest:
+      type: object
+      required: [code, legalName, partyType]
+      properties:
+        code:
+          type: string
+          pattern: '^[A-Z0-9_]{2,32}$'
+        legalName:
+          type: string
+          minLength: 2
+          maxLength: 160
+        bicCode:
+          type: [string, "null"]
+          maxLength: 11
+        partyType:
+          type: string
+          enum: [BANK, INTERBANK, CORPORATE, FI, CENTRAL_BANK]
+        riskRating:
+          type: [string, "null"]
+          maxLength: 16
+        status:
+          type: string
+          enum: [ACTIVE, INACTIVE]
+
+    UpdateCounterpartyRequest:
+      type: object
+      required: [legalName, partyType, status, expectedVersion]
+      properties:
+        legalName:
+          type: string
+          minLength: 2
+          maxLength: 160
+        bicCode:
+          type: [string, "null"]
+          maxLength: 11
+        partyType:
+          type: string
+          enum: [BANK, INTERBANK, CORPORATE, FI, CENTRAL_BANK]
+        riskRating:
+          type: [string, "null"]
+          maxLength: 16
+        status:
+          type: string
+          enum: [ACTIVE, INACTIVE]
+        expectedVersion:
+          type: integer
+          format: int64
+          minimum: 0
 
     CounterpartyPageResponse:
       type: object

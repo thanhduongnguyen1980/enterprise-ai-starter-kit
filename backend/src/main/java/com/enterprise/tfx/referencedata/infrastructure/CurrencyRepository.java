@@ -9,6 +9,10 @@ public interface CurrencyRepository extends JpaRepository<CurrencyEntity, String
 
     List<CurrencyEntity> findByStatusOrderByCodeAsc(ReferenceDataStatus status);
 
+    List<CurrencyEntity> findAllByOrderByCodeAsc();
+
+    boolean existsByCodeIgnoreCase(String code);
+
     default List<CurrencyEntity> findAllActive() {
         return findByStatusOrderByCodeAsc(ReferenceDataStatus.ACTIVE);
     }

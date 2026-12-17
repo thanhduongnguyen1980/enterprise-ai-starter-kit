@@ -11,6 +11,10 @@ public interface CurrencyPairRepository extends JpaRepository<CurrencyPairEntity
 
     List<CurrencyPairEntity> findByStatusOrderBySymbolAsc(ReferenceDataStatus status);
 
+    List<CurrencyPairEntity> findAllByOrderBySymbolAsc();
+
+    boolean existsBySymbol(String symbol);
+
     default List<CurrencyPairEntity> findAllActive() {
         return findByStatusOrderBySymbolAsc(ReferenceDataStatus.ACTIVE);
     }

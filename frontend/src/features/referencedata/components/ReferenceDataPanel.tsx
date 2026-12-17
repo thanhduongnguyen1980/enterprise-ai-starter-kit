@@ -7,11 +7,21 @@ import { PageHeader } from '../../../components/ui/PageHeader';
 import { StatusBanner } from '../../../components/ui/StatusBanner';
 import { useAuth } from '../../auth/context/AuthProvider';
 import { useReferenceData } from '../api/useReferenceData';
-import type { BookItem } from '../types';
+import type {
+  BookItem,
+  CounterpartyItem,
+  CurrencyItem,
+  CurrencyPairItem,
+  HolidayItem,
+} from '../types';
 import { BooksStpTable } from './BooksStpTable';
 import { CounterpartiesTable } from './CounterpartiesTable';
+import { CounterpartyConfigModal } from './CounterpartyConfigModal';
+import { CurrencyConfigModal } from './CurrencyConfigModal';
+import { CurrencyPairConfigModal } from './CurrencyPairConfigModal';
 import { CurrencyPairsTable } from './CurrencyPairsTable';
 import { EditBookStpModal } from './EditBookStpModal';
+import { HolidayConfigModal } from './HolidayConfigModal';
 import { HolidaysTable } from './HolidaysTable';
 
 type RefDataTab = 'books' | 'pairs' | 'counterparties' | 'holidays';
@@ -26,6 +36,9 @@ export function ReferenceDataPanel() {
   const styles = useStyles();
   const { hasAuthority } = useAuth();
   const canUpdateStp = hasAuthority('BOOK_STP_UPDATE');
+  const canCreateRefData = hasAuthority('REF_DATA_CREATE');
+  const canUpdateRefData = hasAuthority('REF_DATA_UPDATE');
+  const hasAnyWritePermission = canUpdateStp || canCreateRefData || canUpdateRefData;
 
   const {
     currencies,
@@ -40,10 +53,30 @@ export function ReferenceDataPanel() {
     reload,
     searchCounterparties,
     replaceBook,
-  } = useReferenceData();
+    upsertCurrency,
+    upsertCurrencyPair,
+    upsertCounterparty,
+    upsertHoliday,
+  } = useReferenceData({ includeInactive: canCreateRefData || canUpdateRefData });
 
   const [activeTab, setActiveTab] = useState<RefDataTab>('books');
   const [editingBook, setEditingBook] = useState<BookItem | null>(null);
+  const [pairModalState, setPairModalState] = useState<{ open: boolean; item: CurrencyPairItem | null }>({
+    open: false,
+    item: null,
+  });
+  const [cptyModalState, setCptyModalState] = useState<{ open: boolean; item: CounterpartyItem | null }>({
+    open: false,
+    item: null,
+  });
+  const [ccyModalState, setCcyModalState] = useState<{ open: boolean; item: CurrencyItem | null }>({
+    open: false,
+    item: null,
+  });
+  const [holidayModalState, setHolidayModalState] = useState<{ open: boolean; item: HolidayItem | null }>({
+    open: false,
+    item: null,
+  });
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
   const stpEnabledCount = books.filter((b) => b.stpEnabled).length;
@@ -68,7 +101,7 @@ export function ReferenceDataPanel() {
         title={
           <span className="flex flex-wrap items-center gap-2">
             <span>Reference Data &amp; Book STP Config</span>
-            {!canUpdateStp && (
+            {!hasAnyWritePermission && (
               <Tag size="small" appearance="outline">
                 Read-Only
               </Tag>
@@ -159,16 +192,59 @@ export function ReferenceDataPanel() {
           }}
         />
       ) : activeTab === 'pairs' ? (
-        <CurrencyPairsTable pairs={currencyPairs} />
+        <CurrencyPairsTable
+          pairs={currencyPairs}
+          canCreate={canCreateRefData}
+          canUpdate={canUpdateRefData}
+          onCreatePair={() => {
+            setSuccessMessage(null);
+            setPairModalState({ open: true, item: null });
+          }}
+          onEditPair={(pair) => {
+            setSuccessMessage(null);
+            setPairModalState({ open: true, item: pair });
+          }}
+        />
       ) : activeTab === 'counterparties' ? (
         <CounterpartiesTable
           pageData={counterpartiesPage}
           initialQuery={cptyQuery}
           loading={cptyLoading}
+          canCreate={canCreateRefData}
+          canUpdate={canUpdateRefData}
           onSearch={searchCounterparties}
+          onCreateCounterparty={() => {
+            setSuccessMessage(null);
+            setCptyModalState({ open: true, item: null });
+          }}
+          onEditCounterparty={(cpty) => {
+            setSuccessMessage(null);
+            setCptyModalState({ open: true, item: cpty });
+          }}
         />
       ) : (
-        <HolidaysTable currencies={currencies} holidays={holidays} />
+        <HolidaysTable
+          currencies={currencies}
+          holidays={holidays}
+          canCreate={canCreateRefData}
+          canUpdate={canUpdateRefData}
+          onCreateCurrency={() => {
+            setSuccessMessage(null);
+            setCcyModalState({ open: true, item: null });
+          }}
+          onEditCurrency={(ccy) => {
+            setSuccessMessage(null);
+            setCcyModalState({ open: true, item: ccy });
+          }}
+          onCreateHoliday={() => {
+            setSuccessMessage(null);
+            setHolidayModalState({ open: true, item: null });
+          }}
+          onEditHoliday={(holiday) => {
+            setSuccessMessage(null);
+            setHolidayModalState({ open: true, item: holiday });
+          }}
+        />
       )}
 
       {editingBook && (
@@ -176,6 +252,58 @@ export function ReferenceDataPanel() {
           book={editingBook}
           onSaved={handleStpSaved}
           onClose={() => setEditingBook(null)}
+        />
+      )}
+
+      {pairModalState.open && (
+        <CurrencyPairConfigModal
+          pair={pairModalState.item}
+          currencies={currencies}
+          onSaved={(saved) => {
+            setPairModalState({ open: false, item: null });
+            upsertCurrencyPair(saved);
+            setSuccessMessage(`Currency pair ${saved.symbol} saved (${saved.status}, v${saved.version}).`);
+          }}
+          onClose={() => setPairModalState({ open: false, item: null })}
+        />
+      )}
+
+      {cptyModalState.open && (
+        <CounterpartyConfigModal
+          counterparty={cptyModalState.item}
+          onSaved={(saved) => {
+            setCptyModalState({ open: false, item: null });
+            upsertCounterparty(saved);
+            setSuccessMessage(`Counterparty ${saved.code} saved (${saved.status}, v${saved.version}).`);
+          }}
+          onClose={() => setCptyModalState({ open: false, item: null })}
+        />
+      )}
+
+      {ccyModalState.open && (
+        <CurrencyConfigModal
+          currency={ccyModalState.item}
+          onSaved={(saved) => {
+            setCcyModalState({ open: false, item: null });
+            upsertCurrency(saved);
+            setSuccessMessage(`Currency ${saved.code} saved (${saved.status}, v${saved.version}).`);
+          }}
+          onClose={() => setCcyModalState({ open: false, item: null })}
+        />
+      )}
+
+      {holidayModalState.open && (
+        <HolidayConfigModal
+          holiday={holidayModalState.item}
+          currencies={currencies}
+          onSaved={(saved) => {
+            setHolidayModalState({ open: false, item: null });
+            upsertHoliday(saved);
+            setSuccessMessage(
+              `Holiday ${saved.currencyCode} (${saved.holidayDate}) saved (${saved.status}, v${saved.version}).`,
+            );
+          }}
+          onClose={() => setHolidayModalState({ open: false, item: null })}
         />
       )}
     </div>
