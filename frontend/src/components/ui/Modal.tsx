@@ -54,6 +54,12 @@ const useStyles = makeStyles({
   surfaceLarge: {
     maxWidth: '56rem',
   },
+  body: {
+    minWidth: 0,
+  },
+  title: {
+    minWidth: 0,
+  },
   headerDivider: {
     borderBottomWidth: tokens.strokeWidthThin,
     borderBottomStyle: 'solid',
@@ -95,10 +101,10 @@ export function Modal({
           maxWidthClass === 'max-w-4xl' ? styles.surfaceLarge : styles.surfaceMedium,
         )}
       >
-        <DialogBody>
+        <DialogBody className={styles.body}>
           <DialogTitle
             id={titleId}
-            className={styles.headerDivider}
+            className={mergeClasses(styles.title, !badges && !subtitle && styles.headerDivider)}
             action={
               <FluentButton
                 appearance="subtle"
@@ -110,15 +116,19 @@ export function Modal({
               />
             }
           >
-            <div className="min-w-0 space-y-1 pr-2">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="break-words">{title}</span>
-                {badges}
-              </div>
-              {subtitle}
-            </div>
+            <span className="block min-w-0 break-words pr-2">{title}</span>
           </DialogTitle>
-          <DialogContent className={styles.content}>{children}</DialogContent>
+          <DialogContent className={styles.content}>
+            {(badges || subtitle) && (
+              <div className={`${styles.headerDivider} mb-3 min-w-0 space-y-1.5`}>
+                {badges ? (
+                  <div className="flex flex-wrap items-center gap-1.5">{badges}</div>
+                ) : null}
+                {subtitle}
+              </div>
+            )}
+            {children}
+          </DialogContent>
         </DialogBody>
       </DialogSurface>
     </Dialog>

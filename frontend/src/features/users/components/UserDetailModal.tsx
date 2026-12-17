@@ -167,7 +167,7 @@ export function UserDetailModal({
           <span>Loading user details...</span>
         </div>
       ) : (
-        <div className="mt-5">
+        <div className="mt-5 min-w-0">
           {activeTab === 'overview' && (
             <UserProfileTab
               detail={detail}
