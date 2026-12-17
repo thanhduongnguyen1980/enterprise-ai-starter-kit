@@ -282,8 +282,11 @@ The codebase is **ready for Staging** once P0 items are resolved. The remaining 
 |------|----------------|--------------|
 | **R1** — Remove hardcoded Neon DB fallback | `backend/src/main/resources/application.yml` (lines 9-11, 26-27) | `mvn test-compile` ✅; All 117 backend tests ✅ |
 | **R2** — Remove empty JWT key defaults | `backend/src/main/resources/application.yml` (lines 89-90) | `mvn test-compile` ✅; All 117 backend tests ✅ |
+| **R3** — Startup Permission Catalog Verification | `backend/src/main/java/com/enterprise/tfx/auth/infrastructure/PermissionCatalogIntegrityValidator.java`, `backend/src/main/java/com/enterprise/tfx/auth/infrastructure/JwtTokenService.java` | `mvn test-compile` ✅; All 117 backend tests ✅ |
 | **D1** — Remove hardcoded Neon fallback (same as R1) | `backend/src/main/resources/application.yml` | Covered by R1 |
 | **D2** — Remove empty JWT key defaults (same as R2) | `backend/src/main/resources/application.yml` | Covered by R2 |
+| **D5** — Remove legacy authority references | `backend/src/test/java/com/enterprise/tfx/audit/AuditQueryControllerTest.java` | All 117 backend tests ✅; 40 frontend tests ✅ |
+| **A12** — Key Rotation Support (kid header) | `backend/src/main/java/com/enterprise/tfx/auth/infrastructure/AuthProperties.java`, `backend/src/main/java/com/enterprise/tfx/auth/infrastructure/JwtTokenService.java`, test files | All 117 backend tests ✅; 40 frontend tests ✅ |
 | **Test Config** — Create test-specific application.yml with ephemeral keys | `backend/src/test/resources/application.yml` (new) | All 117 backend tests ✅; 40 frontend tests ✅ |
 
 ### 📊 Test Results After Remediation
@@ -311,19 +314,28 @@ The codebase is **ready for Staging** once P0 items are resolved. The remaining 
 |------|-------------|
 | `backend/src/main/resources/application.yml` | Modified (removed fallbacks) |
 | `backend/src/test/resources/application.yml` | Created (test config with ephemeral keys) |
+| `backend/src/main/java/com/enterprise/tfx/auth/infrastructure/PermissionCatalogIntegrityValidator.java` | Enhanced (R3 - startup verification) |
+| `backend/src/main/java/com/enterprise/tfx/auth/infrastructure/JwtTokenService.java` | Enhanced (R3, A12 - kid header, ephemeral key detection) |
+| `backend/src/main/java/com/enterprise/tfx/auth/infrastructure/AuthProperties.java` | Enhanced (A12 - rsaKeyId for key rotation) |
+| `backend/src/test/java/com/enterprise/tfx/audit/AuditQueryControllerTest.java` | Fixed (D5 - removed legacy USER_ADMIN) |
+| `backend/src/test/java/com/enterprise/tfx/auth/infrastructure/JwtTokenServiceTest.java` | Fixed (constructor signature) |
+| `backend/src/test/java/com/enterprise/tfx/auth/infrastructure/DevUserSeederTest.java` | Fixed (constructor signature) |
+| `backend/src/test/resources/application.yml` | Created (test config with ephemeral keys) |
 | `PROJECT_AUDIT_REVIEW.md` | Updated (status tracking) |
 
 ### 🔄 Next Steps (Phase 1 Remaining)
 
-| Task | Priority | Est. Effort |
-|------|----------|-------------|
-| **R3** — Startup Permission Catalog Verification | P1 | ~2 hrs |
-| **A1** — SCA/SAST in CI (OD-15) | P0 | ~1 hr |
-| **A2** — Testcontainers `@DataJpaTest` (RSK-01) | P0 | ~1 hr |
-| **A11** — Model 2 RBAC Maker-Checker | P0 (pre-Prod) | ~3 hrs |
+| Task | Priority | Est. Effort | Status |
+|------|----------|-------------|--------|
+| **R3** — Startup Permission Catalog Verification | P1 | ~2 hrs | ✅ **DONE** |
+| **D5** — Remove Legacy Authority References | P1 | ~0.5 hrs | ✅ **DONE** |
+| **A12** — Key Rotation Support (kid header) | P1/S2 | ~1 hr | ✅ **DONE** |
+| **A1** — SCA/SAST in CI (OD-15) | P0 | ~1 hr | 🔄 Planned |
+| **A2** — Testcontainers `@DataJpaTest` (RSK-01) | P0 | ~1 hr | 🔄 Planned |
+| **A11** — Model 2 RBAC Maker-Checker | P0 (pre-Prod) | ~3 hrs | 🔄 Planned |
 
 ---
 
-**Session Completed:** 2026-12-18 05:00 UTC  
+**Session Completed:** 2026-12-18 05:25 UTC  
 **Branch:** `fix/audit-p0-security-hardening`  
 **All Tests Passing:** ✅ 157/157
