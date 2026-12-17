@@ -11,17 +11,20 @@
   --colorNeutralBackground3: #f5f5f5;
   --colorNeutralBackground4: #f0f0f0;
   --colorNeutralBackground1Selected: #ebebeb;
+  --colorNeutralBackgroundDisabled: #f0f0f0;
   --colorSubtleBackgroundHover: #f5f5f5;
   --colorSubtleBackgroundSelected: #ebebeb;
 
   --colorNeutralStroke1: #d1d1d1;
   --colorNeutralStroke2: #e0e0e0;
   --colorNeutralStroke3: #f0f0f0;
+  --colorNeutralStrokeDisabled: #e0e0e0;
 
   --colorNeutralForeground1: #242424;
   --colorNeutralForeground2: #424242;
   --colorNeutralForeground3: #616161;
   --colorNeutralForeground4: #707070;
+  --colorNeutralForegroundDisabled: #bdbdbd;
 
   --colorBrandBackground: #0f6cbd;
   --colorBrandBackgroundHover: #115ea3;
@@ -31,8 +34,11 @@
   --colorBrandStroke2: #b4d6fa;
 
   --colorStatusDangerBackground1: #fdf3f4;
+  --colorStatusDangerBackground2: #eeacb2;
   --colorStatusDangerBorder1: #eeacb2;
+  --colorStatusDangerBorder2: #c50f1f;
   --colorStatusDangerForeground1: #b10e1c;
+  --colorStatusDangerForeground2: #6e0811;
 
   --colorStatusWarningBackground1: #fff9f5;
   --colorStatusWarningBorder1: #fdcfb4;

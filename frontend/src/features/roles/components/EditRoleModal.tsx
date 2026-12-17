@@ -179,6 +179,7 @@ export function EditRoleModal({
               <Button
                 type="button"
                 variant="danger"
+                size="small"
                 icon={<Delete20Regular />}
                 disabled={busy || !canSafelyDelete}
                 onClick={() => void handleDelete()}
@@ -187,12 +188,12 @@ export function EditRoleModal({
               </Button>
             )}
           </div>
-          <div className="flex items-center gap-2">
-            <Button type="button" variant="secondary" disabled={busy} onClick={onClose}>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button type="button" variant="secondary" size="small" disabled={busy} onClick={onClose}>
               Cancel
             </Button>
             {canUpdate && (
-              <Button type="submit" icon={<Save20Regular />} disabled={busy}>
+              <Button type="submit" size="small" icon={<Save20Regular />} disabled={busy}>
                 {busy ? 'Saving...' : 'Save Changes'}
               </Button>
             )}
