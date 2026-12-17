@@ -1,5 +1,7 @@
 import { Button as FluentButton, makeStyles, mergeClasses, tokens } from '@fluentui/react-components';
 import {
+  CurrencyDollarEuro20Regular,
+  Database20Regular,
   Dismiss20Regular,
   Key20Regular,
   Navigation20Regular,
@@ -72,12 +74,20 @@ export function AppLayout({ children, onSignOut }: AppLayoutProps) {
   const [signingOut, setSigningOut] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
+  const canReadFxDeals = hasAuthority('FX_DEAL_READ') || hasAuthority('FX_DEAL_GLOBAL_READ');
+  const canReadRefData = hasAuthority('REF_DATA_READ');
   const canReadUsers = hasAuthority('USER_READ');
   const canReadRoles = hasAuthority('ROLE_READ');
   const mustChangePassword = user?.mustChangePassword ?? false;
 
   const navItems: NavItem[] = [
     { path: '/', label: 'Sessions & Profile', icon: <PersonAccounts20Regular /> },
+    ...(canReadFxDeals
+      ? [{ path: '/fx-deals', label: 'FX Spot Deals', icon: <CurrencyDollarEuro20Regular /> }]
+      : []),
+    ...(canReadRefData
+      ? [{ path: '/reference-data', label: 'Reference Data', icon: <Database20Regular /> }]
+      : []),
     ...(canReadUsers
       ? [{ path: '/users', label: 'User Management', icon: <PeopleTeam20Regular /> }]
       : []),

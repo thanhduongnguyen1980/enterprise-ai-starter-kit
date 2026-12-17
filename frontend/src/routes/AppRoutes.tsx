@@ -6,6 +6,8 @@ import { LoginForm } from '../features/auth/components/LoginForm';
 import { SessionPanel } from '../features/auth/components/SessionPanel';
 import { useAuth } from '../features/auth/context/AuthProvider';
 import type { ChangePasswordRequest, LoginRequest } from '../features/auth/types';
+import { FxDealsPanel } from '../features/fxdeals/components/FxDealsPanel';
+import { ReferenceDataPanel } from '../features/referencedata/components/ReferenceDataPanel';
 import { RoleManagementPanel } from '../features/roles/components/RoleManagementPanel';
 import { UserManagementPanel } from '../features/users/components/UserManagementPanel';
 import { AppLayout } from './AppLayout';
@@ -47,6 +49,8 @@ function AuthenticatedWorkspace() {
   const { user, hasAuthority, logout, changePassword } = useAuth();
   const { pathname, navigate } = useRouter();
 
+  const canReadFxDeals = hasAuthority('FX_DEAL_READ') || hasAuthority('FX_DEAL_GLOBAL_READ');
+  const canReadRefData = hasAuthority('REF_DATA_READ');
   const canReadUsers = hasAuthority('USER_READ');
   const canReadRoles = hasAuthority('ROLE_READ');
   const mustChangePassword = user?.mustChangePassword ?? false;
@@ -70,6 +74,46 @@ function AuthenticatedWorkspace() {
           onSubmit={handleChangePassword}
           onSignOut={handleLogout}
         />
+      );
+    }
+
+    if (pathname === '/fx-deals') {
+      if (canReadFxDeals) {
+        return <FxDealsPanel />;
+      }
+      return (
+        <StatusBanner tone="danger" role="alert">
+          <h2 className="text-base font-semibold text-ink">Access Denied</h2>
+          <p className="mt-1 text-ink-secondary">
+            You do not have <code className="font-mono">FX_DEAL_READ</code> or{' '}
+            <code className="font-mono">FX_DEAL_GLOBAL_READ</code> authority to view FX Spot Deals.
+          </p>
+          <div className="mt-4">
+            <Button variant="secondary" onClick={() => navigate('/')}>
+              Return to Sessions &amp; Profile
+            </Button>
+          </div>
+        </StatusBanner>
+      );
+    }
+
+    if (pathname === '/reference-data') {
+      if (canReadRefData) {
+        return <ReferenceDataPanel />;
+      }
+      return (
+        <StatusBanner tone="danger" role="alert">
+          <h2 className="text-base font-semibold text-ink">Access Denied</h2>
+          <p className="mt-1 text-ink-secondary">
+            You do not have <code className="font-mono">REF_DATA_READ</code> authority to view
+            Reference Data.
+          </p>
+          <div className="mt-4">
+            <Button variant="secondary" onClick={() => navigate('/')}>
+              Return to Sessions &amp; Profile
+            </Button>
+          </div>
+        </StatusBanner>
       );
     }
 
