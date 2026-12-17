@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { toProblemDetail, type ProblemDetailPayload } from '../../../lib/problemDetailMapper';
 import type {
   BookItem,
+  CounterpartyItem,
   CounterpartyPage,
   CurrencyItem,
   CurrencyPairItem,
@@ -15,7 +16,12 @@ import {
   listHolidays,
 } from './referenceDataApi';
 
-export function useReferenceData() {
+export interface UseReferenceDataOptions {
+  includeInactive?: boolean;
+}
+
+export function useReferenceData(options: UseReferenceDataOptions = {}) {
+  const includeInactive = options.includeInactive ?? false;
   const [currencies, setCurrencies] = useState<CurrencyItem[]>([]);
   const [currencyPairs, setCurrencyPairs] = useState<CurrencyPairItem[]>([]);
   const [books, setBooks] = useState<BookItem[]>([]);
@@ -38,11 +44,11 @@ export function useReferenceData() {
     setError(null);
     try {
       const [ccyList, pairList, bookList, holidayList, cptyData] = await Promise.all([
-        listCurrencies(),
-        listCurrencyPairs(),
+        listCurrencies(includeInactive),
+        listCurrencyPairs(includeInactive),
         listBooks(),
-        listHolidays(),
-        listCounterparties({ query: cptyQuery, page: cptyPageIndex, size: 20 }),
+        listHolidays({ includeInactive }),
+        listCounterparties({ query: cptyQuery, page: cptyPageIndex, size: 20, includeInactive }),
       ]);
       setCurrencies(ccyList);
       setCurrencyPairs(pairList);
@@ -61,36 +67,87 @@ export function useReferenceData() {
     } finally {
       setLoading(false);
     }
-  }, [cptyQuery, cptyPageIndex]);
+  }, [cptyQuery, cptyPageIndex, includeInactive]);
 
   useEffect(() => {
     void loadCoreData();
   }, [loadCoreData]);
 
-  const searchCounterparties = useCallback(async (query: string, page = 0) => {
-    setCptyQuery(query);
-    setCptyPageIndex(page);
-    setCptyLoading(true);
-    setError(null);
-    try {
-      const data = await listCounterparties({ query, page, size: 20 });
-      setCounterpartiesPage(data);
-    } catch (err) {
-      setError(
-        toProblemDetail(
-          err,
-          'Failed to Search Counterparties',
-          'Could not load counterparties.',
-          '/api/v1/reference-data/counterparties',
-        ),
-      );
-    } finally {
-      setCptyLoading(false);
-    }
-  }, []);
+  const searchCounterparties = useCallback(
+    async (query: string, page = 0) => {
+      setCptyQuery(query);
+      setCptyPageIndex(page);
+      setCptyLoading(true);
+      setError(null);
+      try {
+        const data = await listCounterparties({ query, page, size: 20, includeInactive });
+        setCounterpartiesPage(data);
+      } catch (err) {
+        setError(
+          toProblemDetail(
+            err,
+            'Failed to Search Counterparties',
+            'Could not load counterparties.',
+            '/api/v1/reference-data/counterparties',
+          ),
+        );
+      } finally {
+        setCptyLoading(false);
+      }
+    },
+    [includeInactive],
+  );
 
   const replaceBook = useCallback((updated: BookItem) => {
     setBooks((prev) => prev.map((book) => (book.bookId === updated.bookId ? updated : book)));
+  }, []);
+
+  const upsertCurrency = useCallback((saved: CurrencyItem) => {
+    setCurrencies((prev) => {
+      const exists = prev.some((c) => c.code === saved.code);
+      const next = exists
+        ? prev.map((c) => (c.code === saved.code ? saved : c))
+        : [...prev, saved];
+      return [...next].sort((a, b) => a.code.localeCompare(b.code));
+    });
+  }, []);
+
+  const upsertCurrencyPair = useCallback((saved: CurrencyPairItem) => {
+    setCurrencyPairs((prev) => {
+      const exists = prev.some((p) => p.pairId === saved.pairId);
+      const next = exists
+        ? prev.map((p) => (p.pairId === saved.pairId ? saved : p))
+        : [...prev, saved];
+      return [...next].sort((a, b) => a.symbol.localeCompare(b.symbol));
+    });
+  }, []);
+
+  const upsertCounterparty = useCallback((saved: CounterpartyItem) => {
+    setCounterpartiesPage((prev) => {
+      const exists = prev.items.some((c) => c.counterpartyId === saved.counterpartyId);
+      const items = exists
+        ? prev.items.map((c) => (c.counterpartyId === saved.counterpartyId ? saved : c))
+        : [saved, ...prev.items];
+      return {
+        ...prev,
+        items,
+        totalElements: exists ? prev.totalElements : prev.totalElements + 1,
+      };
+    });
+  }, []);
+
+  const upsertHoliday = useCallback((saved: HolidayItem) => {
+    setHolidays((prev) => {
+      const exists = prev.some((h) => h.holidayId === saved.holidayId);
+      const next = exists
+        ? prev.map((h) => (h.holidayId === saved.holidayId ? saved : h))
+        : [...prev, saved];
+      return [...next].sort(
+        (a, b) =>
+          a.holidayDate.localeCompare(b.holidayDate) ||
+          a.currencyCode.localeCompare(b.currencyCode),
+      );
+    });
   }, []);
 
   return {
@@ -107,5 +164,9 @@ export function useReferenceData() {
     reload: loadCoreData,
     searchCounterparties,
     replaceBook,
+    upsertCurrency,
+    upsertCurrencyPair,
+    upsertCounterparty,
+    upsertHoliday,
   };
 }

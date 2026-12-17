@@ -7,7 +7,8 @@ public record CurrencyResponse(
         String name,
         int decimalScale,
         String defaultCalendarCode,
-        String status
+        String status,
+        long version
 ) {
     public static CurrencyResponse from(CurrencyEntity entity) {
         return new CurrencyResponse(
@@ -15,7 +16,8 @@ public record CurrencyResponse(
                 entity.getName(),
                 entity.getDecimalScale(),
                 entity.getDefaultCalendarCode(),
-                entity.getStatus().name()
+                entity.getStatus().name(),
+                entity.getVersion() == null ? 0L : entity.getVersion()
         );
     }
 }

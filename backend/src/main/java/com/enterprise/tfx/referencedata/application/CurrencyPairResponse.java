@@ -13,7 +13,8 @@ public record CurrencyPairResponse(
         int rateScale,
         String marketReferenceRate,
         int maxToleranceBps,
-        String status
+        String status,
+        long version
 ) {
     public static CurrencyPairResponse from(CurrencyPairEntity entity) {
         BigDecimal refRate = entity.getMarketReferenceRate();
@@ -26,7 +27,8 @@ public record CurrencyPairResponse(
                 entity.getRateScale(),
                 refRate == null ? null : refRate.toPlainString(),
                 entity.getMaxToleranceBps(),
-                entity.getStatus().name()
+                entity.getStatus().name(),
+                entity.getVersion() == null ? 0L : entity.getVersion()
         );
     }
 }

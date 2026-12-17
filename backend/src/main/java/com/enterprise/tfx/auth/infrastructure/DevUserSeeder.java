@@ -7,6 +7,7 @@ import com.enterprise.tfx.auth.domain.UserEntity;
 import com.enterprise.tfx.auth.domain.UserStatus;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -63,15 +64,23 @@ class DevUserSeeder implements ApplicationRunner {
         }
 
         List<SyntheticAccount> accounts = List.of(
-                new SyntheticAccount("30000000-0000-4000-8000-000000000001", "trader_hcm01", "Nguyen Minh An (Synthetic)", "trader.hcm01@tfx.local", "FO_TRADER", "FX_HCM"),
-                new SyntheticAccount("30000000-0000-4000-8000-000000000002", "trader_hcm02", "Tran Gia Bao (Synthetic)", "trader.hcm02@tfx.local", "FO_TRADER", "FX_HCM"),
-                new SyntheticAccount("30000000-0000-4000-8000-000000000003", "supervisor_hcm01", "Le Thu Ha (Synthetic)", "supervisor.hcm01@tfx.local", "FO_SUPERVISOR", "FX_HCM"),
-                new SyntheticAccount("30000000-0000-4000-8000-000000000004", "trader_hn01", "Pham Quoc Huy (Synthetic)", "trader.hn01@tfx.local", "FO_TRADER", "FX_HN"),
-                new SyntheticAccount("30000000-0000-4000-8000-000000000005", "supervisor_hn01", "Hoang Lan Anh (Synthetic)", "supervisor.hn01@tfx.local", "FO_SUPERVISOR", "FX_HN"),
-                new SyntheticAccount("30000000-0000-4000-8000-000000000006", "risk_mo01", "Vo Duc Khanh (Synthetic)", "risk.mo01@tfx.local", "MO_RISK", null),
-                new SyntheticAccount("30000000-0000-4000-8000-000000000007", "bo_ops01", "Dang Thao Vy (Synthetic)", "bo.ops01@tfx.local", "BO_OPERATOR", null),
-                new SyntheticAccount("30000000-0000-4000-8000-000000000008", "auditor01", "Bui Quang Vinh (Synthetic)", "auditor01@tfx.local", "AUDITOR", null),
-                new SyntheticAccount("30000000-0000-4000-8000-000000000009", "admin01", "Doan Hai Nam (Synthetic)", "admin01@tfx.local", "SYSTEM_ADMIN", null)
+                new SyntheticAccount("30000000-0000-4000-8000-000000000001", "trader_hcm01", "Nguyen Minh An (Synthetic)", "trader.hcm01@tfx.local", Set.of("FO_TRADER"), "FX_HCM"),
+                new SyntheticAccount("30000000-0000-4000-8000-000000000002", "trader_hcm02", "Tran Gia Bao (Synthetic)", "trader.hcm02@tfx.local", Set.of("FO_TRADER"), "FX_HCM"),
+                new SyntheticAccount("30000000-0000-4000-8000-000000000003", "supervisor_hcm01", "Le Thu Ha (Synthetic)", "supervisor.hcm01@tfx.local", Set.of("FO_SUPERVISOR"), "FX_HCM"),
+                new SyntheticAccount("30000000-0000-4000-8000-000000000004", "trader_hn01", "Pham Quoc Huy (Synthetic)", "trader.hn01@tfx.local", Set.of("FO_TRADER"), "FX_HN"),
+                new SyntheticAccount("30000000-0000-4000-8000-000000000005", "supervisor_hn01", "Hoang Lan Anh (Synthetic)", "supervisor.hn01@tfx.local", Set.of("FO_SUPERVISOR"), "FX_HN"),
+                new SyntheticAccount("30000000-0000-4000-8000-000000000006", "risk_mo01", "Vo Duc Khanh (Synthetic)", "risk.mo01@tfx.local", Set.of("MO_RISK", "REF_DATA_EDITOR"), null),
+                new SyntheticAccount("30000000-0000-4000-8000-000000000007", "bo_ops01", "Dang Thao Vy (Synthetic)", "bo.ops01@tfx.local", Set.of("BO_OPERATOR"), null),
+                new SyntheticAccount("30000000-0000-4000-8000-000000000008", "auditor01", "Bui Quang Vinh (Synthetic)", "auditor01@tfx.local", Set.of("AUDITOR"), null),
+                new SyntheticAccount("30000000-0000-4000-8000-000000000009", "admin01", "Doan Hai Nam (Synthetic)", "admin01@tfx.local", Set.of("SYSTEM_ADMIN"), null),
+                new SyntheticAccount("30000000-0000-4000-8000-000000000010", "fx_viewer_hcm01", "Ly Ngoc Han (Synthetic)", "fx.viewer.hcm01@tfx.local", Set.of("FX_VIEWER"), "FX_HCM"),
+                new SyntheticAccount("30000000-0000-4000-8000-000000000011", "fx_viewer_hn01", "Ngo Tuan Kiet (Synthetic)", "fx.viewer.hn01@tfx.local", Set.of("FX_VIEWER"), "FX_HN"),
+                new SyntheticAccount("30000000-0000-4000-8000-000000000012", "risk_mo02", "Truong Gia Linh (Synthetic)", "risk.mo02@tfx.local", Set.of("MO_RISK"), null),
+                new SyntheticAccount("30000000-0000-4000-8000-000000000013", "bo_ops02", "Huynh Bao Chau (Synthetic)", "bo.ops02@tfx.local", Set.of("BO_VIEWER"), null),
+                new SyntheticAccount("30000000-0000-4000-8000-000000000014", "fin_viewer01", "Vu Thanh Tung (Synthetic)", "fin.viewer01@tfx.local", Set.of("FINANCE_VIEWER", "REF_DATA_EDITOR"), null),
+                new SyntheticAccount("30000000-0000-4000-8000-000000000015", "fin_viewer02", "Mai Phuong Thao (Synthetic)", "fin.viewer02@tfx.local", Set.of("FINANCE_VIEWER"), null),
+                new SyntheticAccount("30000000-0000-4000-8000-000000000016", "auditor02", "Dinh Hoang Long (Synthetic)", "auditor02@tfx.local", Set.of("AUDITOR"), null),
+                new SyntheticAccount("30000000-0000-4000-8000-000000000017", "admin02", "Phan Anh Tuan (Synthetic)", "admin02@tfx.local", Set.of("SYSTEM_ADMIN"), null)
         );
 
         String encodedPassword = passwordEncoder.encode(rawPassword);
@@ -82,8 +91,12 @@ class DevUserSeeder implements ApplicationRunner {
             if (userRepository.existsByUsernameIgnoreCase(account.username())) {
                 continue;
             }
-            RoleEntity role = roleRepository.findByCode(account.roleCode())
-                    .orElseThrow(() -> new IllegalStateException("Missing seeded role: " + account.roleCode()));
+            Set<RoleEntity> roles = new LinkedHashSet<>();
+            for (String roleCode : account.roleCodes()) {
+                RoleEntity role = roleRepository.findByCode(roleCode)
+                        .orElseThrow(() -> new IllegalStateException("Missing seeded role: " + roleCode));
+                roles.add(role);
+            }
 
             UserEntity user = new UserEntity(
                     UUID.fromString(account.userId()),
@@ -94,7 +107,7 @@ class DevUserSeeder implements ApplicationRunner {
                     UserStatus.ACTIVE,
                     now
             );
-            user.assignRoles(Set.of(role));
+            user.assignRoles(roles);
             if (account.deskCode() != null) {
                 DeskEntity desk = deskRepository.findByCode(account.deskCode())
                         .orElseThrow(() -> new IllegalStateException("Missing seeded desk: " + account.deskCode()));
@@ -112,7 +125,7 @@ class DevUserSeeder implements ApplicationRunner {
             String username,
             String fullName,
             String email,
-            String roleCode,
+            Set<String> roleCodes,
             String deskCode
     ) {
     }
