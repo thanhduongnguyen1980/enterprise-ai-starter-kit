@@ -6,10 +6,12 @@ import {
   TableHeader,
   TableHeaderCell,
   TableRow,
+  mergeClasses,
 } from '@fluentui/react-components';
 import { SignOut20Regular } from '@fluentui/react-icons';
 import { useCallback, useEffect, useState } from 'react';
 import { Button } from '../../../components/ui/Button';
+import { useFlatTableStyles } from '../../../components/ui/flatTableStyles';
 import { formatUtcDateTime } from '../../../lib/formatUtcDate';
 import { toProblemDetail, type ProblemDetailPayload } from '../../../lib/problemDetailMapper';
 import { revokeSessionApi } from '../../auth/api/authApi';
@@ -33,6 +35,7 @@ export function UserSessionsTab({
   onError,
   onSessionRevoked,
 }: UserSessionsTabProps) {
+  const tableStyles = useFlatTableStyles();
   const [sessions, setSessions] = useState<UserSession[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -101,47 +104,102 @@ export function UserSessionsTab({
   }
 
   return (
-    <div className="w-full max-w-full overflow-x-auto">
-      <Table size="small" aria-label="User active sessions" className="min-w-full">
+    <div className="w-full max-w-full overflow-x-auto pb-1">
+      <Table
+        size="small"
+        aria-label="User active sessions"
+        className={mergeClasses(tableStyles.table, tableStyles.minW520)}
+      >
         <TableHeader>
           <TableRow>
-            <TableHeaderCell>Session</TableHeaderCell>
-            <TableHeaderCell className="text-right [&>*]:justify-end">Issued (UTC)</TableHeaderCell>
-            <TableHeaderCell className="hidden text-right md:table-cell [&>*]:justify-end">
+            <TableHeaderCell className={mergeClasses(tableStyles.headerCell, 'min-w-[200px]')}>
+              Session
+            </TableHeaderCell>
+            <TableHeaderCell
+              className={mergeClasses(
+                tableStyles.headerCell,
+                tableStyles.headerCellRight,
+                'min-w-[165px]',
+              )}
+            >
+              Issued (UTC)
+            </TableHeaderCell>
+            <TableHeaderCell
+              className={mergeClasses(
+                tableStyles.headerCell,
+                tableStyles.headerCellRight,
+                'hidden min-w-[165px] md:table-cell',
+              )}
+            >
               Expires (UTC)
             </TableHeaderCell>
-            <TableHeaderCell className="hidden md:table-cell">Client IP</TableHeaderCell>
+            <TableHeaderCell
+              className={mergeClasses(tableStyles.headerCell, 'hidden min-w-[120px] md:table-cell')}
+            >
+              Client IP
+            </TableHeaderCell>
             {canRevokeSessions && (
-              <TableHeaderCell className="text-right [&>*]:justify-end">Action</TableHeaderCell>
+              <TableHeaderCell
+                className={mergeClasses(
+                  tableStyles.headerCell,
+                  tableStyles.headerCellRight,
+                  'min-w-[105px]',
+                )}
+              >
+                Action
+              </TableHeaderCell>
             )}
           </TableRow>
         </TableHeader>
         <TableBody>
           {sessions.map((session) => (
             <TableRow key={session.sessionId}>
-              <TableCell>
-                <div className="py-1">
-                  <code className="font-mono text-xs text-ink">
+              <TableCell className={mergeClasses(tableStyles.cell, 'min-w-[200px] max-w-[260px]')}>
+                <div className="min-w-0 space-y-0.5">
+                  <code className="break-all font-mono text-xs text-ink">
                     {session.sessionId.slice(0, 8)}...
                   </code>
                   {session.userAgentSummary && (
-                    <div className="max-w-xs truncate text-xs text-ink-muted">
+                    <div
+                      className="break-words text-xs text-ink-muted"
+                      title={session.userAgentSummary}
+                    >
                       {session.userAgentSummary}
                     </div>
                   )}
                 </div>
               </TableCell>
-              <TableCell className="whitespace-nowrap text-right font-mono text-xs tabular-nums text-ink-secondary">
+              <TableCell
+                className={mergeClasses(
+                  tableStyles.cell,
+                  'min-w-[165px] whitespace-nowrap text-right font-mono text-xs tabular-nums text-ink-secondary',
+                )}
+              >
                 {formatUtcDateTime(session.issuedAtUtc)}
               </TableCell>
-              <TableCell className="hidden whitespace-nowrap text-right font-mono text-xs tabular-nums text-ink-secondary md:table-cell">
+              <TableCell
+                className={mergeClasses(
+                  tableStyles.cell,
+                  'hidden min-w-[165px] whitespace-nowrap text-right font-mono text-xs tabular-nums text-ink-secondary md:table-cell',
+                )}
+              >
                 {formatUtcDateTime(session.expiresAtUtc)}
               </TableCell>
-              <TableCell className="hidden font-mono text-xs text-ink-muted md:table-cell">
+              <TableCell
+                className={mergeClasses(
+                  tableStyles.cell,
+                  'hidden min-w-[120px] break-all font-mono text-xs text-ink-muted md:table-cell',
+                )}
+              >
                 {session.clientIpMasked ?? '—'}
               </TableCell>
               {canRevokeSessions && (
-                <TableCell className="text-right">
+                <TableCell
+                  className={mergeClasses(
+                    tableStyles.cell,
+                    'min-w-[105px] whitespace-nowrap text-right',
+                  )}
+                >
                   <Button
                     variant="ghost"
                     size="small"
