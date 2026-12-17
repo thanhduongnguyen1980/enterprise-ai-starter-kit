@@ -50,7 +50,7 @@ export function Input({
   const describedBy = error ? errorId : hint ? hintId : undefined;
 
   return (
-    <div className="space-y-1.5">
+    <div className="min-w-0 space-y-1.5">
       <label htmlFor={id} className="block text-sm font-medium text-ink">
         {label}
       </label>

@@ -116,7 +116,7 @@ export default function PlaygroundShell() {
                       onClick={() => handleSelect(item.id)}
                       aria-current={active ? 'page' : undefined}
                       className={mergeClasses(
-                        'relative flex w-full items-center px-3 py-2 text-left text-sm transition-colors',
+                        'relative flex w-full items-center px-3 py-2 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ink',
                         styles.navItem,
                         active && styles.navItemActive,
                       )}
@@ -142,9 +142,9 @@ export default function PlaygroundShell() {
   return (
     <FluentProvider theme={webLightTheme}>
       <div className="flex min-h-screen flex-col bg-canvas text-ink">
-        <header className="flex h-12 shrink-0 items-center justify-between border-b border-stroke bg-surface-subtle px-4">
-          <div className="flex items-center gap-2.5">
-            <span className="md:hidden">
+        <header className="flex h-12 shrink-0 items-center justify-between gap-2 border-b border-stroke bg-surface-subtle px-3 sm:px-4">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-2.5">
+            <span className="shrink-0 md:hidden">
               <FluentButton
                 appearance="subtle"
                 size="small"
@@ -154,18 +154,20 @@ export default function PlaygroundShell() {
                 onClick={() => setMobileNavOpen((prev) => !prev)}
               />
             </span>
-            <div className="flex items-center gap-2.5">
+            <div className="flex min-w-0 items-center gap-2 sm:gap-2.5">
               <div
-                className={`${styles.brandMark} flex h-7 w-7 items-center justify-center text-xs font-bold`}
+                className={`${styles.brandMark} flex h-7 w-7 shrink-0 items-center justify-center text-xs font-bold`}
               >
                 UI
               </div>
-              <span className="text-sm font-semibold text-ink">TFX UI Playground</span>
-              <StatusBadge tone="info">DEV ONLY • ZERO PROD BUNDLE</StatusBadge>
+              <span className="truncate text-sm font-semibold text-ink">TFX UI Playground</span>
+              <span className="hidden sm:inline">
+                <StatusBadge tone="info">DEV ONLY • ZERO PROD BUNDLE</StatusBadge>
+              </span>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2">
             {selectedEntry ? (
               <span className="hidden font-mono text-xs text-ink-muted lg:inline">
                 {selectedEntry.ruleRefs.join(' | ')}
@@ -189,7 +191,7 @@ export default function PlaygroundShell() {
                 aria-hidden="true"
                 onClick={() => setMobileNavOpen(false)}
               />
-              <aside className="relative z-50 flex w-64 max-w-[85vw] flex-col overflow-y-auto border-r border-stroke bg-canvas shadow-md">
+              <aside className="relative z-50 flex w-64 max-w-[85vw] flex-col overflow-y-auto border-r border-stroke bg-canvas shadow-sm">
                 <div className="flex h-12 items-center justify-between border-b border-stroke px-4">
                   <span className="text-xs font-semibold text-ink-muted">UI Reference</span>
                   <FluentButton

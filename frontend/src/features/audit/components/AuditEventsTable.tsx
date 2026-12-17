@@ -60,8 +60,8 @@ export function AuditEventsTable({
 
   return (
     <div className="space-y-4">
-      <div className="w-full overflow-x-auto">
-        <Table size="small" aria-label="Audit events">
+      <div className="w-full max-w-full overflow-x-auto">
+        <Table size="small" aria-label="Audit events" className="min-w-full">
           <TableHeader>
             <TableRow>
               <TableHeaderCell className="text-right [&>*]:justify-end">
@@ -106,7 +106,7 @@ export function AuditEventsTable({
         </Table>
       </div>
 
-      <div className="flex items-center justify-between border-t border-stroke pt-3 text-xs text-ink-muted">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-stroke pt-3 text-xs text-ink-muted">
         <span className="tabular-nums">
           Page {auditPage.page + 1} of {Math.max(1, auditPage.totalPages)} (
           {auditPage.totalElements} events)

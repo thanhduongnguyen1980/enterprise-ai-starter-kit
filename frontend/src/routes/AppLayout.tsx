@@ -41,7 +41,7 @@ const useStyles = makeStyles({
   drawer: {
     backgroundColor: tokens.colorNeutralBackground3,
     borderRightColor: tokens.colorNeutralStroke2,
-    boxShadow: tokens.shadow28,
+    boxShadow: tokens.shadow8,
   },
   navItem: {
     borderRadius: tokens.borderRadiusMedium,
@@ -113,7 +113,7 @@ export function AppLayout({ children, onSignOut }: AppLayoutProps) {
               onClick={() => handleNavigate(item.path)}
               aria-current={active ? 'page' : undefined}
               className={mergeClasses(
-                'relative flex w-full items-center gap-2.5 px-3 py-2 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand',
+                'relative flex w-full items-center gap-2.5 px-3 py-2 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ink',
                 styles.navItem,
                 active && styles.navItemActive,
               )}
@@ -141,11 +141,11 @@ export function AppLayout({ children, onSignOut }: AppLayoutProps) {
   return (
     <div className="flex min-h-screen flex-col bg-canvas text-ink">
       <header
-        className={`${styles.header} flex h-12 shrink-0 items-center justify-between border-b px-4`}
+        className={`${styles.header} flex h-12 shrink-0 items-center justify-between gap-2 border-b px-3 sm:px-4`}
       >
-        <div className="flex items-center gap-2.5">
+        <div className="flex min-w-0 items-center gap-2 sm:gap-2.5">
           {!mustChangePassword && (
-            <span className="md:hidden">
+            <span className="shrink-0 md:hidden">
               <FluentButton
                 appearance="subtle"
                 size="small"
@@ -156,22 +156,22 @@ export function AppLayout({ children, onSignOut }: AppLayoutProps) {
               />
             </span>
           )}
-          <div className="flex items-center gap-2.5">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-2.5">
             <div
-              className={`${styles.brandMark} flex h-7 w-7 items-center justify-center text-xs font-bold`}
+              className={`${styles.brandMark} flex h-7 w-7 shrink-0 items-center justify-center text-xs font-bold`}
             >
               TFX
             </div>
-            <div className="flex items-baseline gap-2">
-              <span className="text-sm font-semibold text-ink">Treasury FX Engine</span>
-              <span className="hidden text-xs text-ink-subtle lg:inline">
+            <div className="flex min-w-0 items-baseline gap-2">
+              <span className="truncate text-sm font-semibold text-ink">Treasury FX Engine</span>
+              <span className="hidden shrink-0 text-xs text-ink-subtle lg:inline">
                 Identity &amp; Workspace
               </span>
             </div>
           </div>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
           {user && (
             <div className="hidden text-right sm:block">
               <div className="text-xs font-semibold leading-tight text-ink">
@@ -208,7 +208,7 @@ export function AppLayout({ children, onSignOut }: AppLayoutProps) {
               aria-hidden="true"
               onClick={() => setMobileNavOpen(false)}
             />
-            <aside className={`${styles.drawer} relative z-50 flex w-60 max-w-[80vw] flex-col border-r`}>
+            <aside className={`${styles.drawer} relative z-50 flex w-60 max-w-[80vw] flex-col overflow-y-auto border-r`}>
               <div className="flex h-12 items-center justify-between border-b border-stroke px-4">
                 <span className="text-xs font-semibold text-ink-muted">Navigation</span>
                 <FluentButton

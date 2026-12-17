@@ -179,7 +179,7 @@ export function RolePermissionMatrix({
                       disabled={locked}
                       onChange={() => togglePermission(perm.code)}
                       label={
-                        <div className="min-w-0 flex-1">
+                        <div className="min-w-0 flex-1 break-words">
                           <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
                             <span className="font-mono font-semibold text-ink">{perm.code}</span>
                             <span className="font-mono text-[11px] text-ink-muted">

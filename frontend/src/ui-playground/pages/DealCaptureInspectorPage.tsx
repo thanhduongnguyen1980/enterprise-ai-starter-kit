@@ -109,7 +109,7 @@ export function DealCaptureInspectorPage() {
               label="Base Notional"
               value={baseAmount}
               onChange={(e) => setBaseAmount(e.target.value)}
-              className="text-right font-mono tabular-nums"
+              className="[&_input]:text-right [&_input]:font-mono [&_input]:tabular-nums"
               hint="Decimal string transmitted directly to backend BigDecimal."
             />
 
@@ -118,7 +118,7 @@ export function DealCaptureInspectorPage() {
               label="Agreed Spot Rate"
               value={spotRate}
               onChange={(e) => setSpotRate(e.target.value)}
-              className="text-right font-mono tabular-nums"
+              className="[&_input]:text-right [&_input]:font-mono [&_input]:tabular-nums"
               hint="Validated against ±200 bps tolerance band on server."
             />
 

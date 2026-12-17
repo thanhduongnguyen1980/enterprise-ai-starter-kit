@@ -200,8 +200,8 @@ export function FxSpotBlotterPage() {
       </CommandBar>
 
       {/* Full-bleed Fluent Table */}
-      <div className="w-full overflow-x-auto">
-        <Table size="small" aria-label="FX Spot deals blotter">
+      <div className="w-full max-w-full overflow-x-auto">
+        <Table size="small" aria-label="FX Spot deals blotter" className="min-w-full">
           <TableHeader>
             <TableRow>
               <TableHeaderCell>Deal Ref</TableHeaderCell>

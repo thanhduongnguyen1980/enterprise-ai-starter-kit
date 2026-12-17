@@ -21,10 +21,10 @@ export function ErrorBanner({ problem }: ErrorBannerProps) {
           </ul>
         )}
         <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 border-t border-status-danger-border pt-1.5 text-xs text-ink-muted">
-          <span>
+          <span className="min-w-0 break-all">
             Error Code: <code className="font-mono font-medium text-ink">{problem.errorCode}</code>
           </span>
-          <span>
+          <span className="min-w-0 break-all">
             Trace ID: <code className="font-mono font-medium text-ink">{problem.traceId}</code>
           </span>
         </div>

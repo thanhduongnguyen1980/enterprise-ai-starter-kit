@@ -42,14 +42,14 @@ export function RoleSelector({
   return (
     <fieldset className="space-y-2">
       <legend className="text-sm font-medium text-ink">{legend}</legend>
-      <div className="grid grid-cols-1 divide-y divide-stroke border-y border-stroke sm:grid-cols-2 sm:divide-x">
+      <div className="grid grid-cols-1 border-t border-stroke sm:grid-cols-2">
         {roles.map((role) => {
           const checked = selectedRoles.includes(role.code);
           return (
             <div
               key={role.roleId}
               className={mergeClasses(
-                'flex items-start px-2.5 py-2 text-sm transition-colors',
+                'flex min-w-0 items-start border-b border-stroke px-2.5 py-2 text-sm transition-colors',
                 styles.row,
                 checked && styles.rowChecked,
                 readOnly && 'opacity-75',
@@ -60,7 +60,7 @@ export function RoleSelector({
                 onChange={() => onToggle(role.code)}
                 disabled={disabled || readOnly}
                 label={
-                  <span>
+                  <span className="min-w-0 break-words">
                     <span className="block font-mono text-xs font-semibold text-ink">
                       {role.code}
                     </span>
@@ -124,14 +124,14 @@ export function DeskSelector({
           })}
         </div>
       ) : (
-        <div className="grid grid-cols-1 divide-y divide-stroke border-y border-stroke sm:grid-cols-2 sm:divide-x">
+        <div className="grid grid-cols-1 border-t border-stroke sm:grid-cols-2">
           {activeDesks.map((desk) => {
             const checked = selectedDesks.includes(desk.deskId);
             return (
               <div
                 key={desk.deskId}
                 className={mergeClasses(
-                  'flex items-start px-2.5 py-2 text-sm transition-colors',
+                  'flex min-w-0 items-start border-b border-stroke px-2.5 py-2 text-sm transition-colors',
                   styles.row,
                   checked && styles.rowChecked,
                   readOnly && 'opacity-75',
@@ -142,7 +142,7 @@ export function DeskSelector({
                   onChange={() => onToggle(desk.deskId)}
                   disabled={disabled || readOnly}
                   label={
-                    <span>
+                    <span className="min-w-0 break-words">
                       <span className="block font-mono text-xs font-semibold text-ink">
                         {desk.code}
                       </span>

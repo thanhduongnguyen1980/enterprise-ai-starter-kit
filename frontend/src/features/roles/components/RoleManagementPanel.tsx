@@ -12,14 +12,12 @@ import { useState } from 'react';
 import { Button } from '../../../components/ui/Button';
 import { ErrorBanner } from '../../../components/ui/ErrorBanner';
 import { PageHeader } from '../../../components/ui/PageHeader';
-import { StatusBadge } from '../../../components/ui/StatusBadge';
 import { StatusBanner } from '../../../components/ui/StatusBanner';
 import { AuditEventsTable } from '../../audit/components/AuditEventsTable';
 import { useAuth } from '../../auth/context/AuthProvider';
 import { useRoles } from '../api/useRoles';
 import {
   permissionPolicyLabel,
-  permissionPolicyTone,
   type RoleDetail,
   type UpdateRolePermissionsResponse,
 } from '../types';
@@ -28,6 +26,9 @@ import { EditRoleModal } from './EditRoleModal';
 import { RolePermissionMatrix } from './RolePermissionMatrix';
 
 const useStyles = makeStyles({
+  tabList: {
+    flexWrap: 'wrap',
+  },
   roleRow: {
     borderLeftWidth: '3px',
     borderLeftStyle: 'solid',
@@ -146,7 +147,7 @@ export function RoleManagementPanel() {
       ) : (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:gap-0 lg:divide-x lg:divide-stroke">
           <aside
-            className="divide-y divide-stroke border-y border-stroke lg:col-span-4 lg:border-y-0 lg:pr-4"
+            className="min-w-0 divide-y divide-stroke border-y border-stroke lg:col-span-4 lg:border-y-0 lg:pr-4"
             aria-label="RBAC Roles list"
           >
             {roles.map((role) => {
@@ -160,16 +161,16 @@ export function RoleManagementPanel() {
                     selectRole(role.roleId);
                   }}
                   className={mergeClasses(
-                    'w-full px-3 py-2.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand',
+                    'w-full px-3 py-2.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ink',
                     styles.roleRow,
                     isSelected && styles.roleRowSelected,
                   )}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono text-sm font-semibold text-ink">
+                    <span className="min-w-0 break-all font-mono text-sm font-semibold text-ink sm:break-normal">
                       {role.code}
                     </span>
-                    <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-ink-muted">
+                    <span className="inline-flex shrink-0 items-center gap-1.5 text-[11px] font-medium text-ink-muted">
                       <span
                         aria-hidden="true"
                         className={`h-2 w-2 rounded-full ${
@@ -189,7 +190,7 @@ export function RoleManagementPanel() {
             })}
           </aside>
 
-          <div className="lg:col-span-8 lg:pl-6">
+          <div className="min-w-0 lg:col-span-8 lg:pl-6">
             {detailLoading || !selectedRole ? (
               <div
                 role="status"
@@ -206,9 +207,9 @@ export function RoleManagementPanel() {
                       <h2 className="font-mono text-base font-semibold text-ink">
                         {selectedRole.code}
                       </h2>
-                      <StatusBadge tone={permissionPolicyTone(selectedRole.permissionPolicy)}>
+                      <Tag size="small" appearance="outline">
                         {permissionPolicyLabel(selectedRole.permissionPolicy)}
-                      </StatusBadge>
+                      </Tag>
                       {selectedRole.isSystem && (
                         <Tag size="extra-small" appearance="outline">
                           System
@@ -235,6 +236,7 @@ export function RoleManagementPanel() {
                 <div className="border-b border-stroke">
                   <TabList
                     size="small"
+                    className={styles.tabList}
                     selectedValue={activeTab}
                     onTabSelect={(_ev, data) =>
                       setActiveTab(data.value === 'audit' ? 'audit' : 'permissions')

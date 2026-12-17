@@ -103,19 +103,19 @@ export function UserProfileTab({
 
       <dl className="grid grid-cols-1 divide-y divide-stroke border-y border-stroke bg-surface text-xs sm:grid-cols-3 sm:divide-x sm:divide-y-0">
         <div className="py-3 sm:pr-4">
-          <dt className="font-semibold uppercase text-ink-muted">Last Login (UTC)</dt>
+          <dt className="font-semibold text-ink-muted">Last Login (UTC)</dt>
           <dd className="mt-1 font-mono tabular-nums text-ink">
             {detail.lastLoginAtUtc ? formatUtcDateTime(detail.lastLoginAtUtc) : 'Never'}
           </dd>
         </div>
         <div className="py-3 sm:px-4">
-          <dt className="font-semibold uppercase text-ink-muted">Created (UTC)</dt>
+          <dt className="font-semibold text-ink-muted">Created (UTC)</dt>
           <dd className="mt-1 font-mono tabular-nums text-ink">
             {formatUtcDateTime(detail.createdAtUtc)}
           </dd>
         </div>
         <div className="py-3 sm:pl-4">
-          <dt className="font-semibold uppercase text-ink-muted">Password Updated (UTC)</dt>
+          <dt className="font-semibold text-ink-muted">Password Updated (UTC)</dt>
           <dd className="mt-1 font-mono tabular-nums text-ink">
             {detail.passwordChangedAtUtc
               ? formatUtcDateTime(detail.passwordChangedAtUtc)
@@ -155,8 +155,8 @@ export function UserProfileTab({
         />
 
         {canAdmin && (
-          <div className="flex justify-end">
-            <Button type="submit" icon={<Save20Regular />} disabled={busy || isDisabled}>
+          <div className="flex justify-end border-t border-stroke pt-4">
+            <Button type="submit" size="small" icon={<Save20Regular />} disabled={busy || isDisabled}>
               {busy ? 'Saving...' : 'Save Profile Changes'}
             </Button>
           </div>
