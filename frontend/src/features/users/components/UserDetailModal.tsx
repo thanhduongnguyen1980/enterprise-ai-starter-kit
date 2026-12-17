@@ -1,6 +1,5 @@
-import { Spinner, makeStyles, mergeClasses, tokens } from '@fluentui/react-components';
+import { Spinner, Tab, TabList, Tag } from '@fluentui/react-components';
 import {
-  CheckmarkCircle20Regular,
   Desktop20Regular,
   History20Regular,
   LockClosed20Regular,
@@ -11,6 +10,7 @@ import { useCallback, useState, type ReactNode } from 'react';
 import { ErrorBanner } from '../../../components/ui/ErrorBanner';
 import { Modal } from '../../../components/ui/Modal';
 import { StatusBadge } from '../../../components/ui/StatusBadge';
+import { StatusBanner } from '../../../components/ui/StatusBanner';
 import { AuditEventsTable } from '../../audit/components/AuditEventsTable';
 import { useUserDetail } from '../api/useUserDetail';
 import {
@@ -40,24 +40,6 @@ export interface UserDetailModalProps {
   onClose: () => void;
 }
 
-const useStyles = makeStyles({
-  tabButton: {
-    borderBottomWidth: '2px',
-    borderBottomStyle: 'solid',
-    borderBottomColor: 'transparent',
-    color: tokens.colorNeutralForeground2,
-    ':hover': {
-      color: tokens.colorNeutralForeground1,
-      backgroundColor: tokens.colorSubtleBackgroundHover,
-    },
-  },
-  tabButtonActive: {
-    borderBottomColor: tokens.colorBrandStroke1,
-    color: tokens.colorNeutralForeground1,
-    fontWeight: tokens.fontWeightSemibold,
-  },
-});
-
 export function UserDetailModal({
   userId,
   initialTab = 'overview',
@@ -70,7 +52,6 @@ export function UserDetailModal({
   onCredentialIssued,
   onClose,
 }: UserDetailModalProps) {
-  const styles = useStyles();
   const [activeTab, setActiveTab] = useState<UserDetailTab>(
     initialTab === 'security' && !canAdmin ? 'overview' : initialTab,
   );
@@ -113,7 +94,11 @@ export function UserDetailModal({
         <StatusBadge tone="warning">Brute-Force Lockout</StatusBadge>
       )}
       {detail?.mustChangePassword && <StatusBadge tone="warning">Must Change Password</StatusBadge>}
-      {!canAdmin && <StatusBadge tone="neutral">Read-Only Audit Mode</StatusBadge>}
+      {!canAdmin && (
+        <Tag size="small" appearance="outline">
+          Read-Only Audit Mode
+        </Tag>
+      )}
     </>
   );
 
@@ -124,7 +109,7 @@ export function UserDetailModal({
       badges={badges}
       subtitle={
         detail ? (
-          <p className="mt-1 font-mono text-xs text-slate-500">
+          <p className="mt-1 font-mono text-xs text-ink-muted">
             ID: {detail.userId} · Version: v{detail.version} · Failed Attempts:{' '}
             {detail.failedLoginAttempts}
           </p>
@@ -134,33 +119,24 @@ export function UserDetailModal({
       closeDisabled={busy}
       onClose={onClose}
     >
-      <nav
-        className="mt-4 flex flex-wrap gap-2 border-b border-slate-200"
-        aria-label="User detail sections"
-      >
-        {tabs.map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            onClick={() => {
-              setActiveTab(tab.id);
-              setError(null);
-              setSuccessMessage(null);
-            }}
-            aria-current={activeTab === tab.id ? 'page' : undefined}
-            className={mergeClasses(
-              '-mb-px inline-flex items-center gap-1.5 px-3 py-2 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700',
-              styles.tabButton,
-              activeTab === tab.id && styles.tabButtonActive,
-            )}
-          >
-            <span aria-hidden="true" className="shrink-0">
-              {tab.icon}
-            </span>
-            <span>{tab.label}</span>
-          </button>
-        ))}
-      </nav>
+      <div className="mt-2 border-b border-stroke">
+        <TabList
+          size="small"
+          aria-label="User detail sections"
+          selectedValue={activeTab}
+          onTabSelect={(_ev, data) => {
+            setActiveTab(data.value as UserDetailTab);
+            setError(null);
+            setSuccessMessage(null);
+          }}
+        >
+          {tabs.map((tab) => (
+            <Tab key={tab.id} value={tab.id} icon={<span aria-hidden="true">{tab.icon}</span>}>
+              {tab.label}
+            </Tab>
+          ))}
+        </TabList>
+      </div>
 
       {error && (
         <div className="mt-4">
@@ -169,19 +145,15 @@ export function UserDetailModal({
       )}
 
       {successMessage && (
-        <div
-          role="status"
-          className="mt-4 flex items-center gap-2 rounded border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-900"
-        >
-          <CheckmarkCircle20Regular aria-hidden="true" className="shrink-0 text-emerald-700" />
-          <span>{successMessage}</span>
-        </div>
+        <StatusBanner tone="success" className="mt-4 font-medium">
+          {successMessage}
+        </StatusBanner>
       )}
 
       {loading || !detail ? (
         <div
           role="status"
-          className="flex items-center justify-center gap-2.5 py-12 text-sm text-slate-600"
+          className="flex items-center justify-center gap-2.5 py-12 text-sm text-ink-muted"
         >
           <Spinner size="small" aria-hidden="true" />
           <span>Loading user details...</span>

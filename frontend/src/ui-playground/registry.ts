@@ -35,7 +35,7 @@ export const PLAYGROUND_ENTRIES: readonly PlaygroundEntry[] = [
     id: 'tokens-hairlines',
     category: 'design-system',
     title: 'Tokens, Hairlines & Tabular Nums',
-    summary: 'Slate surface hierarchy, 1px border-slate-200 dividers, WCAG AA brand tokens, and numeric alignment.',
+    summary: 'Fluent 2 neutral surface hierarchy, 1px border-stroke dividers, brand tokens, and numeric alignment.',
     ruleRefs: ['styling-fluent.md §2–§3', 'frontend/AGENTS.md §3'],
   },
   {
@@ -56,7 +56,7 @@ export const PLAYGROUND_ENTRIES: readonly PlaygroundEntry[] = [
     id: 'workspace-shell',
     category: 'layouts',
     title: 'Workspace App Shell',
-    summary: 'h-12 Header + w-60 bg-slate-50 Left Rail with border-l-2 border-blue-700 active indicator.',
+    summary: 'h-12 Header + w-60 bg-canvas Left Rail with border-l-2 border-brand active indicator.',
     ruleRefs: ['styling-fluent.md §4', 'src/routes/AppLayout.tsx'],
   },
   {

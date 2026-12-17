@@ -1,7 +1,8 @@
-import { LockClosed20Regular, Save20Regular } from '@fluentui/react-icons';
+import { Save20Regular } from '@fluentui/react-icons';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Button } from '../../../components/ui/Button';
 import { Input } from '../../../components/ui/Input';
+import { StatusBanner } from '../../../components/ui/StatusBanner';
 import { formatUtcDateTime } from '../../../lib/formatUtcDate';
 import {
   ApiProblemError,
@@ -90,35 +91,32 @@ export function UserProfileTab({
   return (
     <div className="space-y-6">
       {detail.lockedReason && (
-        <div className="flex items-start gap-2.5 rounded border border-red-200 bg-red-50 p-4 text-sm text-red-900">
-          <LockClosed20Regular aria-hidden="true" className="mt-0.5 shrink-0 text-red-700" />
-          <div>
-            <div className="font-semibold">Administrative Lock Metadata</div>
-            <p className="mt-1">Reason: {detail.lockedReason}</p>
-            <p className="mt-1 font-mono text-xs tabular-nums text-red-800">
-              Locked At: {detail.lockedAtUtc ? formatUtcDateTime(detail.lockedAtUtc) : '—'} · Locked
-              By: {detail.lockedBy ?? '—'}
-            </p>
-          </div>
-        </div>
+        <StatusBanner tone="danger" role="note">
+          <div className="font-semibold text-ink">Administrative Lock Metadata</div>
+          <p className="mt-1 text-ink-secondary">Reason: {detail.lockedReason}</p>
+          <p className="mt-1 font-mono text-xs tabular-nums text-ink-muted">
+            Locked At: {detail.lockedAtUtc ? formatUtcDateTime(detail.lockedAtUtc) : '—'} · Locked
+            By: {detail.lockedBy ?? '—'}
+          </p>
+        </StatusBanner>
       )}
 
-      <dl className="grid grid-cols-1 divide-y divide-slate-200 border-y border-slate-200 bg-white text-xs sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+      <dl className="grid grid-cols-1 divide-y divide-stroke border-y border-stroke bg-surface text-xs sm:grid-cols-3 sm:divide-x sm:divide-y-0">
         <div className="py-3 sm:pr-4">
-          <dt className="font-semibold uppercase text-slate-600">Last Login (UTC)</dt>
-          <dd className="mt-1 font-mono tabular-nums text-slate-900">
+          <dt className="font-semibold uppercase text-ink-muted">Last Login (UTC)</dt>
+          <dd className="mt-1 font-mono tabular-nums text-ink">
             {detail.lastLoginAtUtc ? formatUtcDateTime(detail.lastLoginAtUtc) : 'Never'}
           </dd>
         </div>
         <div className="py-3 sm:px-4">
-          <dt className="font-semibold uppercase text-slate-600">Created (UTC)</dt>
-          <dd className="mt-1 font-mono tabular-nums text-slate-900">
+          <dt className="font-semibold uppercase text-ink-muted">Created (UTC)</dt>
+          <dd className="mt-1 font-mono tabular-nums text-ink">
             {formatUtcDateTime(detail.createdAtUtc)}
           </dd>
         </div>
         <div className="py-3 sm:pl-4">
-          <dt className="font-semibold uppercase text-slate-600">Password Updated (UTC)</dt>
-          <dd className="mt-1 font-mono tabular-nums text-slate-900">
+          <dt className="font-semibold uppercase text-ink-muted">Password Updated (UTC)</dt>
+          <dd className="mt-1 font-mono tabular-nums text-ink">
             {detail.passwordChangedAtUtc
               ? formatUtcDateTime(detail.passwordChangedAtUtc)
               : 'Initial / Seeded'}

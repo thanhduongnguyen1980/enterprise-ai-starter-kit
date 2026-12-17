@@ -131,7 +131,7 @@ export function CreateUserModal({ roles, desks, onCreated, onClose }: CreateUser
       titleId="create-user-modal-title"
       title="Create New User"
       subtitle={
-        <p className="mt-1 text-xs text-slate-500">
+        <p className="mt-1 text-xs text-ink-muted">
           A 16-character temporary password (valid 24h) will be generated server-side with mandatory
           password change on first login.
         </p>
@@ -188,7 +188,7 @@ export function CreateUserModal({ roles, desks, onCreated, onClose }: CreateUser
           error={fieldErrors.roleCodes}
           legend={
             <>
-              RBAC Roles <span className="text-xs font-normal text-slate-500">(SoD enforced)</span>
+              RBAC Roles <span className="text-xs font-normal text-ink-muted">(SoD enforced)</span>
             </>
           }
         />
@@ -203,9 +203,9 @@ export function CreateUserModal({ roles, desks, onCreated, onClose }: CreateUser
             <>
               Desk Scope (Anti-IDOR){' '}
               {requiresDesk ? (
-                <span className="font-semibold text-amber-700">— Required for Front Office</span>
+                <span className="font-semibold text-status-warning-fg">— Required for Front Office</span>
               ) : (
-                <span className="text-xs font-normal text-slate-500">
+                <span className="text-xs font-normal text-ink-muted">
                   — Optional for global roles
                 </span>
               )}
@@ -213,7 +213,7 @@ export function CreateUserModal({ roles, desks, onCreated, onClose }: CreateUser
           }
         />
 
-        <div className="flex items-center justify-end gap-2 border-t border-slate-200 pt-4">
+        <div className="flex items-center justify-end gap-2 border-t border-stroke pt-4">
           <Button variant="secondary" onClick={onClose} disabled={submitting}>
             Cancel
           </Button>

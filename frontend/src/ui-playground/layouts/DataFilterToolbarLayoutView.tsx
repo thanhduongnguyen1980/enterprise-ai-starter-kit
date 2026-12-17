@@ -1,3 +1,4 @@
+import { Select as FluentSelect, Tab, TabList } from '@fluentui/react-components';
 import { useState } from 'react';
 import { Button } from '../../components/ui/Button';
 import { CommandBar } from '../../components/ui/CommandBar';
@@ -20,91 +21,86 @@ export function DataFilterToolbarLayoutView() {
     <div className="space-y-6">
       <PageHeader
         title="CommandBar, Fluent Pivot Tabs & KPI Stat Strip"
-        subtitle="Standard header stack for operational list views without boxed KPI cards or pill tabs."
+        subtitle="Standard header stack for operational list views using Fluent TabList, Fluent Select, and flat hairline dividers."
         actions={
           <>
-            <Button variant="secondary">Export CSV</Button>
-            <Button variant="primary">New FX Spot Deal</Button>
+            <Button variant="secondary" size="small">
+              Export CSV
+            </Button>
+            <Button variant="primary" size="small">
+              New FX Spot Deal
+            </Button>
           </>
         }
       />
 
-      {/* Fluent Pivot underline tabs */}
-      <div
-        role="tablist"
-        aria-label="Deal status pivot"
-        className="flex flex-wrap gap-6 border-b border-slate-200"
-      >
-        {TABS.map((tab) => {
-          const active = tab.id === activeTab;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              onClick={() => setActiveTab(tab.id)}
-              className={`-mb-px border-b-2 pb-2.5 text-sm transition-colors ${
-                active
-                  ? 'border-blue-700 font-semibold text-slate-900'
-                  : 'border-transparent font-normal text-slate-600 hover:text-slate-900'
-              }`}
-            >
+      {/* Fluent 2 TabList */}
+      <div className="border-b border-stroke">
+        <TabList
+          size="small"
+          aria-label="Deal status pivot"
+          selectedValue={activeTab}
+          onTabSelect={(_ev, data) => setActiveTab(data.value as PivotTab)}
+        >
+          {TABS.map((tab) => (
+            <Tab key={tab.id} value={tab.id}>
               {tab.label}{' '}
-              <span className="ml-1 font-mono text-xs tabular-nums text-slate-500">
+              <span className="ml-1 font-mono text-xs tabular-nums text-ink-muted">
                 ({tab.count})
               </span>
-            </button>
-          );
-        })}
+            </Tab>
+          ))}
+        </TabList>
       </div>
 
       {/* KPI Stat Strip */}
-      <div className="grid grid-cols-2 divide-y divide-slate-200 border-b border-slate-200 bg-white lg:grid-cols-4 lg:divide-x lg:divide-y-0">
+      <div className="grid grid-cols-2 divide-y divide-stroke border-b border-stroke bg-surface lg:grid-cols-4 lg:divide-x lg:divide-y-0">
         <div className="px-4 py-3">
-          <div className="text-xs font-medium text-slate-600">Total Spot Volume</div>
-          <div className="mt-1 font-mono text-lg font-semibold tabular-nums text-slate-900">
+          <div className="text-xs font-medium text-ink-muted">Total Spot Volume</div>
+          <div className="mt-1 font-mono text-lg font-semibold tabular-nums text-ink">
             14,820,000.00 USD
           </div>
         </div>
         <div className="px-4 py-3">
-          <div className="text-xs font-medium text-slate-600">Pending Maker-Checker</div>
-          <div className="mt-1 font-mono text-lg font-semibold tabular-nums text-amber-700">6</div>
+          <div className="text-xs font-medium text-ink-muted">Pending Maker-Checker</div>
+          <div className="mt-1 font-mono text-lg font-semibold tabular-nums text-status-warning-fg">
+            6
+          </div>
         </div>
         <div className="px-4 py-3">
-          <div className="text-xs font-medium text-slate-600">STP Auto-Approved</div>
-          <div className="mt-1 font-mono text-lg font-semibold tabular-nums text-emerald-700">
+          <div className="text-xs font-medium text-ink-muted">STP Auto-Approved</div>
+          <div className="mt-1 font-mono text-lg font-semibold tabular-nums text-status-success-fg">
             85.7%
           </div>
         </div>
         <div className="px-4 py-3">
-          <div className="text-xs font-medium text-slate-600">Limit Hook Status</div>
+          <div className="text-xs font-medium text-ink-muted">Limit Hook Status</div>
           <div className="mt-1">
             <StatusBadge tone="neutral">SKIPPED_MVP</StatusBadge>
           </div>
         </div>
       </div>
 
-      {/* CommandBar */}
+      {/* CommandBar with Fluent Select */}
       <CommandBar>
-        <label htmlFor="playground-desk-filter" className="text-xs font-medium text-slate-600">
+        <label htmlFor="playground-desk-filter" className="text-xs font-medium text-ink-muted">
           Desk:
         </label>
-        <select
+        <FluentSelect
           id="playground-desk-filter"
+          size="small"
           value={deskFilter}
-          onChange={(e) => setDeskFilter(e.target.value)}
-          className="h-8 rounded border border-slate-300 bg-white px-2 text-sm text-slate-900 focus:border-blue-700 focus:outline-none focus:ring-1 focus:ring-blue-700"
+          onChange={(_ev, data) => setDeskFilter(data.value)}
         >
           <option value="ALL">All Desks</option>
           <option value="FX_HCM">FX_HCM</option>
           <option value="FX_HN">FX_HN</option>
-        </select>
-        <Button variant="ghost" onClick={() => setDeskFilter('ALL')}>
+        </FluentSelect>
+        <Button variant="ghost" size="small" onClick={() => setDeskFilter('ALL')}>
           Reset Filters
         </Button>
-        <span className="ml-auto text-xs text-slate-600">
-          Active pivot: <strong className="text-slate-900">{activeTab}</strong> • Desk:{' '}
+        <span className="ml-auto text-xs text-ink-muted">
+          Active pivot: <strong className="text-ink">{activeTab}</strong> · Desk:{' '}
           <code className="font-mono">{deskFilter}</code>
         </span>
       </CommandBar>

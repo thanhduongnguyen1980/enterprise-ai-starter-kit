@@ -1,8 +1,99 @@
 @import "tailwindcss";
 
+/*
+ * Baseline Fluent 2 Web Light tokens at :root ensure elements outside <FluentProvider>
+ * (such as <body> and root <ErrorBoundary> fallbacks) share the exact Microsoft neutral
+ * and status palette, while elements inside <FluentProvider> inherit live Fluent vars.
+ */
+:root {
+  --colorNeutralBackground1: #ffffff;
+  --colorNeutralBackground2: #fafafa;
+  --colorNeutralBackground3: #f5f5f5;
+  --colorNeutralBackground4: #f0f0f0;
+  --colorNeutralBackground1Selected: #ebebeb;
+  --colorSubtleBackgroundHover: #f5f5f5;
+  --colorSubtleBackgroundSelected: #ebebeb;
+
+  --colorNeutralStroke1: #d1d1d1;
+  --colorNeutralStroke2: #e0e0e0;
+  --colorNeutralStroke3: #f0f0f0;
+
+  --colorNeutralForeground1: #242424;
+  --colorNeutralForeground2: #424242;
+  --colorNeutralForeground3: #616161;
+  --colorNeutralForeground4: #707070;
+
+  --colorBrandBackground: #0f6cbd;
+  --colorBrandBackgroundHover: #115ea3;
+  --colorBrandForeground1: #0f6cbd;
+  --colorBrandBackground2: #ebf3fc;
+  --colorBrandStroke1: #0f6cbd;
+  --colorBrandStroke2: #b4d6fa;
+
+  --colorStatusDangerBackground1: #fdf3f4;
+  --colorStatusDangerBorder1: #eeacb2;
+  --colorStatusDangerForeground1: #b10e1c;
+
+  --colorStatusWarningBackground1: #fff9f5;
+  --colorStatusWarningBorder1: #fdcfb4;
+  --colorStatusWarningForeground1: #bc4b09;
+
+  --colorStatusSuccessBackground1: #f1faf1;
+  --colorStatusSuccessBorder1: #9fd89f;
+  --colorStatusSuccessForeground1: #0e700e;
+}
+
+@theme inline {
+  --font-sans: var(--fontFamilyBase, 'Segoe UI Variable', 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, 'Helvetica Neue', sans-serif);
+
+  /* Surface hierarchy (Layer 0 #f5f5f5 canvas -> Layer 1 #ffffff surface -> Layer 2 #fafafa/#ebebeb) */
+  --color-canvas: var(--colorNeutralBackground3, #f5f5f5);
+  --color-surface: var(--colorNeutralBackground1, #ffffff);
+  --color-surface-subtle: var(--colorNeutralBackground2, #fafafa);
+  --color-surface-muted: var(--colorNeutralBackground4, #f0f0f0);
+  --color-surface-hover: var(--colorSubtleBackgroundHover, #f5f5f5);
+  --color-surface-selected: var(--colorNeutralBackground1Selected, #ebebeb);
+  --color-backdrop: rgba(0, 0, 0, 0.4);
+
+  /* Flat 1px hairline strokes */
+  --color-stroke: var(--colorNeutralStroke2, #e0e0e0);
+  --color-stroke-strong: var(--colorNeutralStroke1, #d1d1d1);
+  --color-stroke-subtle: var(--colorNeutralStroke3, #f0f0f0);
+
+  /* Neutral ink hierarchy */
+  --color-ink: var(--colorNeutralForeground1, #242424);
+  --color-ink-secondary: var(--colorNeutralForeground2, #424242);
+  --color-ink-muted: var(--colorNeutralForeground3, #616161);
+  --color-ink-subtle: var(--colorNeutralForeground4, #707070);
+
+  /* Microsoft Brand accents */
+  --color-brand: var(--colorBrandBackground, #0f6cbd);
+  --color-brand-hover: var(--colorBrandBackgroundHover, #115ea3);
+  --color-brand-fg: var(--colorBrandForeground1, #0f6cbd);
+  --color-brand-tint: var(--colorBrandBackground2, #ebf3fc);
+  --color-brand-border: var(--colorBrandStroke2, #b4d6fa);
+
+  /* Fluent 2 MessageBar status tokens (whisper-quiet bg + thin border + semantic icon) */
+  --color-status-danger-bg: var(--colorStatusDangerBackground1, #fdf3f4);
+  --color-status-danger-border: var(--colorStatusDangerBorder1, #eeacb2);
+  --color-status-danger-fg: var(--colorStatusDangerForeground1, #b10e1c);
+
+  --color-status-warning-bg: var(--colorStatusWarningBackground1, #fff9f5);
+  --color-status-warning-border: var(--colorStatusWarningBorder1, #fdcfb4);
+  --color-status-warning-fg: var(--colorStatusWarningForeground1, #bc4b09);
+
+  --color-status-success-bg: var(--colorStatusSuccessBackground1, #f1faf1);
+  --color-status-success-border: var(--colorStatusSuccessBorder1, #9fd89f);
+  --color-status-success-fg: var(--colorStatusSuccessForeground1, #0e700e);
+
+  --color-status-info-bg: var(--colorBrandBackground2, #ebf3fc);
+  --color-status-info-border: var(--colorBrandStroke2, #b4d6fa);
+  --color-status-info-fg: var(--colorBrandForeground1, #0f6cbd);
+}
+
 @layer base {
   body {
     font-family: var(--fontFamilyBase, 'Segoe UI Variable', 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, 'Helvetica Neue', sans-serif);
-    @apply bg-slate-50 text-slate-900 antialiased;
+    @apply bg-canvas text-ink antialiased;
   }
 }

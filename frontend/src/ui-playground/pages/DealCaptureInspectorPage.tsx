@@ -1,19 +1,29 @@
-import { useState, type FormEvent } from 'react';
 import {
   DrawerBody,
   DrawerHeader,
   DrawerHeaderTitle,
   Button as FluentButton,
+  Select as FluentSelect,
   OverlayDrawer,
+  makeStyles,
 } from '@fluentui/react-components';
 import { Dismiss20Regular, Eye20Regular } from '@fluentui/react-icons';
+import { useState, type FormEvent } from 'react';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { StatusBadge } from '../../components/ui/StatusBadge';
+import { StatusBanner } from '../../components/ui/StatusBanner';
 import { formatMoneyString } from '../../lib/formatMoney';
 
+const useStyles = makeStyles({
+  fullWidth: {
+    width: '100%',
+  },
+});
+
 export function DealCaptureInspectorPage() {
+  const styles = useStyles();
   const [pair, setPair] = useState<'USD/VND' | 'EUR/VND' | 'EUR/USD'>('USD/VND');
   const [side, setSide] = useState<'BUY' | 'SELL'>('BUY');
   const [baseAmount, setBaseAmount] = useState('250000.00');
@@ -35,10 +45,11 @@ export function DealCaptureInspectorPage() {
     <div className="space-y-6">
       <PageHeader
         title="FX Spot Deal Capture + Inspector Drawer"
-        subtitle="2-column flat form directly on bg-white canvas paired with a Fluent OverlayDrawer for 4-Eyes & Pre-Trade Limit verification."
+        subtitle="2-column flat form on surface canvas paired with Fluent Select and OverlayDrawer for 4-Eyes verification."
         actions={
           <FluentButton
             appearance="secondary"
+            size="small"
             icon={<Eye20Regular />}
             onClick={() => setDrawerOpen(true)}
           >
@@ -49,45 +60,48 @@ export function DealCaptureInspectorPage() {
 
       <form onSubmit={handleSubmit} className="space-y-6">
         <section>
-          <h2 className="mb-4 border-b border-slate-200 pb-2 text-base font-semibold text-slate-900">
+          <h2 className="mb-4 border-b border-stroke pb-2 text-base font-semibold text-ink">
             Trade Economics (String-Safe Inputs)
           </h2>
 
           <div className="grid grid-cols-1 gap-x-8 gap-y-4 md:grid-cols-2">
             <div className="space-y-1.5">
-              <label htmlFor="capture-pair" className="block text-sm font-medium text-slate-700">
+              <label htmlFor="capture-pair" className="block text-sm font-medium text-ink">
                 Currency Pair
               </label>
-              <select
+              <FluentSelect
                 id="capture-pair"
                 value={pair}
-                onChange={(e) => {
-                  const val = e.target.value;
-                  if (val === 'USD/VND' || val === 'EUR/VND' || val === 'EUR/USD') {
-                    setPair(val);
+                className={styles.fullWidth}
+                onChange={(_ev, data) => {
+                  if (
+                    data.value === 'USD/VND' ||
+                    data.value === 'EUR/VND' ||
+                    data.value === 'EUR/USD'
+                  ) {
+                    setPair(data.value);
                   }
                 }}
-                className="block h-8 w-full rounded border border-slate-300 bg-white px-2.5 text-sm text-slate-900 focus:border-blue-700 focus:outline-none focus:ring-1 focus:ring-blue-700"
               >
                 <option value="USD/VND">USD/VND</option>
                 <option value="EUR/VND">EUR/VND</option>
                 <option value="EUR/USD">EUR/USD</option>
-              </select>
+              </FluentSelect>
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="capture-side" className="block text-sm font-medium text-slate-700">
+              <label htmlFor="capture-side" className="block text-sm font-medium text-ink">
                 Side
               </label>
-              <select
+              <FluentSelect
                 id="capture-side"
                 value={side}
-                onChange={(e) => setSide(e.target.value === 'SELL' ? 'SELL' : 'BUY')}
-                className="block h-8 w-full rounded border border-slate-300 bg-white px-2.5 text-sm text-slate-900 focus:border-blue-700 focus:outline-none focus:ring-1 focus:ring-blue-700"
+                className={styles.fullWidth}
+                onChange={(_ev, data) => setSide(data.value === 'SELL' ? 'SELL' : 'BUY')}
               >
                 <option value="BUY">BUY</option>
                 <option value="SELL">SELL</option>
-              </select>
+              </FluentSelect>
             </div>
 
             <Input
@@ -124,29 +138,22 @@ export function DealCaptureInspectorPage() {
           </div>
         </section>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-4">
-          <div className="text-xs text-slate-600">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-stroke pt-4">
+          <div className="text-xs text-ink-muted">
             Idempotency-Key header is auto-generated per submission (<code className="font-mono">ADR-0005</code>).
           </div>
           <div className="flex items-center gap-2">
-            <Button variant="secondary" onClick={() => setDrawerOpen(true)}>
+            <Button variant="secondary" size="small" onClick={() => setDrawerOpen(true)}>
               Preview Routing
             </Button>
-            <Button type="submit" variant="primary">
+            <Button type="submit" variant="primary" size="small">
               Submit &amp; Inspect
             </Button>
           </div>
         </div>
       </form>
 
-      {submittedNote ? (
-        <div
-          role="status"
-          className="border-l-2 border-blue-700 bg-slate-50 px-4 py-2.5 text-xs text-slate-800"
-        >
-          {submittedNote}
-        </div>
-      ) : null}
+      {submittedNote ? <StatusBanner tone="info">{submittedNote}</StatusBanner> : null}
 
       <OverlayDrawer
         position="end"
@@ -154,7 +161,7 @@ export function DealCaptureInspectorPage() {
         onOpenChange={(_ev, data) => setDrawerOpen(data.open)}
         size="medium"
       >
-        <DrawerHeader className="border-b border-slate-200">
+        <DrawerHeader className="border-b border-stroke">
           <DrawerHeaderTitle
             action={
               <FluentButton
@@ -169,54 +176,48 @@ export function DealCaptureInspectorPage() {
           </DrawerHeaderTitle>
         </DrawerHeader>
 
-        <DrawerBody className="divide-y divide-slate-200">
+        <DrawerBody className="divide-y divide-stroke">
           <div className="space-y-2 py-4">
-            <div className="text-xs font-semibold uppercase tracking-wider text-slate-600">
-              Trade Summary
-            </div>
+            <div className="text-xs font-semibold text-ink-muted">Trade Summary</div>
             <div className="flex items-center justify-between text-sm">
-              <span className="text-slate-600">Pair / Side</span>
-              <span className="font-semibold text-slate-900">
+              <span className="text-ink-muted">Pair / Side</span>
+              <span className="font-semibold text-ink">
                 {pair} ({side})
               </span>
             </div>
             <div className="flex items-center justify-between text-sm">
-              <span className="text-slate-600">Notional</span>
-              <span className="font-mono font-semibold tabular-nums text-slate-900">
+              <span className="text-ink-muted">Notional</span>
+              <span className="font-mono font-semibold tabular-nums text-ink">
                 {formatMoneyString(baseAmount, pair.slice(0, 3))}
               </span>
             </div>
             <div className="flex items-center justify-between text-sm">
-              <span className="text-slate-600">Spot Rate</span>
-              <span className="font-mono font-semibold tabular-nums text-slate-900">
-                {spotRate}
-              </span>
+              <span className="text-ink-muted">Spot Rate</span>
+              <span className="font-mono font-semibold tabular-nums text-ink">{spotRate}</span>
             </div>
           </div>
 
           <div className="space-y-2 py-4">
-            <div className="text-xs font-semibold uppercase tracking-wider text-slate-600">
-              Workflow Policy (ADR-0003)
-            </div>
+            <div className="text-xs font-semibold text-ink-muted">Workflow Policy (ADR-0003)</div>
             <div className="flex items-center justify-between">
-              <span className="text-sm text-slate-700">Book {bookCode}</span>
+              <span className="text-sm text-ink-secondary">Book {bookCode}</span>
               <StatusBadge tone="warning">4-Eyes Required</StatusBadge>
             </div>
-            <p className="text-xs text-slate-600">
+            <p className="text-xs text-ink-muted">
               Notional exceeds book STP threshold (50,000.00 USD). Checker approval from a different
               user in Desk <code className="font-mono">FX_HCM</code> is mandatory.
             </p>
           </div>
 
           <div className="space-y-2 py-4">
-            <div className="text-xs font-semibold uppercase tracking-wider text-slate-600">
+            <div className="text-xs font-semibold text-ink-muted">
               Pre-Trade Limit Hook (ADR-0004)
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-sm text-slate-700">Counterparty {counterparty}</span>
+              <span className="text-sm text-ink-secondary">Counterparty {counterparty}</span>
               <StatusBadge tone="neutral">SKIPPED_MVP</StatusBadge>
             </div>
-            <p className="text-xs text-slate-600">
+            <p className="text-xs text-ink-muted">
               Wave 2B hook ready via <code className="font-mono">PreTradeLimitPort</code>.
             </p>
           </div>

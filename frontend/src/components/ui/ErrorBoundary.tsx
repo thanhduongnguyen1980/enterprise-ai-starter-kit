@@ -31,19 +31,19 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
   override render(): ReactNode {
     if (this.state.hasError) {
       return (
-        <div className="flex min-h-screen items-center justify-center bg-slate-50 p-6">
+        <div className="flex min-h-screen items-center justify-center bg-canvas p-6">
           <section
             role="alert"
-            className="w-full max-w-lg border border-slate-200 bg-white p-6 text-sm text-slate-800"
+            className="w-full max-w-lg border border-stroke bg-surface p-6 text-sm text-ink-secondary"
           >
-            <h1 className="border-b border-slate-200 pb-3 text-base font-semibold text-slate-900">
+            <h1 className="border-b border-stroke pb-3 text-base font-semibold text-ink">
               Unexpected Application Error
             </h1>
-            <p className="mt-3 text-slate-600">
+            <p className="mt-3 text-ink-muted">
               The view encountered an unexpected rendering error. Reset the workspace or reload
               your browser tab to continue.
             </p>
-            <div className="mt-5 flex flex-wrap gap-2 border-t border-slate-200 pt-4">
+            <div className="mt-5 flex flex-wrap gap-2 border-t border-stroke pt-4">
               <Button variant="primary" onClick={() => window.location.reload()}>
                 Reload Application
               </Button>

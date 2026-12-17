@@ -1,17 +1,25 @@
-import { Spinner, Tab, TabList, makeStyles, mergeClasses, tokens } from '@fluentui/react-components';
-import { Add20Regular, CheckmarkCircle20Regular, Edit20Regular } from '@fluentui/react-icons';
+import {
+  Spinner,
+  Tab,
+  TabList,
+  Tag,
+  makeStyles,
+  mergeClasses,
+  tokens,
+} from '@fluentui/react-components';
+import { Add20Regular, Edit20Regular } from '@fluentui/react-icons';
 import { useState } from 'react';
 import { Button } from '../../../components/ui/Button';
 import { ErrorBanner } from '../../../components/ui/ErrorBanner';
 import { PageHeader } from '../../../components/ui/PageHeader';
 import { StatusBadge } from '../../../components/ui/StatusBadge';
+import { StatusBanner } from '../../../components/ui/StatusBanner';
 import { AuditEventsTable } from '../../audit/components/AuditEventsTable';
 import { useAuth } from '../../auth/context/AuthProvider';
 import { useRoles } from '../api/useRoles';
 import {
   permissionPolicyLabel,
   permissionPolicyTone,
-  roleStatusBadgeTone,
   type RoleDetail,
   type UpdateRolePermissionsResponse,
 } from '../types';
@@ -21,7 +29,7 @@ import { RolePermissionMatrix } from './RolePermissionMatrix';
 
 const useStyles = makeStyles({
   roleRow: {
-    borderLeftWidth: '2px',
+    borderLeftWidth: '3px',
     borderLeftStyle: 'solid',
     borderLeftColor: 'transparent',
     backgroundColor: tokens.colorNeutralBackground1,
@@ -31,7 +39,10 @@ const useStyles = makeStyles({
   },
   roleRowSelected: {
     borderLeftColor: tokens.colorBrandStroke1,
-    backgroundColor: tokens.colorBrandBackground2,
+    backgroundColor: tokens.colorNeutralBackground1Selected,
+    ':hover': {
+      backgroundColor: tokens.colorNeutralBackground1Selected,
+    },
   },
 });
 
@@ -96,14 +107,16 @@ export function RoleManagementPanel() {
           <span className="flex flex-wrap items-center gap-2">
             <span>Roles &amp; Permissions</span>
             {!canUpdatePermissions && !canCreate && (
-              <StatusBadge tone="neutral">Read-Only</StatusBadge>
+              <Tag size="small" appearance="outline">
+                Read-Only
+              </Tag>
             )}
           </span>
         }
         subtitle="Dynamic RBAC Governance (ADR-0007) — Configure custom roles and permission matrices with Permission-Level SoD (SOD-01..07) and atomic session revocation."
         actions={
           canCreate ? (
-            <Button icon={<Add20Regular />} onClick={() => setShowCreateModal(true)}>
+            <Button size="small" icon={<Add20Regular />} onClick={() => setShowCreateModal(true)}>
               + Create Custom Role
             </Button>
           ) : undefined
@@ -113,31 +126,27 @@ export function RoleManagementPanel() {
       {error && <ErrorBanner problem={error} />}
 
       {successMessage && (
-        <div
-          role="status"
-          className="flex items-center gap-2 rounded border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-900"
-        >
-          <CheckmarkCircle20Regular aria-hidden="true" className="shrink-0 text-emerald-700" />
-          <span>{successMessage}</span>
-        </div>
+        <StatusBanner tone="success" className="font-medium">
+          {successMessage}
+        </StatusBanner>
       )}
 
       {loading ? (
         <div
           role="status"
-          className="flex items-center justify-center gap-2.5 py-12 text-sm text-slate-600"
+          className="flex items-center justify-center gap-2.5 py-12 text-sm text-ink-muted"
         >
           <Spinner size="small" aria-hidden="true" />
           <span>Loading roles and permission catalog...</span>
         </div>
       ) : roles.length === 0 ? (
-        <div className="border-y border-slate-200 py-10 text-center text-sm text-slate-600">
+        <div className="border-y border-stroke py-10 text-center text-sm text-ink-muted">
           No roles found.
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:gap-0 lg:divide-x lg:divide-slate-200">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:gap-0 lg:divide-x lg:divide-stroke">
           <aside
-            className="divide-y divide-slate-200 border-b border-slate-200 lg:col-span-4 lg:border-b-0 lg:pr-4"
+            className="divide-y divide-stroke border-y border-stroke lg:col-span-4 lg:border-y-0 lg:pr-4"
             aria-label="RBAC Roles list"
           >
             {roles.map((role) => {
@@ -151,25 +160,29 @@ export function RoleManagementPanel() {
                     selectRole(role.roleId);
                   }}
                   className={mergeClasses(
-                    'w-full px-3 py-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-700',
+                    'w-full px-3 py-2.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand',
                     styles.roleRow,
                     isSelected && styles.roleRowSelected,
                   )}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono text-sm font-semibold text-slate-900">
+                    <span className="font-mono text-sm font-semibold text-ink">
                       {role.code}
                     </span>
-                    <StatusBadge tone={roleStatusBadgeTone(role.status)}>{role.status}</StatusBadge>
-                  </div>
-                  <div className="mt-0.5 text-xs font-medium text-slate-700">{role.name}</div>
-                  <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px] text-slate-600">
-                    <StatusBadge tone={permissionPolicyTone(role.permissionPolicy)}>
-                      {permissionPolicyLabel(role.permissionPolicy)}
-                    </StatusBadge>
-                    <span className="tabular-nums">
-                      {role.authorities.length} perms · {role.assignedUserCount} users
+                    <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-ink-muted">
+                      <span
+                        aria-hidden="true"
+                        className={`h-2 w-2 rounded-full ${
+                          role.status === 'ACTIVE' ? 'bg-status-success-fg' : 'bg-ink-subtle'
+                        }`}
+                      />
+                      {role.status}
                     </span>
+                  </div>
+                  <div className="mt-0.5 text-xs font-medium text-ink-secondary">{role.name}</div>
+                  <div className="mt-1 text-[11px] tabular-nums text-ink-muted">
+                    {permissionPolicyLabel(role.permissionPolicy)} · {role.authorities.length}{' '}
+                    perms · {role.assignedUserCount} users
                   </div>
                 </button>
               );
@@ -180,32 +193,37 @@ export function RoleManagementPanel() {
             {detailLoading || !selectedRole ? (
               <div
                 role="status"
-                className="flex items-center justify-center gap-2.5 py-12 text-sm text-slate-600"
+                className="flex items-center justify-center gap-2.5 py-12 text-sm text-ink-muted"
               >
                 <Spinner size="small" aria-hidden="true" />
                 <span>Select a role to inspect its permissions...</span>
               </div>
             ) : (
               <div className="space-y-4">
-                <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 pb-4">
+                <div className="flex flex-wrap items-start justify-between gap-3 border-b border-stroke pb-4">
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
-                      <h2 className="font-mono text-base font-semibold text-slate-900">
+                      <h2 className="font-mono text-base font-semibold text-ink">
                         {selectedRole.code}
                       </h2>
                       <StatusBadge tone={permissionPolicyTone(selectedRole.permissionPolicy)}>
                         {permissionPolicyLabel(selectedRole.permissionPolicy)}
                       </StatusBadge>
-                      {selectedRole.isSystem && <StatusBadge tone="neutral">System</StatusBadge>}
+                      {selectedRole.isSystem && (
+                        <Tag size="extra-small" appearance="outline">
+                          System
+                        </Tag>
+                      )}
                     </div>
-                    <p className="mt-1 text-sm font-medium text-slate-800">{selectedRole.name}</p>
+                    <p className="mt-1 text-sm font-medium text-ink-secondary">{selectedRole.name}</p>
                     {selectedRole.description && (
-                      <p className="mt-0.5 text-xs text-slate-600">{selectedRole.description}</p>
+                      <p className="mt-0.5 text-xs text-ink-muted">{selectedRole.description}</p>
                     )}
                   </div>
                   {(canUpdate || (canDelete && !selectedRole.isSystem)) && (
                     <Button
                       variant="secondary"
+                      size="small"
                       icon={<Edit20Regular />}
                       onClick={() => setShowEditModal(true)}
                     >
@@ -214,8 +232,9 @@ export function RoleManagementPanel() {
                   )}
                 </div>
 
-                <div className="border-b border-slate-200">
+                <div className="border-b border-stroke">
                   <TabList
+                    size="small"
                     selectedValue={activeTab}
                     onTabSelect={(_ev, data) =>
                       setActiveTab(data.value === 'audit' ? 'audit' : 'permissions')

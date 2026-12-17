@@ -238,7 +238,7 @@ describe('UserManagementPanel', () => {
       await screen.findByText('User account locked and all active sessions revoked immediately.'),
     ).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Audit History' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Audit History' }));
     expect(await screen.findByText('USER_LOCKED')).toBeInTheDocument();
   });
 
@@ -274,7 +274,7 @@ describe('UserManagementPanel', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Inspect' }));
     expect(await screen.findByText('Read-Only Audit Mode')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Save Profile Changes' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Lock & Password' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: 'Lock & Password' })).not.toBeInTheDocument();
   });
 
   it('displays RFC 7807 ROLE_SOD_VIOLATION error banner with traceId on conflicting role create', async () => {
