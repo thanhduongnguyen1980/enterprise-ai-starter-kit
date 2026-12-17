@@ -22,3 +22,8 @@
 ## 4. JPQL & Flyway Migrations
 - **JPQL Enum Binding (`RepositoryJpqlContractTest` enforced):** Pass enum constants via `@Param` bindings (with a `default` repository convenience method) rather than hardcoding fully-qualified enum package names inside `@Query` strings.
 - **Flyway Scripts:** Place scripts in `backend/src/main/resources/db/migration/V{n}__{snake_case_desc}.sql`. Never edit an already-applied migration; follow expand-and-contract (`docs/standards/api-and-db-standards.md`).
+
+## 5. N+1 Query Prevention (`docs/standards/api-and-db-standards.md` §4)
+- **Lazy by Default:** Set `fetch = FetchType.LAZY` on all `@ManyToOne`, `@OneToOne`, `@OneToMany`, and `@ManyToMany` associations; keep `spring.jpa.open-in-view: false`.
+- **Explicit Fetch & Two-Step Pagination:** Use `@EntityGraph` or `JOIN FETCH` when the caller needs associated entities, but **never** combine collection `JOIN FETCH`/`@EntityGraph` with `Pageable` (`HHH90003004`). Use two-step pagination (paginated ID query -> `WHERE id IN (:ids)` hydration, as in `UserSearchRepository`) or DTO projections (`SELECT new ...`) for read-only lists.
+- **No Loop Queries:** Never invoke `repository.findBy*` or touch uninitialized lazy collections inside `for`/`stream` loops; batch-fetch into a `Map` first, and assert bounded `O(1)` SQL statement counts in `@DataJpaTest` for non-trivial queries.

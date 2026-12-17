@@ -22,7 +22,7 @@ Load ONLY the relevant reference from `.agents/skills/backend-patterns/reference
 ## 3. Core Implementation Guardrails
 - **DI & DTOs:** Constructor injection only (`private final`; never field `@Autowired`). Request DTOs (`@Valid`) in `api/`; immutable Response `record` DTOs in `application/` (never return JPA `@Entity`).
 - **Money & Time:** `BigDecimal` only with explicit scale & `RoundingMode` (never `double`/`float`); UTC `Clock` + `Instant`/`OffsetDateTime` (never `LocalDateTime.now()`).
-- **Transactions, JPQL & Flyway:** `@Transactional` on `application/` services only (never hold DB tx across remote I/O). Call `saveAndFlush(...)` before mapping mutated `@Version` entities. Bind enums via `@Param` in `@Query` (`RepositoryJpqlContractTest` enforced). Never edit applied Flyway migrations; use expand-and-contract.
+- **Transactions, JPQL & Flyway:** `@Transactional` on `application/` services only (never hold DB tx across remote I/O). Call `saveAndFlush(...)` before mapping mutated `@Version` entities. Bind enums via `@Param` in `@Query` (`RepositoryJpqlContractTest` enforced). Prevent N+1 queries (`FetchType.LAZY`, `@EntityGraph`/`JOIN FETCH`, two-step `Pageable`, no loop queries — `docs/standards/api-and-db-standards.md` §4). Never edit applied Flyway migrations; use expand-and-contract.
 - **Errors, Security & Telemetry:** Throw HTTP-free `DomainErrorCategory` exceptions mapped centrally to RFC 7807 `ProblemDetail`. Enforce `@PreAuthorize` + object-level Anti-IDOR in `application/`. Sanitize all audit payloads via `MaskingUtils`; never log secrets/PII; use bounded enum tags only in Micrometer.
 
 ## 4. Narrow Verification Commands (Windows PowerShell, Offline)
