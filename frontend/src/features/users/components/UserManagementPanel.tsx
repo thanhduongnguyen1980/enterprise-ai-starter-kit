@@ -10,6 +10,7 @@ import {
   TableRow,
   Tag,
   makeStyles,
+  mergeClasses,
 } from '@fluentui/react-components';
 import {
   ArrowReset20Regular,
@@ -25,6 +26,7 @@ import {
 import { useState, type FormEvent } from 'react';
 import { Button } from '../../../components/ui/Button';
 import { ErrorBanner } from '../../../components/ui/ErrorBanner';
+import { useFlatTableStyles } from '../../../components/ui/flatTableStyles';
 import { PageHeader } from '../../../components/ui/PageHeader';
 import { formatUtcDateTime } from '../../../lib/formatUtcDate';
 import { useAuth } from '../../auth/context/AuthProvider';
@@ -58,6 +60,7 @@ const STATUS_DOT_CLASS: Record<UserStatus, string> = {
 
 export function UserManagementPanel() {
   const styles = useStyles();
+  const tableStyles = useFlatTableStyles();
   const { user, hasAuthority } = useAuth();
   const canCreateUser = hasAuthority('USER_CREATE');
   const canAdmin =
@@ -129,7 +132,7 @@ export function UserManagementPanel() {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="min-w-0 space-y-5">
       <PageHeader
         title={
           <span className="flex flex-wrap items-center gap-2">
@@ -259,7 +262,7 @@ export function UserManagementPanel() {
       {catalogError && <ErrorBanner problem={catalogError} />}
       {error && <ErrorBanner problem={error} />}
 
-      <section>
+      <section className="min-w-0">
         {loading ? (
           <div
             role="status"
@@ -274,80 +277,126 @@ export function UserManagementPanel() {
           </div>
         ) : (
           <>
-            <div className="w-full max-w-full overflow-x-auto">
-              <Table size="small" aria-label="User directory" className="min-w-full">
+            <div className="w-full max-w-full overflow-x-auto pb-1">
+              <Table
+                size="small"
+                aria-label="User directory"
+                className={mergeClasses(tableStyles.table, tableStyles.minW640)}
+              >
                 <TableHeader>
                   <TableRow>
-                    <TableHeaderCell>User</TableHeaderCell>
-                    <TableHeaderCell>Roles</TableHeaderCell>
-                    <TableHeaderCell className="hidden md:table-cell">Desks</TableHeaderCell>
-                    <TableHeaderCell>Status</TableHeaderCell>
-                    <TableHeaderCell className="hidden text-right md:table-cell [&>*]:justify-end">
+                    <TableHeaderCell className={mergeClasses(tableStyles.headerCell, 'min-w-[200px]')}>
+                      User
+                    </TableHeaderCell>
+                    <TableHeaderCell className={mergeClasses(tableStyles.headerCell, 'min-w-[140px]')}>
+                      Roles
+                    </TableHeaderCell>
+                    <TableHeaderCell
+                      className={mergeClasses(
+                        tableStyles.headerCell,
+                        'hidden min-w-[110px] md:table-cell',
+                      )}
+                    >
+                      Desks
+                    </TableHeaderCell>
+                    <TableHeaderCell className={mergeClasses(tableStyles.headerCell, 'min-w-[110px]')}>
+                      Status
+                    </TableHeaderCell>
+                    <TableHeaderCell
+                      className={mergeClasses(
+                        tableStyles.headerCell,
+                        tableStyles.headerCellRight,
+                        'hidden min-w-[165px] md:table-cell',
+                      )}
+                    >
                       Last Login (UTC)
                     </TableHeaderCell>
-                    <TableHeaderCell className="text-right [&>*]:justify-end">Actions</TableHeaderCell>
+                    <TableHeaderCell
+                      className={mergeClasses(
+                        tableStyles.headerCell,
+                        tableStyles.headerCellRight,
+                        'min-w-[175px]',
+                      )}
+                    >
+                      Actions
+                    </TableHeaderCell>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {userPage.items.map((row) => (
                     <TableRow key={row.userId}>
-                      <TableCell>
-                        <div className="min-w-[140px] py-1.5">
-                          <div className="font-semibold text-ink">{row.fullName}</div>
-                          <div className="break-all font-mono text-xs text-ink-muted sm:break-normal">
-                            {row.username} · {row.email}
+                      <TableCell className={mergeClasses(tableStyles.cell, 'min-w-[200px] max-w-[260px]')}>
+                        <div className="min-w-0 space-y-0.5">
+                          <div className="break-words font-semibold text-ink">{row.fullName}</div>
+                          <div className="break-all font-mono text-xs text-ink-muted">
+                            {row.username}
+                          </div>
+                          <div className="break-all font-mono text-[11px] text-ink-subtle">
+                            {row.email}
                           </div>
                         </div>
                       </TableCell>
-                      <TableCell>
-                        <div className="flex flex-wrap gap-1 py-1">
+                      <TableCell className={mergeClasses(tableStyles.cell, 'min-w-[140px]')}>
+                        <div className="flex min-w-0 flex-wrap gap-1">
                           {row.roles.map((r) => (
-                            <Tag key={r} size="extra-small" appearance="outline">
+                            <Tag key={r} size="extra-small" appearance="outline" className="max-w-full">
                               {r}
                             </Tag>
                           ))}
                         </div>
                       </TableCell>
-                      <TableCell className="hidden md:table-cell">
+                      <TableCell
+                        className={mergeClasses(tableStyles.cell, 'hidden min-w-[110px] md:table-cell')}
+                      >
                         {row.desks.length > 0 ? (
-                          <span className="font-mono text-xs text-ink-secondary">
+                          <span className="break-words font-mono text-xs text-ink-secondary">
                             {row.desks.map((d) => d.code).join(', ')}
                           </span>
                         ) : (
                           <span className="text-xs text-ink-subtle">Global</span>
                         )}
                       </TableCell>
-                      <TableCell>
-                        <div className="flex flex-col items-start gap-0.5 py-1">
-                          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-ink">
+                      <TableCell className={mergeClasses(tableStyles.cell, 'min-w-[110px]')}>
+                        <div className="flex flex-col items-start gap-0.5">
+                          <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-xs font-medium text-ink">
                             <span
                               aria-hidden="true"
-                              className={`h-2 w-2 rounded-full ${STATUS_DOT_CLASS[row.status]}`}
+                              className={`h-2 w-2 shrink-0 rounded-full ${STATUS_DOT_CLASS[row.status]}`}
                             />
                             {row.status}
                           </span>
                           {row.lockType === 'PERMANENT_ADMIN' && (
-                            <span className="text-[11px] font-medium text-status-danger-fg">
+                            <span className="whitespace-nowrap text-[11px] font-medium text-status-danger-fg">
                               Admin Locked
                             </span>
                           )}
                           {row.lockType === 'TEMPORARY_BRUTE_FORCE' && (
-                            <span className="text-[11px] font-medium text-status-warning-fg">
+                            <span className="whitespace-nowrap text-[11px] font-medium text-status-warning-fg">
                               Brute-Force Lock
                             </span>
                           )}
                           {row.mustChangePassword && (
-                            <span className="text-[11px] font-medium text-status-warning-fg">
+                            <span className="whitespace-nowrap text-[11px] font-medium text-status-warning-fg">
                               Pwd Reset Req.
                             </span>
                           )}
                         </div>
                       </TableCell>
-                      <TableCell className="hidden whitespace-nowrap text-right font-mono text-xs tabular-nums text-ink-muted md:table-cell">
+                      <TableCell
+                        className={mergeClasses(
+                          tableStyles.cell,
+                          'hidden min-w-[165px] whitespace-nowrap text-right font-mono text-xs tabular-nums text-ink-muted md:table-cell',
+                        )}
+                      >
                         {row.lastLoginAtUtc ? formatUtcDateTime(row.lastLoginAtUtc) : 'Never'}
                       </TableCell>
-                      <TableCell className="whitespace-nowrap text-right">
-                        <div className="inline-flex flex-wrap justify-end gap-1">
+                      <TableCell
+                        className={mergeClasses(
+                          tableStyles.cell,
+                          'min-w-[175px] whitespace-nowrap text-right',
+                        )}
+                      >
+                        <div className="inline-flex items-center justify-end gap-1">
                           <Button
                             variant="ghost"
                             size="small"

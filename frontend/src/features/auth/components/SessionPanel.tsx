@@ -7,12 +7,15 @@ import {
   TableHeaderCell,
   TableRow,
   Tag,
+  makeStyles,
+  mergeClasses,
 } from '@fluentui/react-components';
 import { ArrowClockwise20Regular, SignOut20Regular } from '@fluentui/react-icons';
 import { useState } from 'react';
 import { Button } from '../../../components/ui/Button';
 import { CommandBar } from '../../../components/ui/CommandBar';
 import { ErrorBanner } from '../../../components/ui/ErrorBanner';
+import { useFlatTableStyles } from '../../../components/ui/flatTableStyles';
 import { PageHeader } from '../../../components/ui/PageHeader';
 import { StatusBadge } from '../../../components/ui/StatusBadge';
 import { StatusBanner } from '../../../components/ui/StatusBanner';
@@ -23,7 +26,20 @@ import { useSessions } from '../api/useSessions';
 import { useAuth } from '../context/AuthProvider';
 import type { UserSession } from '../types';
 
+const useStyles = makeStyles({
+  responsiveTag: {
+    maxWidth: '100%',
+    '& .fui-Tag__primaryText': {
+      overflow: 'hidden',
+      textOverflow: 'ellipsis',
+      whiteSpace: 'nowrap',
+    },
+  },
+});
+
 export function SessionPanel() {
+  const styles = useStyles();
+  const tableStyles = useFlatTableStyles();
   const { user, clearSession, logoutAll, refreshProfile } = useAuth();
   const {
     sessions,
@@ -91,15 +107,15 @@ export function SessionPanel() {
   }
 
   return (
-    <div className="space-y-6">
-      <section>
+    <div className="min-w-0 space-y-6">
+      <section className="min-w-0">
         <PageHeader
           title={user.fullName}
           subtitle={
-            <span className="inline-flex flex-wrap items-center gap-x-2">
+            <span className="inline-flex min-w-0 flex-wrap items-center gap-x-2">
               <span className="font-semibold text-brand-fg">Authenticated Principal</span>
               <span aria-hidden="true">·</span>
-              <span>
+              <span className="min-w-0 break-all">
                 Username: <code className="font-mono text-ink">{user.username}</code>
               </span>
             </span>
@@ -129,23 +145,34 @@ export function SessionPanel() {
         />
 
         <div className="grid grid-cols-1 divide-y divide-stroke border-b border-stroke bg-surface md:grid-cols-2 md:divide-x md:divide-y-0">
-          <div className="py-4 md:pr-6">
+          <div className="min-w-0 py-4 md:pr-6">
             <h2 className="text-xs font-semibold text-ink-muted">Assigned Roles</h2>
-            <div className="mt-2 flex flex-wrap gap-1.5">
+            <div className="mt-2 flex min-w-0 flex-wrap gap-1.5">
               {user.roles.map((role) => (
-                <Tag key={role} size="small" appearance="outline">
+                <Tag
+                  key={role}
+                  size="small"
+                  appearance="outline"
+                  className={styles.responsiveTag}
+                >
                   {role}
                 </Tag>
               ))}
             </div>
           </div>
 
-          <div className="py-4 md:pl-6">
+          <div className="min-w-0 py-4 md:pl-6">
             <h2 className="text-xs font-semibold text-ink-muted">Desk Scope (Anti-IDOR)</h2>
-            <div className="mt-2 flex flex-wrap gap-1.5">
+            <div className="mt-2 flex min-w-0 flex-wrap gap-1.5">
               {user.desks.length > 0 ? (
                 user.desks.map((desk) => (
-                  <Tag key={desk.deskId} size="small" appearance="outline">
+                  <Tag
+                    key={desk.deskId}
+                    size="small"
+                    appearance="outline"
+                    className={styles.responsiveTag}
+                    title={`${desk.code} — ${desk.name}`}
+                  >
                     {desk.code} — {desk.name}
                   </Tag>
                 ))
@@ -159,7 +186,7 @@ export function SessionPanel() {
         </div>
       </section>
 
-      <section>
+      <section className="min-w-0">
         <div className="pb-2">
           <h2 className="text-base font-semibold text-ink">Active Sessions</h2>
           <p className="text-sm text-ink-muted">
@@ -185,7 +212,7 @@ export function SessionPanel() {
           </div>
         )}
 
-        <div className="mt-2">
+        <div className="mt-2 min-w-0">
           {loadingSessions ? (
             <div
               role="status"
@@ -199,19 +226,50 @@ export function SessionPanel() {
               No active sessions found.
             </div>
           ) : (
-            <div className="w-full max-w-full overflow-x-auto">
-              <Table size="small" aria-label="Active sessions" className="min-w-full">
+            <div className="w-full max-w-full overflow-x-auto pb-1">
+              <Table
+                size="small"
+                aria-label="Active sessions"
+                className={mergeClasses(tableStyles.table, tableStyles.minW520)}
+              >
                 <TableHeader>
                   <TableRow>
-                    <TableHeaderCell>Session</TableHeaderCell>
-                    <TableHeaderCell className="text-right [&>*]:justify-end">
+                    <TableHeaderCell className={mergeClasses(tableStyles.headerCell, 'min-w-[210px]')}>
+                      Session
+                    </TableHeaderCell>
+                    <TableHeaderCell
+                      className={mergeClasses(
+                        tableStyles.headerCell,
+                        tableStyles.headerCellRight,
+                        'min-w-[165px]',
+                      )}
+                    >
                       Issued (UTC)
                     </TableHeaderCell>
-                    <TableHeaderCell className="hidden text-right md:table-cell [&>*]:justify-end">
+                    <TableHeaderCell
+                      className={mergeClasses(
+                        tableStyles.headerCell,
+                        tableStyles.headerCellRight,
+                        'hidden min-w-[165px] md:table-cell',
+                      )}
+                    >
                       Expires (UTC)
                     </TableHeaderCell>
-                    <TableHeaderCell className="hidden md:table-cell">Client IP</TableHeaderCell>
-                    <TableHeaderCell className="text-right [&>*]:justify-end">
+                    <TableHeaderCell
+                      className={mergeClasses(
+                        tableStyles.headerCell,
+                        'hidden min-w-[120px] md:table-cell',
+                      )}
+                    >
+                      Client IP
+                    </TableHeaderCell>
+                    <TableHeaderCell
+                      className={mergeClasses(
+                        tableStyles.headerCell,
+                        tableStyles.headerCellRight,
+                        'min-w-[105px]',
+                      )}
+                    >
                       Action
                     </TableHeaderCell>
                   </TableRow>
@@ -219,29 +277,56 @@ export function SessionPanel() {
                 <TableBody>
                   {sessions.map((session) => (
                     <TableRow key={session.sessionId}>
-                      <TableCell>
-                        <div className="flex items-center gap-2 py-1">
-                          <code className="font-mono text-xs text-ink">
-                            {session.sessionId.slice(0, 8)}...
-                          </code>
-                          {session.current && <StatusBadge tone="success">Current</StatusBadge>}
-                        </div>
-                        {session.userAgentSummary && (
-                          <div className="max-w-xs truncate pb-1 text-xs text-ink-muted">
-                            {session.userAgentSummary}
+                      <TableCell
+                        className={mergeClasses(tableStyles.cell, 'min-w-[210px] max-w-[280px]')}
+                      >
+                        <div className="min-w-0 space-y-0.5">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <code className="break-all font-mono text-xs text-ink">
+                              {session.sessionId.slice(0, 8)}...
+                            </code>
+                            {session.current && <StatusBadge tone="success">Current</StatusBadge>}
                           </div>
-                        )}
+                          {session.userAgentSummary && (
+                            <div
+                              className="break-words text-xs text-ink-muted"
+                              title={session.userAgentSummary}
+                            >
+                              {session.userAgentSummary}
+                            </div>
+                          )}
+                        </div>
                       </TableCell>
-                      <TableCell className="whitespace-nowrap text-right font-mono text-xs tabular-nums text-ink-secondary">
+                      <TableCell
+                        className={mergeClasses(
+                          tableStyles.cell,
+                          'min-w-[165px] whitespace-nowrap text-right font-mono text-xs tabular-nums text-ink-secondary',
+                        )}
+                      >
                         {formatUtcDateTime(session.issuedAtUtc)}
                       </TableCell>
-                      <TableCell className="hidden whitespace-nowrap text-right font-mono text-xs tabular-nums text-ink-secondary md:table-cell">
+                      <TableCell
+                        className={mergeClasses(
+                          tableStyles.cell,
+                          'hidden min-w-[165px] whitespace-nowrap text-right font-mono text-xs tabular-nums text-ink-secondary md:table-cell',
+                        )}
+                      >
                         {formatUtcDateTime(session.expiresAtUtc)}
                       </TableCell>
-                      <TableCell className="hidden font-mono text-xs text-ink-muted md:table-cell">
+                      <TableCell
+                        className={mergeClasses(
+                          tableStyles.cell,
+                          'hidden min-w-[120px] break-all font-mono text-xs text-ink-muted md:table-cell',
+                        )}
+                      >
                         {session.clientIpMasked ?? '—'}
                       </TableCell>
-                      <TableCell className="text-right">
+                      <TableCell
+                        className={mergeClasses(
+                          tableStyles.cell,
+                          'min-w-[105px] whitespace-nowrap text-right',
+                        )}
+                      >
                         <Button
                           variant="ghost"
                           size="small"

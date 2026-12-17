@@ -12,10 +12,12 @@ import {
   TableHeader,
   TableHeaderCell,
   TableRow,
+  mergeClasses,
 } from '@fluentui/react-components';
 import { Add20Regular, MoreHorizontal20Regular } from '@fluentui/react-icons';
 import { useMemo, useState } from 'react';
 import { CommandBar } from '../../components/ui/CommandBar';
+import { useFlatTableStyles } from '../../components/ui/flatTableStyles';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { StatusBadge, type BadgeTone } from '../../components/ui/StatusBadge';
 import { formatMoneyString } from '../../lib/formatMoney';
@@ -105,6 +107,7 @@ const STATUS_TONE: Record<DealStatus, BadgeTone> = {
 };
 
 export function FxSpotBlotterPage() {
+  const tableStyles = useFlatTableStyles();
   const [pairFilter, setPairFilter] = useState<string>('ALL');
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
   const [lastAction, setLastAction] = useState<string | null>(null);
@@ -200,54 +203,78 @@ export function FxSpotBlotterPage() {
       </CommandBar>
 
       {/* Full-bleed Fluent Table */}
-      <div className="w-full max-w-full overflow-x-auto">
-        <Table size="small" aria-label="FX Spot deals blotter" className="min-w-full">
+      <div className="w-full max-w-full overflow-x-auto pb-1">
+        <Table
+          size="small"
+          aria-label="FX Spot deals blotter"
+          className={mergeClasses(tableStyles.table, tableStyles.minW640)}
+        >
           <TableHeader>
             <TableRow>
-              <TableHeaderCell>Deal Ref</TableHeaderCell>
-              <TableHeaderCell>Pair / Side</TableHeaderCell>
-              <TableHeaderCell className="hidden md:table-cell">Desk</TableHeaderCell>
-              <TableHeaderCell className="text-right [&>*]:justify-end">Base Amount</TableHeaderCell>
-              <TableHeaderCell className="text-right [&>*]:justify-end">Spot Rate</TableHeaderCell>
-              <TableHeaderCell className="hidden text-right lg:table-cell [&>*]:justify-end">
+              <TableHeaderCell className={tableStyles.headerCell}>Deal Ref</TableHeaderCell>
+              <TableHeaderCell className={tableStyles.headerCell}>Pair / Side</TableHeaderCell>
+              <TableHeaderCell className={mergeClasses(tableStyles.headerCell, 'hidden md:table-cell')}>
+                Desk
+              </TableHeaderCell>
+              <TableHeaderCell className={mergeClasses(tableStyles.headerCell, tableStyles.headerCellRight)}>
+                Base Amount
+              </TableHeaderCell>
+              <TableHeaderCell className={mergeClasses(tableStyles.headerCell, tableStyles.headerCellRight)}>
+                Spot Rate
+              </TableHeaderCell>
+              <TableHeaderCell
+                className={mergeClasses(
+                  tableStyles.headerCell,
+                  tableStyles.headerCellRight,
+                  'hidden lg:table-cell',
+                )}
+              >
                 Counter Amount
               </TableHeaderCell>
-              <TableHeaderCell>Status</TableHeaderCell>
-              <TableHeaderCell className="hidden text-right xl:table-cell [&>*]:justify-end">
+              <TableHeaderCell className={tableStyles.headerCell}>Status</TableHeaderCell>
+              <TableHeaderCell
+                className={mergeClasses(
+                  tableStyles.headerCell,
+                  tableStyles.headerCellRight,
+                  'hidden xl:table-cell',
+                )}
+              >
                 Captured (UTC)
               </TableHeaderCell>
-              <TableHeaderCell className="text-right [&>*]:justify-end">Actions</TableHeaderCell>
+              <TableHeaderCell className={mergeClasses(tableStyles.headerCell, tableStyles.headerCellRight)}>
+                Actions
+              </TableHeaderCell>
             </TableRow>
           </TableHeader>
           <TableBody>
             {filteredDeals.map((deal) => (
               <TableRow key={deal.dealRef}>
-                <TableCell className="font-mono text-xs font-semibold text-ink">
+                <TableCell className={mergeClasses(tableStyles.cell, 'whitespace-nowrap font-mono text-xs font-semibold text-ink')}>
                   {deal.dealRef}
                 </TableCell>
-                <TableCell>
+                <TableCell className={mergeClasses(tableStyles.cell, 'whitespace-nowrap')}>
                   <span className="font-semibold text-ink">{deal.pair}</span>{' '}
                   <span className="text-xs font-medium text-ink-muted">{deal.side}</span>
                 </TableCell>
-                <TableCell className="hidden font-mono text-xs text-ink-muted md:table-cell">
+                <TableCell className={mergeClasses(tableStyles.cell, 'hidden whitespace-nowrap font-mono text-xs text-ink-muted md:table-cell')}>
                   {deal.desk}
                 </TableCell>
-                <TableCell className="text-right font-mono tabular-nums text-ink">
+                <TableCell className={mergeClasses(tableStyles.cell, 'whitespace-nowrap text-right font-mono tabular-nums text-ink')}>
                   {formatMoneyString(deal.baseAmount, deal.baseCcy)}
                 </TableCell>
-                <TableCell className="text-right font-mono tabular-nums text-ink">
+                <TableCell className={mergeClasses(tableStyles.cell, 'whitespace-nowrap text-right font-mono tabular-nums text-ink')}>
                   {deal.spotRate}
                 </TableCell>
-                <TableCell className="hidden text-right font-mono tabular-nums text-ink lg:table-cell">
+                <TableCell className={mergeClasses(tableStyles.cell, 'hidden whitespace-nowrap text-right font-mono tabular-nums text-ink lg:table-cell')}>
                   {formatMoneyString(deal.counterAmount, deal.quoteCcy)}
                 </TableCell>
-                <TableCell>
+                <TableCell className={tableStyles.cell}>
                   <StatusBadge tone={STATUS_TONE[deal.status]}>{deal.status}</StatusBadge>
                 </TableCell>
-                <TableCell className="hidden text-right font-mono text-xs tabular-nums text-ink-muted xl:table-cell">
+                <TableCell className={mergeClasses(tableStyles.cell, 'hidden whitespace-nowrap text-right font-mono text-xs tabular-nums text-ink-muted xl:table-cell')}>
                   {formatUtcDateTime(deal.createdAtUtc)}
                 </TableCell>
-                <TableCell className="text-right">
+                <TableCell className={mergeClasses(tableStyles.cell, 'whitespace-nowrap text-right')}>
                   <Menu>
                     <MenuTrigger disableButtonEnhancement>
                       <FluentButton

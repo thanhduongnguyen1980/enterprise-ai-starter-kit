@@ -31,7 +31,7 @@
 - **App Shell (`AppLayout.tsx`):** Header `h-12 bg-canvas border-b border-stroke px-4 flex items-center justify-between`; Left Rail `hidden md:flex w-60 bg-canvas border-r border-stroke` (active item: `bg-surface font-semibold text-ink border-l-2 border-brand`); Main `flex-1 bg-surface px-4 py-5 md:px-8 md:py-6 overflow-y-auto`.
 - **Command Bar:** `min-h-10 border-b border-stroke flex flex-wrap items-center gap-1.5 px-2 py-1.5 bg-surface`.
 - **KPI Stat Strip:** `grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-stroke border-b border-stroke bg-surface`.
-- **Dense Data Table:** Wrap ONLY in `<div className="w-full overflow-x-auto">`; row `h-10 text-sm text-ink-secondary divide-y divide-stroke hover:bg-surface-subtle`; header `border-b border-stroke text-xs font-semibold text-ink-muted uppercase tracking-wider bg-surface`; numeric/money/rate/timestamp columns MUST use `tabular-nums text-right`; hide secondary columns on mobile via `hidden md:table-cell`.
+- **Dense Data Table:** Wrap in `<div className="w-full max-w-full overflow-x-auto pb-1">` and apply `useFlatTableStyles` (`src/components/ui/flatTableStyles.ts`: Griffel `tableLayout: 'auto'` + explicit `minWidth` overriding Fluent `<Table>`'s default `table-layout: fixed` to prevent portrait mobile column overlap); use Sentence-case `<TableHeaderCell>`, `tabular-nums text-right` on numeric/money/rate/timestamp columns, and `hidden md:table-cell` for secondary columns.
 - **Forms:** `grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-4` on `bg-surface`; section title `text-base font-semibold text-ink pb-2 border-b border-stroke mb-4`; use `<Input>` / `<FluentSelect>` / `<Checkbox>` from `components/ui/` and `@fluentui/react-components`.
 
 ## 5. Pre-Output Self-Check
