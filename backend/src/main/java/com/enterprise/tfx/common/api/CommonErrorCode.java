@@ -11,7 +11,10 @@ public enum CommonErrorCode implements ErrorCode {
     FORBIDDEN_ACCESS("https://errors.enterprise.internal/forbidden-access", "Forbidden"),
     FORBIDDEN_DESK_SCOPE("https://errors.enterprise.internal/forbidden-desk-scope", "Desk Scope Violation"),
     RESOURCE_NOT_FOUND("https://errors.enterprise.internal/resource-not-found", "Resource Not Found"),
+    IDEMPOTENCY_CONFLICT("https://errors.enterprise.internal/idempotency-conflict", "Idempotency Conflict"),
+    IDEMPOTENCY_IN_PROGRESS("https://errors.enterprise.internal/idempotency-in-progress", "Idempotent Request In Progress"),
     CONCURRENT_MODIFICATION("https://errors.enterprise.internal/concurrent-modification", "Concurrent Modification"),
+    BUSINESS_RULE_VIOLATION("https://errors.enterprise.internal/business-rule-violation", "Business Rule Violation"),
     INTERNAL_SERVER_ERROR("https://errors.enterprise.internal/internal-server-error", "Internal Server Error");
 
     private final String typeUri;

@@ -738,6 +738,25 @@ paths:
         '422':
           $ref: '#/components/responses/UnprocessableEntity'
 
+  /api/v1/reference-data/currencies:
+    get:
+      tags: [ReferenceData]
+      operationId: listCurrencies
+      summary: List active ISO 4217 currencies and precision/calendar conventions (REF_DATA_READ required)
+      responses:
+        '200':
+          description: Active currencies
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CurrencyResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
   /api/v1/reference-data/currency-pairs:
     get:
       tags: [ReferenceData]
@@ -835,6 +854,76 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+
+  /api/v1/reference-data/holidays:
+    get:
+      tags: [ReferenceData]
+      operationId: listHolidays
+      summary: List settlement holiday calendar entries optionally filtered by currency code and year (REF_DATA_READ required)
+      parameters:
+        - name: currencyCode
+          in: query
+          required: false
+          schema:
+            type: string
+            pattern: '^[A-Z]{3}$'
+        - name: year
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 2020
+            maximum: 2100
+      responses:
+        '200':
+          description: Holiday calendar entries
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/HolidayResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/reference-data/spot-date:
+    get:
+      tags: [ReferenceData]
+      operationId: calculateSpotDate
+      summary: Calculate standard Spot Value Date for a currency pair using BusinessDayCalculator (REF_DATA_READ required)
+      parameters:
+        - name: currencyPair
+          in: query
+          required: true
+          schema:
+            type: string
+            pattern: '^[A-Z]{3}/[A-Z]{3}$'
+        - name: tradeDate
+          in: query
+          required: false
+          description: Optional trade date (YYYY-MM-DD); defaults to current date in Asia/Ho_Chi_Minh
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: Calculated Spot Value Date
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SpotDateResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
 
   /api/v1/fx-deals:
     post:
@@ -1972,6 +2061,61 @@ components:
           type: [string, "null"]
         current:
           type: boolean
+
+    CurrencyResponse:
+      type: object
+      required: [code, name, decimalScale, defaultCalendarCode, status]
+      properties:
+        code:
+          type: string
+          minLength: 3
+          maxLength: 3
+        name:
+          type: string
+        decimalScale:
+          type: integer
+        defaultCalendarCode:
+          type: string
+        status:
+          type: string
+          enum: [ACTIVE, INACTIVE]
+
+    HolidayResponse:
+      type: object
+      required: [holidayId, currencyCode, calendarCode, holidayDate, holidayName]
+      properties:
+        holidayId:
+          type: string
+          format: uuid
+        currencyCode:
+          type: string
+          minLength: 3
+          maxLength: 3
+        calendarCode:
+          type: string
+        holidayDate:
+          type: string
+          format: date
+        holidayName:
+          type: string
+
+    SpotDateResponse:
+      type: object
+      required: [currencyPair, tradeDate, spotValueDate, spotLagDays, rollConvention]
+      properties:
+        currencyPair:
+          type: string
+        tradeDate:
+          type: string
+          format: date
+        spotValueDate:
+          type: string
+          format: date
+        spotLagDays:
+          type: integer
+        rollConvention:
+          type: string
+          enum: [FOLLOWING, MODIFIED_FOLLOWING, PRECEDING, MODIFIED_PRECEDING]
 
     CurrencyPairResponse:
       type: object

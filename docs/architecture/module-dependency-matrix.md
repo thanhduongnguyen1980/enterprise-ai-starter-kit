@@ -7,14 +7,14 @@
 
 ## 1. Backend Top-Level Module Dependency Matrix
 
-| Source \ Target | `common` | `audit` | `limit` | `auth` | `referencedata` *(Phase 2)* | `fxdeal` *(Phase 3)* |
+| Source \ Target | `common` | `audit` | `limit` | `auth` | `referencedata` | `fxdeal` |
 |---|---|---|---|---|---|---|
-| **`common`** | Internal (`security -> api -> observability`, `config`) | **FORBIDDEN** | **FORBIDDEN** | **FORBIDDEN** | **FORBIDDEN** | **FORBIDDEN** |
+| **`common`** | Internal (`security -> api -> observability`, `config`, `idempotency`, `outbox`) | **FORBIDDEN** | **FORBIDDEN** | **FORBIDDEN** | **FORBIDDEN** | **FORBIDDEN** |
 | **`audit`** | **ALLOWED** (`common.api`, `common.observability`) | Self (flat) | **FORBIDDEN** | **FORBIDDEN** *(main & test)* | **FORBIDDEN** | **FORBIDDEN** |
 | **`limit`** | **ALLOWED** *(if needed)* | **FORBIDDEN** | Self (flat) | **FORBIDDEN** | **FORBIDDEN** | **FORBIDDEN** |
-| **`auth`** | **ALLOWED** (`common.*`) | **ALLOWED** *(public `AuditEventPublisher`, `AuditEventRecord` ONLY)* | **FORBIDDEN** | Self (4 layers) | **FORBIDDEN** | **FORBIDDEN** |
-| **`referencedata`** *(Target)* | **ALLOWED** (`common.*`) | **ALLOWED** *(public `AuditEventPublisher` ONLY)* | **FORBIDDEN** | **FORBIDDEN** *(use `CurrentUserProvider`)* | Self | **FORBIDDEN** |
-| **`fxdeal`** *(Target)* | **ALLOWED** (`common.*`) | **ALLOWED** *(public `AuditEventPublisher` ONLY)* | **ALLOWED** *(public `PreTradeLimitPort` ONLY)* | **FORBIDDEN** *(use `CurrentUserProvider`)* | **ALLOWED** *(public query service/ports ONLY)* | Self |
+| **`auth`** | **ALLOWED** (`common.*`, implements `DeskLookupPort`) | **ALLOWED** *(public `AuditEventPublisher`, `AuditEventRecord` ONLY)* | **FORBIDDEN** | Self (4 layers) | **FORBIDDEN** | **FORBIDDEN** |
+| **`referencedata`** | **ALLOWED** (`common.*`, `DeskLookupPort`, `DeskScopeGuard`, `OutboxEventWriter`) | **ALLOWED** *(public `AuditEventPublisher` ONLY)* | **FORBIDDEN** | **FORBIDDEN** *(use `CurrentUserProvider` / `DeskLookupPort`)* | Self (4 layers) | **FORBIDDEN** |
+| **`fxdeal`** | **ALLOWED** (`common.*`, `IdempotencyService`, `OutboxEventWriter`, `DeskScopeGuard`) | **ALLOWED** *(public `AuditEventPublisher` ONLY)* | **ALLOWED** *(public `PreTradeLimitPort` ONLY)* | **FORBIDDEN** *(use `CurrentUserProvider`)* | **ALLOWED** *(public `ReferenceDataQueryService` & spec records ONLY)* | Self (4 layers) |
 
 ---
 
@@ -40,6 +40,8 @@
 | **`features/auth/`** | **ALLOWED** | **ALLOWED** | **ALLOWED** | **FORBIDDEN** | Self | **FORBIDDEN** | **FORBIDDEN** | **FORBIDDEN** |
 | **`features/users/`** | **ALLOWED** | **ALLOWED** | **ALLOWED** | **FORBIDDEN** | **CONTROLLED** *(`useAuth` + session revoke until dedicated endpoint)* | Self | **FORBIDDEN** | **ALLOWED** *(`AuditEventsTable`)* |
 | **`features/roles/`** | **ALLOWED** | **ALLOWED** | **ALLOWED** | **FORBIDDEN** | **ALLOWED** *(`useAuth`)* | **FORBIDDEN** | Self | **ALLOWED** *(`AuditEventsTable`)* |
+| **`features/referencedata/`** | **ALLOWED** | **ALLOWED** | **ALLOWED** | **FORBIDDEN** | **ALLOWED** *(`useAuth`)* | **FORBIDDEN** | **FORBIDDEN** | **FORBIDDEN** |
+| **`features/fxdeals/`** | **ALLOWED** | **ALLOWED** | **ALLOWED** | **FORBIDDEN** | **ALLOWED** *(`useAuth`)* | **FORBIDDEN** | **FORBIDDEN** | **FORBIDDEN** *(may import `features/referencedata/api` & `types`)* |
 | **`features/audit/`** | **ALLOWED** | **ALLOWED** | **ALLOWED** | **FORBIDDEN** | **FORBIDDEN** | **FORBIDDEN** | **FORBIDDEN** | Self |
 | **`ui-playground/`** *(DEV-only)* | **FORBIDDEN** | **ALLOWED** | **ALLOWED** | **FORBIDDEN** | **FORBIDDEN** | **FORBIDDEN** | **FORBIDDEN** | **FORBIDDEN** |
 

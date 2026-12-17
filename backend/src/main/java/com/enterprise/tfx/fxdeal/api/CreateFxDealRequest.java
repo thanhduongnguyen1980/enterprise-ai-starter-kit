@@ -1,0 +1,39 @@
+package com.enterprise.tfx.fxdeal.api;
+
+import com.enterprise.tfx.fxdeal.domain.FxDirection;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
+import java.time.LocalDate;
+import java.util.UUID;
+
+public record CreateFxDealRequest(
+        @NotNull(message = "bookId is required")
+        UUID bookId,
+
+        @NotNull(message = "counterpartyId is required")
+        UUID counterpartyId,
+
+        @NotBlank(message = "currencyPair is required")
+        @Pattern(regexp = "^[A-Z]{3}/[A-Z]{3}$", message = "currencyPair must match BASE/QUOTE (e.g. USD/VND)")
+        String currencyPair,
+
+        @NotNull(message = "direction is required")
+        FxDirection direction,
+
+        @NotBlank(message = "baseAmount is required")
+        @Pattern(regexp = "^[0-9]+(\\.[0-9]{1,4})?$", message = "baseAmount must be a non-negative decimal string with up to 4 decimals")
+        String baseAmount,
+
+        @NotBlank(message = "dealRate is required")
+        @Pattern(regexp = "^[0-9]+(\\.[0-9]{1,6})?$", message = "dealRate must be a positive decimal string with up to 6 decimals")
+        String dealRate,
+
+        @NotNull(message = "valueDate is required")
+        LocalDate valueDate,
+
+        @Size(max = 500, message = "remarks must not exceed 500 characters")
+        String remarks
+) {
+}

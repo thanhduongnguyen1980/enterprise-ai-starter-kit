@@ -31,6 +31,8 @@ class ArchitectureBoundaryTest {
                         "com.enterprise.tfx.auth.",
                         "com.enterprise.tfx.audit.",
                         "com.enterprise.tfx.limit.",
+                        "com.enterprise.tfx.referencedata.",
+                        "com.enterprise.tfx.fxdeal.",
                         "com.enterprise.tfx.fx."
                 )
         );
@@ -44,6 +46,8 @@ class ArchitectureBoundaryTest {
         List<String> forbidden = List.of(
                 "com.enterprise.tfx.auth.",
                 "com.enterprise.tfx.limit.",
+                "com.enterprise.tfx.referencedata.",
+                "com.enterprise.tfx.fxdeal.",
                 "com.enterprise.tfx.fx."
         );
         List<String> mainViolations = findForbiddenImports(MAIN_JAVA_ROOT.resolve("audit"), forbidden);
@@ -125,6 +129,111 @@ class ArchitectureBoundaryTest {
         assertThat(violations)
                 .as("auth.infrastructure must implement domain/common ports without depending back on application/api")
                 .isEmpty();
+    }
+
+    @Test
+    void referenceDataModuleRespectsBoundariesAndAcyclicLayers() throws IOException {
+        List<String> moduleViolations = findForbiddenImports(
+                MAIN_JAVA_ROOT.resolve("referencedata"),
+                List.of(
+                        "com.enterprise.tfx.auth.",
+                        "com.enterprise.tfx.limit.",
+                        "com.enterprise.tfx.fxdeal."
+                )
+        );
+        assertThat(moduleViolations)
+                .as("referencedata.* must never import auth, limit, or fxdeal (ADR-0001 / ADR-0008)")
+                .isEmpty();
+
+        List<String> testViolations = findForbiddenImports(
+                TEST_JAVA_ROOT.resolve("referencedata"),
+                List.of("com.enterprise.tfx.auth.")
+        );
+        assertThat(testViolations)
+                .as("referencedata tests must use common.security stubs instead of auth internals")
+                .isEmpty();
+
+        assertThat(findForbiddenImports(
+                MAIN_JAVA_ROOT.resolve("referencedata/domain"),
+                List.of(
+                        "com.enterprise.tfx.referencedata.api.",
+                        "com.enterprise.tfx.referencedata.application.",
+                        "com.enterprise.tfx.referencedata.infrastructure.",
+                        "org.springframework.http.",
+                        "org.springframework.web."
+                )
+        )).as("referencedata.domain must remain HTTP-free and inner-layer pure").isEmpty();
+
+        assertThat(findForbiddenImports(
+                MAIN_JAVA_ROOT.resolve("referencedata/api"),
+                List.of("com.enterprise.tfx.referencedata.infrastructure.", "jakarta.persistence.")
+        )).as("referencedata.api must not import infrastructure or JPA").isEmpty();
+
+        assertThat(findForbiddenImports(
+                MAIN_JAVA_ROOT.resolve("referencedata/application"),
+                List.of("com.enterprise.tfx.referencedata.api.")
+        )).as("referencedata.application must not import api").isEmpty();
+
+        assertThat(findForbiddenImports(
+                MAIN_JAVA_ROOT.resolve("referencedata/infrastructure"),
+                List.of(
+                        "com.enterprise.tfx.referencedata.api.",
+                        "com.enterprise.tfx.referencedata.application."
+                )
+        )).as("referencedata.infrastructure must not depend back on api/application").isEmpty();
+    }
+
+    @Test
+    void fxDealModuleRespectsBoundariesAndAcyclicLayers() throws IOException {
+        List<String> moduleViolations = findForbiddenImports(
+                MAIN_JAVA_ROOT.resolve("fxdeal"),
+                List.of(
+                        "com.enterprise.tfx.auth.",
+                        "com.enterprise.tfx.referencedata.domain.",
+                        "com.enterprise.tfx.referencedata.infrastructure.",
+                        "com.enterprise.tfx.referencedata.api."
+                )
+        );
+        assertThat(moduleViolations)
+                .as("fxdeal.* must never import auth internals or referencedata non-public layers (ADR-0001 / ADR-0008)")
+                .isEmpty();
+
+        List<String> testViolations = findForbiddenImports(
+                TEST_JAVA_ROOT.resolve("fxdeal"),
+                List.of("com.enterprise.tfx.auth.")
+        );
+        assertThat(testViolations)
+                .as("fxdeal tests must use common.security stubs instead of auth internals")
+                .isEmpty();
+
+        assertThat(findForbiddenImports(
+                MAIN_JAVA_ROOT.resolve("fxdeal/domain"),
+                List.of(
+                        "com.enterprise.tfx.fxdeal.api.",
+                        "com.enterprise.tfx.fxdeal.application.",
+                        "com.enterprise.tfx.fxdeal.infrastructure.",
+                        "org.springframework.http.",
+                        "org.springframework.web."
+                )
+        )).as("fxdeal.domain must remain HTTP-free and inner-layer pure").isEmpty();
+
+        assertThat(findForbiddenImports(
+                MAIN_JAVA_ROOT.resolve("fxdeal/api"),
+                List.of("com.enterprise.tfx.fxdeal.infrastructure.", "jakarta.persistence.")
+        )).as("fxdeal.api must not import infrastructure or JPA").isEmpty();
+
+        assertThat(findForbiddenImports(
+                MAIN_JAVA_ROOT.resolve("fxdeal/application"),
+                List.of("com.enterprise.tfx.fxdeal.api.")
+        )).as("fxdeal.application must not import api").isEmpty();
+
+        assertThat(findForbiddenImports(
+                MAIN_JAVA_ROOT.resolve("fxdeal/infrastructure"),
+                List.of(
+                        "com.enterprise.tfx.fxdeal.api.",
+                        "com.enterprise.tfx.fxdeal.application."
+                )
+        )).as("fxdeal.infrastructure must not depend back on api/application").isEmpty();
     }
 
     @Test

@@ -9,6 +9,17 @@ import com.enterprise.tfx.auth.infrastructure.PermissionRepository;
 import com.enterprise.tfx.auth.infrastructure.RoleRepository;
 import com.enterprise.tfx.auth.infrastructure.UserRepository;
 import com.enterprise.tfx.auth.infrastructure.UserSessionRepository;
+import com.enterprise.tfx.common.idempotency.IdempotencyRecordRepository;
+import com.enterprise.tfx.common.outbox.OutboxEventRepository;
+import com.enterprise.tfx.fxdeal.infrastructure.ContractualCashflowRepository;
+import com.enterprise.tfx.fxdeal.infrastructure.FxDealLegRepository;
+import com.enterprise.tfx.fxdeal.infrastructure.FxDealRepository;
+import com.enterprise.tfx.fxdeal.infrastructure.TradeEventRepository;
+import com.enterprise.tfx.referencedata.infrastructure.BookRepository;
+import com.enterprise.tfx.referencedata.infrastructure.CounterpartyRepository;
+import com.enterprise.tfx.referencedata.infrastructure.CurrencyPairRepository;
+import com.enterprise.tfx.referencedata.infrastructure.CurrencyRepository;
+import com.enterprise.tfx.referencedata.infrastructure.HolidayCalendarRepository;
 import java.lang.reflect.Method;
 import java.lang.reflect.Parameter;
 import java.time.Instant;
@@ -40,7 +51,18 @@ class RepositoryJpqlContractTest {
                 UserSessionRepository.class,
                 RoleRepository.class,
                 PermissionRepository.class,
-                DeskRepository.class
+                DeskRepository.class,
+                IdempotencyRecordRepository.class,
+                OutboxEventRepository.class,
+                CurrencyRepository.class,
+                CurrencyPairRepository.class,
+                BookRepository.class,
+                CounterpartyRepository.class,
+                HolidayCalendarRepository.class,
+                FxDealRepository.class,
+                FxDealLegRepository.class,
+                ContractualCashflowRepository.class,
+                TradeEventRepository.class
         );
 
         int inspectedQueries = 0;

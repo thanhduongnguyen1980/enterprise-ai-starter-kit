@@ -366,6 +366,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/reference-data/currencies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List active ISO 4217 currencies and precision/calendar conventions (REF_DATA_READ required) */
+        get: operations["listCurrencies"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/reference-data/currency-pairs": {
         parameters: {
             query?: never;
@@ -432,6 +449,40 @@ export interface paths {
         head?: never;
         /** Configure optional Book-level STP flag and threshold (BOOK_STP_UPDATE only, audited) */
         patch: operations["updateBookStpConfig"];
+        trace?: never;
+    };
+    "/api/v1/reference-data/holidays": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List settlement holiday calendar entries optionally filtered by currency code and year (REF_DATA_READ required) */
+        get: operations["listHolidays"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reference-data/spot-date": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Calculate standard Spot Value Date for a currency pair using BusinessDayCalculator (REF_DATA_READ required) */
+        get: operations["calculateSpotDate"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/fx-deals": {
@@ -849,6 +900,33 @@ export interface components {
             clientIpMasked?: string | null;
             userAgentSummary?: string | null;
             current: boolean;
+        };
+        CurrencyResponse: {
+            code: string;
+            name: string;
+            decimalScale: number;
+            defaultCalendarCode: string;
+            /** @enum {string} */
+            status: "ACTIVE" | "INACTIVE";
+        };
+        HolidayResponse: {
+            /** Format: uuid */
+            holidayId: string;
+            currencyCode: string;
+            calendarCode: string;
+            /** Format: date */
+            holidayDate: string;
+            holidayName: string;
+        };
+        SpotDateResponse: {
+            currencyPair: string;
+            /** Format: date */
+            tradeDate: string;
+            /** Format: date */
+            spotValueDate: string;
+            spotLagDays: number;
+            /** @enum {string} */
+            rollConvention: "FOLLOWING" | "MODIFIED_FOLLOWING" | "PRECEDING" | "MODIFIED_PRECEDING";
         };
         CurrencyPairResponse: {
             /** Format: uuid */
@@ -1870,6 +1948,28 @@ export interface operations {
             422: components["responses"]["UnprocessableEntity"];
         };
     };
+    listCurrencies: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Active currencies */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CurrencyResponse"][];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
     listCurrencyPairs: {
         parameters: {
             query?: never;
@@ -1971,6 +2071,60 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+        };
+    };
+    listHolidays: {
+        parameters: {
+            query?: {
+                currencyCode?: string;
+                year?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Holiday calendar entries */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HolidayResponse"][];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    calculateSpotDate: {
+        parameters: {
+            query: {
+                currencyPair: string;
+                /** @description Optional trade date (YYYY-MM-DD); defaults to current date in Asia/Ho_Chi_Minh */
+                tradeDate?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Calculated Spot Value Date */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpotDateResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
         };
     };
     listFxDeals: {
