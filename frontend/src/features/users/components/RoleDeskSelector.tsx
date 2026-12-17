@@ -3,20 +3,18 @@ import type { ReactNode } from 'react';
 import type { DeskDetail, RoleSummary } from '../types';
 
 const useStyles = makeStyles({
-  card: {
-    borderTopColor: tokens.colorNeutralStroke2,
-    borderRightColor: tokens.colorNeutralStroke2,
-    borderBottomColor: tokens.colorNeutralStroke2,
-    borderLeftColor: tokens.colorNeutralStroke2,
+  row: {
+    borderLeftWidth: '2px',
+    borderLeftStyle: 'solid',
+    borderLeftColor: 'transparent',
     backgroundColor: tokens.colorNeutralBackground1,
-    borderRadius: tokens.borderRadiusMedium,
+    ':hover': {
+      backgroundColor: tokens.colorSubtleBackgroundHover,
+    },
   },
-  cardChecked: {
-    borderTopColor: tokens.colorBrandStroke1,
-    borderRightColor: tokens.colorBrandStroke1,
-    borderBottomColor: tokens.colorBrandStroke1,
+  rowChecked: {
     borderLeftColor: tokens.colorBrandStroke1,
-    backgroundColor: tokens.colorBrandBackground2,
+    backgroundColor: tokens.colorNeutralBackground2,
   },
 });
 
@@ -43,17 +41,17 @@ export function RoleSelector({
 
   return (
     <fieldset className="space-y-2">
-      <legend className="text-sm font-medium text-slate-700">{legend}</legend>
-      <div className="grid gap-2 sm:grid-cols-2">
+      <legend className="text-sm font-medium text-ink">{legend}</legend>
+      <div className="grid grid-cols-1 divide-y divide-stroke border-y border-stroke sm:grid-cols-2 sm:divide-x">
         {roles.map((role) => {
           const checked = selectedRoles.includes(role.code);
           return (
             <div
               key={role.roleId}
               className={mergeClasses(
-                'flex items-start border p-2 text-sm transition-colors',
-                styles.card,
-                checked && styles.cardChecked,
+                'flex items-start px-2.5 py-2 text-sm transition-colors',
+                styles.row,
+                checked && styles.rowChecked,
                 readOnly && 'opacity-75',
               )}
             >
@@ -63,8 +61,10 @@ export function RoleSelector({
                 disabled={disabled || readOnly}
                 label={
                   <span>
-                    <span className="block font-semibold text-slate-900">{role.code}</span>
-                    <span className="block text-xs text-slate-600">{role.name}</span>
+                    <span className="block font-mono text-xs font-semibold text-ink">
+                      {role.code}
+                    </span>
+                    <span className="block text-xs text-ink-muted">{role.name}</span>
                   </span>
                 }
               />
@@ -73,7 +73,7 @@ export function RoleSelector({
         })}
       </div>
       {error && (
-        <p role="alert" className="text-xs font-medium text-red-700">
+        <p role="alert" className="text-xs font-medium text-status-danger-fg">
           {error}
         </p>
       )}
@@ -107,41 +107,33 @@ export function DeskSelector({
 
   return (
     <fieldset className="space-y-2">
-      <legend className="text-sm font-medium text-slate-700">{legend}</legend>
+      <legend className="text-sm font-medium text-ink">{legend}</legend>
       {compact ? (
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-x-5 gap-y-1.5 border-y border-stroke py-2">
           {activeDesks.map((desk) => {
             const checked = selectedDesks.includes(desk.deskId);
             return (
-              <div
+              <Checkbox
                 key={desk.deskId}
-                className={mergeClasses(
-                  'inline-flex items-center border px-2 py-1 text-xs font-semibold',
-                  styles.card,
-                  checked && styles.cardChecked,
-                )}
-              >
-                <Checkbox
-                  checked={checked}
-                  disabled={disabled || readOnly}
-                  onChange={() => onToggle(desk.deskId)}
-                  label={desk.code}
-                />
-              </div>
+                checked={checked}
+                disabled={disabled || readOnly}
+                onChange={() => onToggle(desk.deskId)}
+                label={<span className="font-mono text-xs font-semibold text-ink">{desk.code}</span>}
+              />
             );
           })}
         </div>
       ) : (
-        <div className="grid gap-2 sm:grid-cols-2">
+        <div className="grid grid-cols-1 divide-y divide-stroke border-y border-stroke sm:grid-cols-2 sm:divide-x">
           {activeDesks.map((desk) => {
             const checked = selectedDesks.includes(desk.deskId);
             return (
               <div
                 key={desk.deskId}
                 className={mergeClasses(
-                  'flex items-start border p-2 text-sm transition-colors',
-                  styles.card,
-                  checked && styles.cardChecked,
+                  'flex items-start px-2.5 py-2 text-sm transition-colors',
+                  styles.row,
+                  checked && styles.rowChecked,
                   readOnly && 'opacity-75',
                 )}
               >
@@ -151,8 +143,10 @@ export function DeskSelector({
                   disabled={disabled || readOnly}
                   label={
                     <span>
-                      <span className="block font-semibold text-slate-900">{desk.code}</span>
-                      <span className="block text-xs text-slate-600">{desk.name}</span>
+                      <span className="block font-mono text-xs font-semibold text-ink">
+                        {desk.code}
+                      </span>
+                      <span className="block text-xs text-ink-muted">{desk.name}</span>
                     </span>
                   }
                 />
@@ -162,7 +156,7 @@ export function DeskSelector({
         </div>
       )}
       {error && (
-        <p role="alert" className="text-xs font-medium text-red-700">
+        <p role="alert" className="text-xs font-medium text-status-danger-fg">
           {error}
         </p>
       )}

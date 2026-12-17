@@ -1,4 +1,4 @@
-import { makeStyles, tokens } from '@fluentui/react-components';
+import { Button as FluentButton, makeStyles, mergeClasses, tokens } from '@fluentui/react-components';
 import {
   Dismiss20Regular,
   Key20Regular,
@@ -26,7 +26,7 @@ interface NavItem {
 
 const useStyles = makeStyles({
   header: {
-    backgroundColor: tokens.colorNeutralBackground1,
+    backgroundColor: tokens.colorNeutralBackground2,
     borderBottomColor: tokens.colorNeutralStroke2,
   },
   brandMark: {
@@ -35,13 +35,33 @@ const useStyles = makeStyles({
     borderRadius: tokens.borderRadiusSmall,
   },
   rail: {
-    backgroundColor: tokens.colorNeutralBackground2,
+    backgroundColor: tokens.colorNeutralBackground3,
     borderRightColor: tokens.colorNeutralStroke2,
   },
   drawer: {
-    backgroundColor: tokens.colorNeutralBackground2,
+    backgroundColor: tokens.colorNeutralBackground3,
     borderRightColor: tokens.colorNeutralStroke2,
     boxShadow: tokens.shadow28,
+  },
+  navItem: {
+    borderRadius: tokens.borderRadiusMedium,
+    color: tokens.colorNeutralForeground2,
+    ':hover': {
+      backgroundColor: tokens.colorSubtleBackgroundHover,
+      color: tokens.colorNeutralForeground1,
+    },
+  },
+  navItemActive: {
+    backgroundColor: tokens.colorNeutralBackground1,
+    color: tokens.colorNeutralForeground1,
+    fontWeight: tokens.fontWeightSemibold,
+    ':hover': {
+      backgroundColor: tokens.colorNeutralBackground1,
+    },
+  },
+  navIndicator: {
+    backgroundColor: tokens.colorBrandBackground,
+    borderRadius: tokens.borderRadiusCircular,
   },
 });
 
@@ -83,7 +103,7 @@ export function AppLayout({ children, onSignOut }: AppLayoutProps) {
 
   function renderNavItems(ariaLabel: string) {
     return (
-      <nav aria-label={ariaLabel} className="flex flex-col py-2">
+      <nav aria-label={ariaLabel} className="flex flex-col gap-0.5 px-2.5 py-3">
         {navItems.map((item) => {
           const active = pathname === item.path;
           return (
@@ -92,13 +112,22 @@ export function AppLayout({ children, onSignOut }: AppLayoutProps) {
               type="button"
               onClick={() => handleNavigate(item.path)}
               aria-current={active ? 'page' : undefined}
-              className={`flex w-full items-center gap-2.5 border-l-2 px-4 py-2 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-700 ${
-                active
-                  ? 'border-blue-700 bg-slate-200/60 font-semibold text-slate-900'
-                  : 'border-transparent font-normal text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-              }`}
+              className={mergeClasses(
+                'relative flex w-full items-center gap-2.5 px-3 py-2 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand',
+                styles.navItem,
+                active && styles.navItemActive,
+              )}
             >
-              <span aria-hidden="true" className="shrink-0 text-slate-600">
+              {active && (
+                <span
+                  aria-hidden="true"
+                  className={`${styles.navIndicator} absolute left-0 top-1.5 bottom-1.5 w-[3px]`}
+                />
+              )}
+              <span
+                aria-hidden="true"
+                className={`shrink-0 ${active ? 'text-brand-fg' : 'text-ink-muted'}`}
+              >
                 {item.icon}
               </span>
               <span>{item.label}</span>
@@ -110,25 +139,22 @@ export function AppLayout({ children, onSignOut }: AppLayoutProps) {
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-white">
+    <div className="flex min-h-screen flex-col bg-canvas text-ink">
       <header
         className={`${styles.header} flex h-12 shrink-0 items-center justify-between border-b px-4`}
       >
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2.5">
           {!mustChangePassword && (
-            <button
-              type="button"
-              aria-label="Toggle navigation menu"
-              aria-expanded={mobileNavOpen}
-              onClick={() => setMobileNavOpen((prev) => !prev)}
-              className="inline-flex h-8 w-8 items-center justify-center rounded text-slate-700 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 md:hidden"
-            >
-              {mobileNavOpen ? (
-                <Dismiss20Regular aria-hidden="true" />
-              ) : (
-                <Navigation20Regular aria-hidden="true" />
-              )}
-            </button>
+            <span className="md:hidden">
+              <FluentButton
+                appearance="subtle"
+                size="small"
+                aria-label="Toggle navigation menu"
+                aria-expanded={mobileNavOpen}
+                icon={mobileNavOpen ? <Dismiss20Regular /> : <Navigation20Regular />}
+                onClick={() => setMobileNavOpen((prev) => !prev)}
+              />
+            </span>
           )}
           <div className="flex items-center gap-2.5">
             <div
@@ -137,9 +163,9 @@ export function AppLayout({ children, onSignOut }: AppLayoutProps) {
               TFX
             </div>
             <div className="flex items-baseline gap-2">
-              <span className="text-sm font-semibold text-slate-900">Treasury FX Engine</span>
-              <span className="hidden text-xs text-slate-400 lg:inline">
-                Session &amp; Access Workspace
+              <span className="text-sm font-semibold text-ink">Treasury FX Engine</span>
+              <span className="hidden text-xs text-ink-subtle lg:inline">
+                Identity &amp; Workspace
               </span>
             </div>
           </div>
@@ -148,16 +174,17 @@ export function AppLayout({ children, onSignOut }: AppLayoutProps) {
         <div className="flex items-center gap-3">
           {user && (
             <div className="hidden text-right sm:block">
-              <div className="text-xs font-semibold leading-tight text-slate-900">
+              <div className="text-xs font-semibold leading-tight text-ink">
                 {user.fullName}
               </div>
-              <div className="text-[11px] leading-tight text-slate-600">
+              <div className="text-[11px] leading-tight text-ink-muted">
                 {user.roles.join(', ')}
               </div>
             </div>
           )}
           <Button
-            variant="secondary"
+            variant="ghost"
+            size="small"
             icon={<SignOut20Regular />}
             onClick={() => void handleSignOutClick()}
             disabled={signingOut}
@@ -177,30 +204,27 @@ export function AppLayout({ children, onSignOut }: AppLayoutProps) {
         {!mustChangePassword && mobileNavOpen && (
           <div className="fixed inset-0 z-40 flex md:hidden">
             <div
-              className="fixed inset-0 bg-slate-900/40"
+              className="fixed inset-0 bg-backdrop"
               aria-hidden="true"
               onClick={() => setMobileNavOpen(false)}
             />
             <aside className={`${styles.drawer} relative z-50 flex w-60 max-w-[80vw] flex-col border-r`}>
-              <div className="flex h-12 items-center justify-between border-b border-slate-200 px-4">
-                <span className="text-xs font-semibold uppercase tracking-wider text-slate-600">
-                  Navigation
-                </span>
-                <button
-                  type="button"
+              <div className="flex h-12 items-center justify-between border-b border-stroke px-4">
+                <span className="text-xs font-semibold text-ink-muted">Navigation</span>
+                <FluentButton
+                  appearance="subtle"
+                  size="small"
                   aria-label="Close navigation menu"
+                  icon={<Dismiss20Regular />}
                   onClick={() => setMobileNavOpen(false)}
-                  className="inline-flex h-7 w-7 items-center justify-center rounded text-slate-600 hover:bg-slate-200/60"
-                >
-                  <Dismiss20Regular aria-hidden="true" />
-                </button>
+                />
               </div>
               {renderNavItems('Mobile workspace navigation')}
             </aside>
           </div>
         )}
 
-        <main className="min-w-0 flex-1 overflow-y-auto bg-white px-4 py-5 md:px-8 md:py-6">
+        <main className="min-w-0 flex-1 overflow-y-auto bg-surface px-4 py-5 md:px-8 md:py-6">
           {children}
         </main>
       </div>

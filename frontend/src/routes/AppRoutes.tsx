@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect } from 'react';
 import { Button } from '../components/ui/Button';
+import { StatusBanner } from '../components/ui/StatusBanner';
 import { ChangePasswordForm } from '../features/auth/components/ChangePasswordForm';
 import { LoginForm } from '../features/auth/components/LoginForm';
 import { SessionPanel } from '../features/auth/components/SessionPanel';
@@ -77,12 +78,9 @@ function AuthenticatedWorkspace() {
         return <UserManagementPanel />;
       }
       return (
-        <section
-          role="alert"
-          className="rounded border border-red-200 bg-red-50 p-5 text-sm text-red-900"
-        >
-          <h2 className="text-base font-semibold text-red-950">Access Denied</h2>
-          <p className="mt-1">
+        <StatusBanner tone="danger" role="alert">
+          <h2 className="text-base font-semibold text-ink">Access Denied</h2>
+          <p className="mt-1 text-ink-secondary">
             You do not have <code className="font-mono">USER_READ</code> authority to view User
             Management.
           </p>
@@ -91,7 +89,7 @@ function AuthenticatedWorkspace() {
               Return to Sessions & Profile
             </Button>
           </div>
-        </section>
+        </StatusBanner>
       );
     }
 
@@ -100,12 +98,9 @@ function AuthenticatedWorkspace() {
         return <RoleManagementPanel />;
       }
       return (
-        <section
-          role="alert"
-          className="rounded border border-red-200 bg-red-50 p-5 text-sm text-red-900"
-        >
-          <h2 className="text-base font-semibold text-red-950">Access Denied</h2>
-          <p className="mt-1">
+        <StatusBanner tone="danger" role="alert">
+          <h2 className="text-base font-semibold text-ink">Access Denied</h2>
+          <p className="mt-1 text-ink-secondary">
             You do not have <code className="font-mono">ROLE_READ</code> authority to view Roles
             &amp; Permissions.
           </p>
@@ -114,7 +109,7 @@ function AuthenticatedWorkspace() {
               Return to Sessions &amp; Profile
             </Button>
           </div>
-        </section>
+        </StatusBanner>
       );
     }
 
@@ -151,7 +146,7 @@ export function AppRoutes() {
         fallback={
           <div
             role="status"
-            className="flex min-h-screen items-center justify-center bg-white text-sm text-slate-600"
+            className="flex min-h-screen items-center justify-center bg-canvas text-sm text-ink-muted"
           >
             Loading UI Playground...
           </div>

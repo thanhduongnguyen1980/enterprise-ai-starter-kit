@@ -1,6 +1,32 @@
+import { makeStyles, mergeClasses, tokens } from '@fluentui/react-components';
 import { useState } from 'react';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { StatusBadge } from '../../components/ui/StatusBadge';
+
+const useStyles = makeStyles({
+  brandMark: {
+    backgroundColor: tokens.colorBrandBackground,
+    color: tokens.colorNeutralForegroundOnBrand,
+    borderRadius: tokens.borderRadiusSmall,
+  },
+  navItem: {
+    borderRadius: tokens.borderRadiusMedium,
+    color: tokens.colorNeutralForeground2,
+    ':hover': {
+      backgroundColor: tokens.colorSubtleBackgroundHover,
+      color: tokens.colorNeutralForeground1,
+    },
+  },
+  navItemActive: {
+    backgroundColor: tokens.colorNeutralBackground1,
+    color: tokens.colorNeutralForeground1,
+    fontWeight: tokens.fontWeightSemibold,
+  },
+  navIndicator: {
+    backgroundColor: tokens.colorBrandBackground,
+    borderRadius: tokens.borderRadiusCircular,
+  },
+});
 
 const MOCK_NAV = [
   { id: 'overview', label: 'FX Deal Blotter', badge: '14' },
@@ -10,35 +36,38 @@ const MOCK_NAV = [
 ] as const;
 
 export function WorkspaceShellLayoutView() {
+  const styles = useStyles();
   const [activeId, setActiveId] = useState<string>('overview');
 
   return (
     <div className="space-y-6">
       <PageHeader
         title="Workspace App Shell Layout"
-        subtitle="Reference blueprint matching src/routes/AppLayout.tsx: h-12 Header + w-60 bg-slate-50 Left Rail + flat white main."
+        subtitle="Reference blueprint matching src/routes/AppLayout.tsx: h-12 Header + w-60 bg-canvas Left Rail + flat white bg-surface main."
       />
 
-      <div className="border border-slate-200 bg-white">
+      <div className="border border-stroke bg-surface">
         {/* Top Header */}
-        <div className="flex h-12 items-center justify-between border-b border-slate-200 bg-white px-4">
+        <div className="flex h-12 items-center justify-between border-b border-stroke bg-surface-subtle px-4">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-7 w-7 items-center justify-center rounded bg-blue-700 text-xs font-bold text-white">
+            <div
+              className={`${styles.brandMark} flex h-7 w-7 items-center justify-center text-xs font-bold`}
+            >
               TFX
             </div>
-            <span className="text-sm font-semibold text-slate-900">Treasury FX Engine</span>
-            <span className="hidden text-xs text-slate-400 sm:inline">Desk: FX_HCM</span>
+            <span className="text-sm font-semibold text-ink">Treasury FX Engine</span>
+            <span className="hidden text-xs text-ink-subtle sm:inline">Desk: FX_HCM</span>
           </div>
           <div className="flex items-center gap-3">
-            <StatusBadge tone="info">FO_TRADER</StatusBadge>
-            <span className="text-xs font-medium text-slate-700">trader_hcm01</span>
+            <StatusBadge tone="neutral">FO_TRADER</StatusBadge>
+            <span className="text-xs font-medium text-ink-secondary">trader_hcm01</span>
           </div>
         </div>
 
         {/* Body */}
         <div className="flex min-h-[280px] flex-col md:flex-row">
-          <div className="w-full shrink-0 border-b border-slate-200 bg-slate-50 md:w-60 md:border-b-0 md:border-r">
-            <nav aria-label="Sample shell navigation" className="flex flex-col py-2">
+          <div className="w-full shrink-0 border-b border-stroke bg-canvas md:w-60 md:border-b-0 md:border-r">
+            <nav aria-label="Sample shell navigation" className="flex flex-col gap-0.5 px-2.5 py-3">
               {MOCK_NAV.map((item) => {
                 const active = item.id === activeId;
                 return (
@@ -46,15 +75,21 @@ export function WorkspaceShellLayoutView() {
                     key={item.id}
                     type="button"
                     onClick={() => setActiveId(item.id)}
-                    className={`flex w-full items-center justify-between border-l-2 px-4 py-2 text-left text-sm transition-colors ${
-                      active
-                        ? 'border-blue-700 bg-slate-200/60 font-semibold text-slate-900'
-                        : 'border-transparent font-normal text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-                    }`}
+                    className={mergeClasses(
+                      'relative flex w-full items-center justify-between px-3 py-2 text-left text-sm transition-colors',
+                      styles.navItem,
+                      active && styles.navItemActive,
+                    )}
                   >
+                    {active && (
+                      <span
+                        aria-hidden="true"
+                        className={`${styles.navIndicator} absolute left-0 top-1.5 bottom-1.5 w-[3px]`}
+                      />
+                    )}
                     <span>{item.label}</span>
                     {item.badge ? (
-                      <span className="font-mono text-xs tabular-nums text-slate-600">
+                      <span className="font-mono text-xs tabular-nums text-ink-muted">
                         {item.badge}
                       </span>
                     ) : null}
@@ -64,18 +99,18 @@ export function WorkspaceShellLayoutView() {
             </nav>
           </div>
 
-          <div className="min-w-0 flex-1 bg-white p-6">
-            <div className="border-b border-slate-200 pb-3">
-              <h3 className="text-base font-semibold text-slate-900">
+          <div className="min-w-0 flex-1 bg-surface p-6">
+            <div className="border-b border-stroke pb-3">
+              <h3 className="text-base font-semibold text-ink">
                 Active Region: {MOCK_NAV.find((n) => n.id === activeId)?.label}
               </h3>
-              <p className="mt-1 text-xs text-slate-600">
-                Left rail uses bg-slate-50 + 1px border-r border-slate-200; active item uses
-                border-l-2 border-blue-700.
+              <p className="mt-1 text-xs text-ink-muted">
+                Left rail uses bg-canvas + 1px border-r border-stroke; active item uses
+                border-l-2 border-brand + bg-surface.
               </p>
             </div>
-            <div className="mt-4 text-sm text-slate-700">
-              Main workspace canvas remains pure <code className="font-mono">bg-white</code> with{' '}
+            <div className="mt-4 text-sm text-ink-secondary">
+              Main workspace canvas uses <code className="font-mono">bg-surface</code> with{' '}
               <code className="font-mono">px-4 py-5 md:px-8 md:py-6</code> padding and zero boxed
               wrappers.
             </div>

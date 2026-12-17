@@ -77,7 +77,7 @@ export function CreateRoleModal({ onCreated, onClose }: CreateRoleModalProps) {
       titleId="create-role-modal-title"
       title="Create Custom RBAC Role"
       subtitle={
-        <p className="mt-1 text-xs text-slate-600">
+        <p className="mt-1 text-xs text-ink-muted">
           Deny-by-Default: new custom roles start with <strong>0 permissions</strong>. Grant
           permissions in the matrix after creation.
         </p>
@@ -128,7 +128,7 @@ export function CreateRoleModal({ onCreated, onClose }: CreateRoleModalProps) {
           disabled={submitting}
         />
 
-        <div className="flex justify-end gap-2 border-t border-slate-200 pt-3">
+        <div className="flex justify-end gap-2 border-t border-stroke pt-3">
           <Button type="button" variant="secondary" disabled={submitting} onClick={onClose}>
             Cancel
           </Button>

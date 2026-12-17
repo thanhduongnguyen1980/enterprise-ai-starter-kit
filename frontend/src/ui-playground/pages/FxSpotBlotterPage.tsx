@@ -1,13 +1,20 @@
-import { useMemo, useState } from 'react';
 import {
   Button as FluentButton,
+  Select as FluentSelect,
   Menu,
   MenuItem,
   MenuList,
   MenuPopover,
   MenuTrigger,
+  Table,
+  TableBody,
+  TableCell,
+  TableHeader,
+  TableHeaderCell,
+  TableRow,
 } from '@fluentui/react-components';
 import { Add20Regular, MoreHorizontal20Regular } from '@fluentui/react-icons';
+import { useMemo, useState } from 'react';
 import { CommandBar } from '../../components/ui/CommandBar';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { StatusBadge, type BadgeTone } from '../../components/ui/StatusBadge';
@@ -114,10 +121,11 @@ export function FxSpotBlotterPage() {
     <div className="space-y-4">
       <PageHeader
         title="FX Spot Deal Blotter"
-        subtitle="High-density operational blotter: 1px hairlines, zero zebra striping, tabular-nums alignment, and string-only amounts."
+        subtitle="High-density Fluent Table blotter: 1px hairlines, Sentence-case headers, tabular-nums alignment, and string-only amounts."
         actions={
           <FluentButton
             appearance="primary"
+            size="small"
             icon={<Add20Regular />}
             onClick={() => setLastAction('Triggered New FX Spot Deal capture workflow.')}
           >
@@ -127,28 +135,28 @@ export function FxSpotBlotterPage() {
       />
 
       {/* Flat KPI Stat Strip */}
-      <div className="grid grid-cols-2 divide-y divide-slate-200 border-b border-slate-200 bg-white lg:grid-cols-4 lg:divide-x lg:divide-y-0">
+      <div className="grid grid-cols-2 divide-y divide-stroke border-b border-stroke bg-surface lg:grid-cols-4 lg:divide-x lg:divide-y-0">
         <div className="px-3 py-2.5">
-          <div className="text-xs font-medium text-slate-600">Visible Deals</div>
-          <div className="mt-0.5 font-mono text-lg font-semibold tabular-nums text-slate-900">
+          <div className="text-xs font-medium text-ink-muted">Visible Deals</div>
+          <div className="mt-0.5 font-mono text-lg font-semibold tabular-nums text-ink">
             {filteredDeals.length}
           </div>
         </div>
         <div className="px-3 py-2.5">
-          <div className="text-xs font-medium text-slate-600">Pending 4-Eyes</div>
-          <div className="mt-0.5 font-mono text-lg font-semibold tabular-nums text-amber-700">
+          <div className="text-xs font-medium text-ink-muted">Pending 4-Eyes</div>
+          <div className="mt-0.5 font-mono text-lg font-semibold tabular-nums text-status-warning-fg">
             {filteredDeals.filter((d) => d.status === 'PENDING_APPROVAL').length}
           </div>
         </div>
         <div className="px-3 py-2.5">
-          <div className="text-xs font-medium text-slate-600">STP Auto-Approved</div>
-          <div className="mt-0.5 font-mono text-lg font-semibold tabular-nums text-emerald-700">
+          <div className="text-xs font-medium text-ink-muted">STP Auto-Approved</div>
+          <div className="mt-0.5 font-mono text-lg font-semibold tabular-nums text-status-success-fg">
             {filteredDeals.filter((d) => d.stpEligible).length}
           </div>
         </div>
         <div className="px-3 py-2.5">
-          <div className="text-xs font-medium text-slate-600">Value Date Convention</div>
-          <div className="mt-0.5 font-mono text-sm font-semibold tabular-nums text-slate-900">
+          <div className="text-xs font-medium text-ink-muted">Value Date Convention</div>
+          <div className="mt-0.5 font-mono text-sm font-semibold tabular-nums text-ink">
             T+2 (UTC)
           </div>
         </div>
@@ -156,88 +164,90 @@ export function FxSpotBlotterPage() {
 
       {/* CommandBar */}
       <CommandBar>
-        <label htmlFor="blotter-pair" className="text-xs font-medium text-slate-600">
+        <label htmlFor="blotter-pair" className="text-xs font-medium text-ink-muted">
           Pair:
         </label>
-        <select
+        <FluentSelect
           id="blotter-pair"
+          size="small"
           value={pairFilter}
-          onChange={(e) => setPairFilter(e.target.value)}
-          className="h-8 rounded border border-slate-300 bg-white px-2 text-sm text-slate-900 focus:border-blue-700 focus:outline-none focus:ring-1 focus:ring-blue-700"
+          onChange={(_ev, data) => setPairFilter(data.value)}
         >
           <option value="ALL">All Pairs</option>
           <option value="USD/VND">USD/VND</option>
           <option value="EUR/VND">EUR/VND</option>
           <option value="EUR/USD">EUR/USD</option>
           <option value="JPY/VND">JPY/VND</option>
-        </select>
+        </FluentSelect>
 
-        <label htmlFor="blotter-status" className="ml-2 text-xs font-medium text-slate-600">
+        <label htmlFor="blotter-status" className="ml-2 text-xs font-medium text-ink-muted">
           Status:
         </label>
-        <select
+        <FluentSelect
           id="blotter-status"
+          size="small"
           value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
-          className="h-8 rounded border border-slate-300 bg-white px-2 text-sm text-slate-900 focus:border-blue-700 focus:outline-none focus:ring-1 focus:ring-blue-700"
+          onChange={(_ev, data) => setStatusFilter(data.value)}
         >
           <option value="ALL">All Statuses</option>
           <option value="DRAFT">DRAFT</option>
           <option value="PENDING_APPROVAL">PENDING_APPROVAL</option>
           <option value="APPROVED">APPROVED</option>
           <option value="CANCELLED">CANCELLED</option>
-        </select>
+        </FluentSelect>
 
-        {lastAction ? (
-          <span className="ml-auto text-xs text-blue-700">{lastAction}</span>
-        ) : null}
+        {lastAction ? <span className="ml-auto text-xs text-brand-fg">{lastAction}</span> : null}
       </CommandBar>
 
-      {/* Full-bleed flat table */}
+      {/* Full-bleed Fluent Table */}
       <div className="w-full overflow-x-auto">
-        <table className="w-full border-collapse text-left">
-          <thead>
-            <tr className="border-b border-slate-200 bg-white text-xs font-semibold uppercase tracking-wider text-slate-600">
-              <th className="py-2 pr-3">Deal Ref</th>
-              <th className="px-3 py-2">Pair / Side</th>
-              <th className="hidden px-3 py-2 md:table-cell">Desk</th>
-              <th className="px-3 py-2 text-right">Base Amount</th>
-              <th className="px-3 py-2 text-right">Spot Rate</th>
-              <th className="hidden px-3 py-2 text-right lg:table-cell">Counter Amount</th>
-              <th className="px-3 py-2">Status</th>
-              <th className="hidden px-3 py-2 text-right xl:table-cell">Captured (UTC)</th>
-              <th className="py-2 pl-3 text-right">Actions</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-200 text-sm text-slate-800">
+        <Table size="small" aria-label="FX Spot deals blotter">
+          <TableHeader>
+            <TableRow>
+              <TableHeaderCell>Deal Ref</TableHeaderCell>
+              <TableHeaderCell>Pair / Side</TableHeaderCell>
+              <TableHeaderCell className="hidden md:table-cell">Desk</TableHeaderCell>
+              <TableHeaderCell className="text-right [&>*]:justify-end">Base Amount</TableHeaderCell>
+              <TableHeaderCell className="text-right [&>*]:justify-end">Spot Rate</TableHeaderCell>
+              <TableHeaderCell className="hidden text-right lg:table-cell [&>*]:justify-end">
+                Counter Amount
+              </TableHeaderCell>
+              <TableHeaderCell>Status</TableHeaderCell>
+              <TableHeaderCell className="hidden text-right xl:table-cell [&>*]:justify-end">
+                Captured (UTC)
+              </TableHeaderCell>
+              <TableHeaderCell className="text-right [&>*]:justify-end">Actions</TableHeaderCell>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {filteredDeals.map((deal) => (
-              <tr key={deal.dealRef} className="h-10 transition-colors hover:bg-slate-50">
-                <td className="py-2 pr-3 font-mono text-xs font-semibold text-slate-900">
+              <TableRow key={deal.dealRef}>
+                <TableCell className="font-mono text-xs font-semibold text-ink">
                   {deal.dealRef}
-                </td>
-                <td className="px-3 py-2">
-                  <span className="font-semibold text-slate-900">{deal.pair}</span>{' '}
-                  <span className="text-xs font-medium text-slate-600">{deal.side}</span>
-                </td>
-                <td className="hidden px-3 py-2 font-mono text-xs text-slate-600 md:table-cell">
+                </TableCell>
+                <TableCell>
+                  <span className="font-semibold text-ink">{deal.pair}</span>{' '}
+                  <span className="text-xs font-medium text-ink-muted">{deal.side}</span>
+                </TableCell>
+                <TableCell className="hidden font-mono text-xs text-ink-muted md:table-cell">
                   {deal.desk}
-                </td>
-                <td className="px-3 py-2 text-right font-mono tabular-nums text-slate-900">
+                </TableCell>
+                <TableCell className="text-right font-mono tabular-nums text-ink">
                   {formatMoneyString(deal.baseAmount, deal.baseCcy)}
-                </td>
-                <td className="px-3 py-2 text-right font-mono tabular-nums text-slate-900">
+                </TableCell>
+                <TableCell className="text-right font-mono tabular-nums text-ink">
                   {deal.spotRate}
-                </td>
-                <td className="hidden px-3 py-2 text-right font-mono tabular-nums text-slate-900 lg:table-cell">
+                </TableCell>
+                <TableCell className="hidden text-right font-mono tabular-nums text-ink lg:table-cell">
                   {formatMoneyString(deal.counterAmount, deal.quoteCcy)}
-                </td>
-                <td className="px-3 py-2">
+                </TableCell>
+                <TableCell>
                   <StatusBadge tone={STATUS_TONE[deal.status]}>{deal.status}</StatusBadge>
-                </td>
-                <td className="hidden px-3 py-2 text-right font-mono text-xs tabular-nums text-slate-600 xl:table-cell">
+                </TableCell>
+                <TableCell className="hidden text-right font-mono text-xs tabular-nums text-ink-muted xl:table-cell">
                   {formatUtcDateTime(deal.createdAtUtc)}
-                </td>
-                <td className="py-2 pl-3 text-right">
+                </TableCell>
+                <TableCell className="text-right">
                   <Menu>
                     <MenuTrigger disableButtonEnhancement>
                       <FluentButton
@@ -258,11 +268,11 @@ export function FxSpotBlotterPage() {
                       </MenuList>
                     </MenuPopover>
                   </Menu>
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
     </div>
   );

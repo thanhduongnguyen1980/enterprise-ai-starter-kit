@@ -1,4 +1,4 @@
-import { Badge as FluentBadge } from '@fluentui/react-components';
+import { Tag } from '@fluentui/react-components';
 import { ShieldCheckmark20Regular } from '@fluentui/react-icons';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Button } from '../../../components/ui/Button';
@@ -100,15 +100,15 @@ export function UserRolesTab({
 
   return (
     <div className="space-y-5">
-      <div className="border-b border-slate-200 pb-4">
-        <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-600">
+      <div className="border-b border-stroke pb-4">
+        <h3 className="text-xs font-semibold text-ink-muted">
           Derived Effective Authorities (Read-Only)
         </h3>
         <div className="mt-2 flex flex-wrap gap-1.5">
           {detail.authorities.map((auth) => (
-            <FluentBadge key={auth} appearance="outline" shape="rounded" className="font-mono">
+            <Tag key={auth} size="extra-small" appearance="outline" className="font-mono">
               {auth}
-            </FluentBadge>
+            </Tag>
           ))}
         </div>
       </div>
@@ -145,9 +145,10 @@ export function UserRolesTab({
               disabled={isDisabled || busy}
             />
 
-            <div className="flex justify-end">
+            <div className="flex justify-end border-t border-stroke pt-4">
               <Button
                 type="submit"
+                size="small"
                 icon={<ShieldCheckmark20Regular />}
                 disabled={busy || isDisabled}
               >

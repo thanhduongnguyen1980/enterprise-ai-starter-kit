@@ -164,16 +164,16 @@ export function UserSecurityTab({
 
   return (
     <div className="space-y-6">
-      <section className="border-b border-slate-200 pb-5">
-        <h3 className="mb-3 border-b border-slate-200 pb-2 text-base font-semibold text-slate-900">
+      <section className="border-b border-stroke pb-5">
+        <h3 className="mb-3 border-b border-stroke pb-2 text-base font-semibold text-ink">
           {isAnyLocked ? 'Unlock Account' : 'Lock Account'}
         </h3>
         {isSelf ? (
-          <p className="mt-2 text-sm text-amber-800">
+          <p className="mt-2 text-sm text-status-warning-fg">
             Self-protection policy: administrators cannot lock their own account.
           </p>
         ) : isDisabled ? (
-          <p className="mt-2 text-sm text-slate-600">
+          <p className="mt-2 text-sm text-ink-muted">
             Account is DISABLED and cannot be locked or unlocked.
           </p>
         ) : (
@@ -202,7 +202,7 @@ export function UserSecurityTab({
 
             {isAnyLocked && (
               <form
-                className="space-y-3 border-t border-slate-200 pt-4"
+                className="space-y-3 border-t border-stroke pt-4"
                 onSubmit={handleUnlock}
                 noValidate
               >
@@ -229,20 +229,20 @@ export function UserSecurityTab({
       </section>
 
       <section>
-        <h3 className="mb-2 border-b border-slate-200 pb-2 text-base font-semibold text-slate-900">
+        <h3 className="mb-2 border-b border-stroke pb-2 text-base font-semibold text-ink">
           Administrative Password Reset
         </h3>
-        <p className="mt-1 text-sm text-slate-600">
+        <p className="mt-1 text-sm text-ink-muted">
           Generates a 16-character temporary password valid for 24 hours, enforces password change on
           next login, and immediately revokes all active sessions.
         </p>
         {isSelf ? (
-          <p className="mt-2 text-sm text-amber-800">
+          <p className="mt-2 text-sm text-status-warning-fg">
             Administrators cannot admin-reset their own password. Use the Change Password action in
             the header instead.
           </p>
         ) : isDisabled || isPermanentlyLocked ? (
-          <p className="mt-2 text-sm text-amber-800">
+          <p className="mt-2 text-sm text-status-warning-fg">
             Unlock this administratively locked account before resetting its password.
           </p>
         ) : (

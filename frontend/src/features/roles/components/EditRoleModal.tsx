@@ -120,7 +120,7 @@ export function EditRoleModal({
       titleId="edit-role-modal-title"
       title={`Edit Role: ${role.code}`}
       subtitle={
-        <p className="mt-1 font-mono text-xs text-slate-500">
+        <p className="mt-1 font-mono text-xs text-ink-muted">
           {role.isSystem ? 'System Role (code & active status locked)' : 'Custom Role'} · Version v
           {role.version} · Assigned Users: {role.assignedUserCount}
         </p>
@@ -149,7 +149,7 @@ export function EditRoleModal({
         />
 
         <div>
-          <label htmlFor="edit-role-status" className="block text-sm font-medium text-slate-700">
+          <label htmlFor="edit-role-status" className="block text-sm font-medium text-ink">
             Status
           </label>
           <FluentSelect
@@ -173,7 +173,7 @@ export function EditRoleModal({
           disabled={busy}
         />
 
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-stroke pt-3">
           <div>
             {canDelete && !role.isSystem && (
               <Button

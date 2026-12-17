@@ -1,5 +1,5 @@
 import {
-  Input as FluentInput,
+  Button as FluentButton,
   Spinner,
   makeStyles,
   tokens,
@@ -7,6 +7,7 @@ import {
 import {
   Eye20Regular,
   EyeOff20Regular,
+  LockClosed20Regular,
   Person20Regular,
   ShieldCheckmark20Regular,
 } from '@fluentui/react-icons';
@@ -14,6 +15,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Button } from '../../../components/ui/Button';
 import { ErrorBanner } from '../../../components/ui/ErrorBanner';
 import { Input } from '../../../components/ui/Input';
+import { StatusBanner } from '../../../components/ui/StatusBanner';
 import {
   ApiProblemError,
   createNetworkProblem,
@@ -57,15 +59,10 @@ const useStyles = makeStyles({
     color: tokens.colorNeutralForegroundOnBrand,
     borderRadius: tokens.borderRadiusSmall,
   },
-  card: {
+  authPanel: {
     backgroundColor: tokens.colorNeutralBackground1,
-    borderTopColor: tokens.colorNeutralStroke2,
-    borderRightColor: tokens.colorNeutralStroke2,
-    borderBottomColor: tokens.colorNeutralStroke2,
-    borderLeftColor: tokens.colorNeutralStroke2,
-  },
-  fullWidthInput: {
-    width: '100%',
+    borderRadius: tokens.borderRadiusLarge,
+    boxShadow: tokens.shadow16,
   },
 });
 
@@ -158,44 +155,43 @@ export function LoginForm({ onSubmit, notice }: LoginFormProps) {
   }
 
   return (
-    <div className="flex min-h-screen flex-col justify-center bg-slate-50 px-4 py-12 sm:px-6 lg:px-8">
-      <div className="mx-auto w-full max-w-md">
-        <div className="mb-6 text-center">
-          <div
-            className={`${styles.brandMark} mx-auto mb-3 flex h-10 w-10 items-center justify-center text-sm font-bold tracking-tight`}
-          >
-            TFX
-          </div>
-          <h1 className="text-xl font-semibold tracking-tight text-slate-900">
-            Treasury FX Engine
-          </h1>
-          <p className="mt-1 text-sm text-slate-600">
-            Sign in with your institutional credentials
-          </p>
-        </div>
-
-        <div className={`${styles.card} border p-6 sm:p-8`}>
-          {isSubmitting && (
-            <div
-              role="status"
-              className="mb-5 flex items-start gap-2.5 rounded border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-900"
-            >
-              <Spinner size="tiny" aria-hidden="true" className="mt-0.5 shrink-0" />
-              <span>
-                {isSlowResponse
-                  ? 'Still authenticating user — waiting for the backend server to respond (it may be waking up)...'
-                  : 'Authenticating user with the backend server...'}
+    <div className="flex min-h-screen flex-col justify-center bg-canvas px-4 py-12 sm:px-6 lg:px-8">
+      <div className="mx-auto w-full max-w-[440px]">
+        <div className={`${styles.authPanel} border border-stroke p-7 sm:p-9`}>
+          <div className="mb-6">
+            <div className="flex items-center gap-2.5">
+              <div
+                className={`${styles.brandMark} flex h-7 w-7 items-center justify-center text-xs font-bold tracking-tight`}
+              >
+                TFX
+              </div>
+              <span className="text-sm font-semibold text-ink-secondary">
+                Treasury FX Engine
               </span>
             </div>
+            <h1 className="mt-4 text-2xl font-semibold tracking-tight text-ink">Sign in</h1>
+            <p className="mt-1 text-sm text-ink-muted">
+              Sign in with your institutional credentials
+            </p>
+          </div>
+
+          {isSubmitting && (
+            <StatusBanner tone="info" className="mb-5">
+              <div className="flex items-start gap-2">
+                <Spinner size="tiny" aria-hidden="true" className="mt-0.5 shrink-0" />
+                <span>
+                  {isSlowResponse
+                    ? 'Still authenticating user — waiting for the backend server to respond (it may be waking up)...'
+                    : 'Authenticating user with the backend server...'}
+                </span>
+              </div>
+            </StatusBanner>
           )}
 
           {notice && !isSubmitting && (
-            <div
-              role="status"
-              className="mb-5 rounded border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900"
-            >
+            <StatusBanner tone="warning" className="mb-5">
               {notice}
-            </div>
+            </StatusBanner>
           )}
 
           {serverProblem && (
@@ -204,7 +200,7 @@ export function LoginForm({ onSubmit, notice }: LoginFormProps) {
             </div>
           )}
 
-          <form onSubmit={handleSubmit} noValidate className="space-y-5">
+          <form onSubmit={handleSubmit} noValidate className="space-y-4">
             <Input
               id="login-username"
               name="username"
@@ -225,71 +221,53 @@ export function LoginForm({ onSubmit, notice }: LoginFormProps) {
               required
             />
 
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between">
-                <label htmlFor="login-password" className="block text-sm font-medium text-slate-700">
-                  Password
-                </label>
-                <button
+            <Input
+              id="login-password"
+              name="password"
+              label="Password"
+              type={showPassword ? 'text' : 'password'}
+              autoComplete="current-password"
+              placeholder="Enter your password"
+              contentBefore={<LockClosed20Regular aria-hidden="true" />}
+              contentAfter={
+                <FluentButton
                   type="button"
+                  appearance="transparent"
+                  size="small"
                   onClick={() => setShowPassword((prev) => !prev)}
                   aria-pressed={showPassword}
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
                   disabled={isSubmitting}
-                  className="inline-flex items-center gap-1 text-xs font-medium text-blue-700 hover:text-blue-800 focus-visible:outline-none focus-visible:underline disabled:opacity-60"
-                >
-                  {showPassword ? (
-                    <>
-                      <EyeOff20Regular aria-hidden="true" />
-                      <span>Hide</span>
-                    </>
-                  ) : (
-                    <>
-                      <Eye20Regular aria-hidden="true" />
-                      <span>Show</span>
-                    </>
-                  )}
-                </button>
-              </div>
-              <FluentInput
-                id="login-password"
-                name="password"
-                type={showPassword ? 'text' : 'password'}
-                autoComplete="current-password"
-                placeholder="Enter your password"
-                value={password}
-                onChange={(e) => {
-                  setPassword(e.target.value);
-                  if (fieldErrors.password) {
-                    setFieldErrors((prev) => ({ ...prev, password: undefined }));
-                  }
-                }}
-                aria-invalid={fieldErrors.password ? 'true' : 'false'}
-                aria-describedby={fieldErrors.password ? 'login-password-error' : undefined}
-                disabled={isSubmitting}
-                required
-                className={styles.fullWidthInput}
-              />
-              {fieldErrors.password && (
-                <p id="login-password-error" role="alert" className="text-xs font-medium text-red-700">
-                  {fieldErrors.password}
-                </p>
-              )}
-            </div>
-
-            <Button
-              type="submit"
-              variant="primary"
-              fullWidth
+                  icon={showPassword ? <EyeOff20Regular /> : <Eye20Regular />}
+                />
+              }
+              value={password}
+              onChange={(e) => {
+                setPassword(e.target.value);
+                if (fieldErrors.password) {
+                  setFieldErrors((prev) => ({ ...prev, password: undefined }));
+                }
+              }}
+              error={fieldErrors.password}
               disabled={isSubmitting}
-              icon={isSubmitting ? <Spinner size="tiny" aria-hidden="true" /> : undefined}
-            >
-              {isSubmitting ? 'Signing in...' : 'Sign in'}
-            </Button>
+              required
+            />
+
+            <div className="pt-1">
+              <Button
+                type="submit"
+                variant="primary"
+                fullWidth
+                disabled={isSubmitting}
+                icon={isSubmitting ? <Spinner size="tiny" aria-hidden="true" /> : undefined}
+              >
+                {isSubmitting ? 'Signing in...' : 'Sign in'}
+              </Button>
+            </div>
           </form>
 
-          <div className="mt-6 flex items-start gap-2 border-t border-slate-200 pt-4 text-xs text-slate-600">
-            <ShieldCheckmark20Regular aria-hidden="true" className="mt-0.5 shrink-0 text-blue-700" />
+          <div className="mt-6 flex items-start gap-2 border-t border-stroke pt-4 text-xs text-ink-muted">
+            <ShieldCheckmark20Regular aria-hidden="true" className="mt-0.5 shrink-0 text-brand-fg" />
             <span>
               Protected by ISO/IEC 27001 session controls: RS256 in-memory access tokens, rotating
               HttpOnly cookies, and automated lockout after repeated failed attempts.

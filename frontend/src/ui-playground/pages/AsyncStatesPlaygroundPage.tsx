@@ -4,6 +4,7 @@ import { CommandBar } from '../../components/ui/CommandBar';
 import { ErrorBanner } from '../../components/ui/ErrorBanner';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { StatusBadge } from '../../components/ui/StatusBadge';
+import { StatusBanner } from '../../components/ui/StatusBanner';
 import {
   createClientValidationProblem,
   createNetworkProblem,
@@ -63,21 +64,21 @@ export function AsyncStatesPlaygroundPage() {
       </CommandBar>
 
       {state === 'loading' && (
-        <div role="status" aria-label="Loading deals" className="divide-y divide-slate-200 border-y border-slate-200">
+        <div role="status" aria-label="Loading deals" className="divide-y divide-stroke border-y border-stroke">
           {[1, 2, 3, 4].map((idx) => (
             <div key={idx} className="flex h-10 items-center justify-between gap-4 px-2">
-              <div className="h-3.5 w-32 animate-pulse rounded bg-slate-200" />
-              <div className="h-3.5 w-24 animate-pulse rounded bg-slate-100" />
-              <div className="h-3.5 w-28 animate-pulse rounded bg-slate-200" />
+              <div className="h-3.5 w-32 animate-pulse rounded bg-surface-muted" />
+              <div className="h-3.5 w-24 animate-pulse rounded bg-canvas" />
+              <div className="h-3.5 w-28 animate-pulse rounded bg-surface-muted" />
             </div>
           ))}
         </div>
       )}
 
       {state === 'empty' && (
-        <div className="border-y border-slate-200 bg-white px-4 py-10 text-center">
-          <h3 className="text-sm font-semibold text-slate-900">No FX Spot Deals Match Filter</h3>
-          <p className="mt-1 text-xs text-slate-600">
+        <div className="border-y border-stroke bg-surface px-4 py-10 text-center">
+          <h3 className="text-sm font-semibold text-ink">No FX Spot Deals Match Filter</h3>
+          <p className="mt-1 text-xs text-ink-muted">
             Clear desk or status filters, or capture a new FX Spot deal.
           </p>
           <div className="mt-4">
@@ -92,19 +93,16 @@ export function AsyncStatesPlaygroundPage() {
       {state === 'error-network' && <ErrorBanner problem={NETWORK_PROBLEM} />}
 
       {state === 'success' && (
-        <div
-          role="status"
-          className="flex flex-wrap items-center justify-between gap-3 rounded border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm text-emerald-900"
+        <StatusBanner
+          tone="success"
+          action={<StatusBadge tone="success">PENDING_APPROVAL</StatusBadge>}
         >
-          <div>
-            <span className="font-semibold text-emerald-950">Deal Submitted Successfully</span>
-            <p className="mt-0.5 text-xs text-emerald-800">
-              Deal <code className="font-mono font-semibold">FX-2026-0148</code> routed to 4-Eyes
-              Checker queue (Desk <code className="font-mono">FX_HCM</code>).
-            </p>
-          </div>
-          <StatusBadge tone="success">PENDING_APPROVAL</StatusBadge>
-        </div>
+          <span className="font-semibold text-ink">Deal Submitted Successfully</span>
+          <p className="mt-0.5 text-xs text-ink-secondary">
+            Deal <code className="font-mono font-semibold">FX-2026-0148</code> routed to 4-Eyes
+            Checker queue (Desk <code className="font-mono">FX_HCM</code>).
+          </p>
+        </StatusBanner>
       )}
     </div>
   );

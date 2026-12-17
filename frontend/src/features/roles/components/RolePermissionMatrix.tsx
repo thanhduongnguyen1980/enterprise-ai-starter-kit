@@ -1,14 +1,9 @@
-import {
-  Badge as FluentBadge,
-  Checkbox,
-  makeStyles,
-  mergeClasses,
-  tokens,
-} from '@fluentui/react-components';
-import { ArrowReset20Regular, Save20Regular, Warning20Regular } from '@fluentui/react-icons';
+import { Checkbox, makeStyles, mergeClasses, tokens } from '@fluentui/react-components';
+import { ArrowReset20Regular, Save20Regular, ShieldKeyhole16Regular } from '@fluentui/react-icons';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Button } from '../../../components/ui/Button';
 import { Input } from '../../../components/ui/Input';
+import { StatusBanner } from '../../../components/ui/StatusBanner';
 import {
   createClientValidationProblem,
   toProblemDetail,
@@ -32,20 +27,18 @@ export interface RolePermissionMatrixProps {
 }
 
 const useStyles = makeStyles({
-  permCard: {
-    borderTopColor: tokens.colorNeutralStroke2,
-    borderRightColor: tokens.colorNeutralStroke2,
-    borderBottomColor: tokens.colorNeutralStroke2,
-    borderLeftColor: tokens.colorNeutralStroke2,
+  permRow: {
+    borderLeftWidth: '2px',
+    borderLeftStyle: 'solid',
+    borderLeftColor: 'transparent',
     backgroundColor: tokens.colorNeutralBackground1,
-    borderRadius: tokens.borderRadiusMedium,
+    ':hover': {
+      backgroundColor: tokens.colorSubtleBackgroundHover,
+    },
   },
-  permCardChecked: {
-    borderTopColor: tokens.colorBrandStroke1,
-    borderRightColor: tokens.colorBrandStroke1,
-    borderBottomColor: tokens.colorBrandStroke1,
+  permRowChecked: {
     borderLeftColor: tokens.colorBrandStroke1,
-    backgroundColor: tokens.colorBrandBackground2,
+    backgroundColor: tokens.colorNeutralBackground2,
   },
 });
 
@@ -147,30 +140,27 @@ export function RolePermissionMatrix({
   return (
     <form onSubmit={handleSubmit} className="space-y-5" noValidate>
       {canUpdatePermissions && role.activeSessionCount > 0 && (
-        <div
-          role="note"
-          className="flex items-start gap-2.5 rounded border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900"
-        >
-          <Warning20Regular aria-hidden="true" className="mt-0.5 shrink-0 text-amber-700" />
-          <div>
-            <span className="font-semibold">Immediate Session Revocation Impact:</span> Saving
-            permission changes on <code className="font-mono font-semibold">{role.code}</code>{' '}
-            will immediately revoke{' '}
-            <span className="font-semibold tabular-nums">{role.activeSessionCount}</span> active
-            session(s) across{' '}
-            <span className="font-semibold tabular-nums">{role.assignedUserCount}</span> assigned
-            user(s) so stale JWTs cannot retain outdated privileges.
-          </div>
-        </div>
+        <StatusBanner tone="warning" role="note" className="text-xs">
+          <span className="font-semibold">Immediate Session Revocation Impact:</span> Saving
+          permission changes on <code className="font-mono font-semibold">{role.code}</code> will
+          immediately revoke{' '}
+          <span className="font-semibold tabular-nums">{role.activeSessionCount}</span> active
+          session(s) across{' '}
+          <span className="font-semibold tabular-nums">{role.assignedUserCount}</span> assigned
+          user(s) so stale JWTs cannot retain outdated privileges.
+        </StatusBanner>
       )}
 
-      <div className="space-y-4">
+      <div className="space-y-5">
         {groupedByResource.map(([resource, items]) => (
-          <fieldset key={resource} className="border-b border-slate-200 pb-4">
-            <legend className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-600">
-              {resource} ({items.filter((i) => selectedSet.has(i.code)).length}/{items.length})
+          <fieldset key={resource}>
+            <legend className="mb-2 text-xs font-semibold text-ink-secondary">
+              {resource}{' '}
+              <span className="font-normal tabular-nums text-ink-muted">
+                ({items.filter((i) => selectedSet.has(i.code)).length}/{items.length})
+              </span>
             </legend>
-            <div className="grid gap-2 sm:grid-cols-2">
+            <div className="divide-y divide-stroke border-y border-stroke">
               {items.map((perm) => {
                 const checked = selectedSet.has(perm.code);
                 const locked = isPermissionLocked(perm);
@@ -178,9 +168,9 @@ export function RolePermissionMatrix({
                   <div
                     key={perm.permissionId}
                     className={mergeClasses(
-                      'flex items-start border px-2 py-1.5 text-xs transition-colors',
-                      styles.permCard,
-                      checked && styles.permCardChecked,
+                      'flex items-start px-2.5 py-2 text-xs transition-colors',
+                      styles.permRow,
+                      checked && styles.permRowChecked,
                       locked && 'opacity-75',
                     )}
                   >
@@ -190,25 +180,19 @@ export function RolePermissionMatrix({
                       onChange={() => togglePermission(perm.code)}
                       label={
                         <div className="min-w-0 flex-1">
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="font-mono font-semibold text-slate-900">
-                              {perm.code}
-                            </span>
-                            <FluentBadge appearance="outline" shape="rounded" size="small">
+                          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                            <span className="font-mono font-semibold text-ink">{perm.code}</span>
+                            <span className="font-mono text-[11px] text-ink-muted">
                               {perm.scope}
-                            </FluentBadge>
+                            </span>
                             {perm.sensitive && (
-                              <FluentBadge
-                                appearance="tint"
-                                color="warning"
-                                shape="rounded"
-                                size="small"
-                              >
+                              <span className="inline-flex items-center gap-1 text-[11px] font-medium text-status-warning-fg">
+                                <ShieldKeyhole16Regular aria-hidden="true" />
                                 Sensitive
-                              </FluentBadge>
+                              </span>
                             )}
                           </div>
-                          <p className="mt-0.5 text-[11px] leading-snug text-slate-600">
+                          <p className="mt-0.5 text-[11px] leading-snug text-ink-muted">
                             {perm.description}
                           </p>
                         </div>
@@ -223,7 +207,7 @@ export function RolePermissionMatrix({
       </div>
 
       {canUpdatePermissions && (
-        <div className="space-y-3 border-t border-slate-200 pt-4">
+        <div className="space-y-3 border-t border-stroke pt-4">
           <Input
             id="role-perm-reason"
             label="Audit Reason for Permission Change (Required)"
@@ -233,14 +217,15 @@ export function RolePermissionMatrix({
             hint="Server-side Permission-Level SoD (SOD-01..07) is enforced across this role and every assigned user."
             disabled={saving}
           />
-          <div className="flex items-center justify-between gap-3">
-            <span className="text-xs text-slate-500 tabular-nums">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <span className="text-xs text-ink-muted tabular-nums">
               Selected: {selectedCodes.length} permission(s) · Version v{role.version}
             </span>
             <div className="flex items-center gap-2">
               <Button
                 type="button"
                 variant="secondary"
+                size="small"
                 icon={<ArrowReset20Regular />}
                 disabled={!hasChanges || saving}
                 onClick={() => setSelectedCodes(role.authorities)}
@@ -249,6 +234,7 @@ export function RolePermissionMatrix({
               </Button>
               <Button
                 type="submit"
+                size="small"
                 icon={<Save20Regular />}
                 disabled={!hasChanges || saving}
               >

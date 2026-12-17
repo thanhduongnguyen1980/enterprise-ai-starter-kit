@@ -29,13 +29,13 @@ export function SplitPaneMasterDetailView() {
         subtitle="1px divide-x separator for list selection and inspector details without nested cards."
       />
 
-      <div className="grid grid-cols-1 divide-y divide-slate-200 border-y border-slate-200 lg:grid-cols-12 lg:divide-x lg:divide-y-0">
+      <div className="grid grid-cols-1 divide-y divide-stroke border-y border-stroke lg:grid-cols-12 lg:divide-x lg:divide-y-0">
         {/* Master list */}
         <div className="lg:col-span-5">
-          <div className="border-b border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold uppercase tracking-wider text-slate-600">
+          <div className="border-b border-stroke bg-canvas px-3 py-2 text-xs font-semibold uppercase tracking-wider text-ink-muted">
             Trading Books ({BOOK_SAMPLES.length})
           </div>
-          <ul className="divide-y divide-slate-200">
+          <ul className="divide-y divide-stroke">
             {BOOK_SAMPLES.map((book) => {
               const active = book.code === selectedBook?.code;
               return (
@@ -45,15 +45,15 @@ export function SplitPaneMasterDetailView() {
                     onClick={() => setSelectedCode(book.code)}
                     className={`flex w-full items-center justify-between border-l-2 px-3 py-2.5 text-left transition-colors ${
                       active
-                        ? 'border-blue-700 bg-slate-100'
-                        : 'border-transparent bg-white hover:bg-slate-50'
+                        ? 'border-brand bg-brand-tint'
+                        : 'border-transparent bg-surface hover:bg-canvas'
                     }`}
                   >
                     <div>
-                      <div className="font-mono text-sm font-semibold text-slate-900">
+                      <div className="font-mono text-sm font-semibold text-ink">
                         {book.code}
                       </div>
-                      <div className="text-xs text-slate-600">Desk: {book.desk}</div>
+                      <div className="text-xs text-ink-muted">Desk: {book.desk}</div>
                     </div>
                     <StatusBadge tone={book.stpEnabled ? 'info' : 'neutral'}>
                       {book.stpEnabled ? 'STP On' : '4-Eyes Only'}
@@ -66,37 +66,37 @@ export function SplitPaneMasterDetailView() {
         </div>
 
         {/* Detail inspector */}
-        <div className="bg-white p-5 lg:col-span-7">
+        <div className="bg-surface p-5 lg:col-span-7">
           {selectedBook ? (
             <div className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stroke pb-3">
                 <div>
-                  <h3 className="font-mono text-base font-semibold text-slate-900">
+                  <h3 className="font-mono text-base font-semibold text-ink">
                     {selectedBook.code}
                   </h3>
-                  <p className="text-xs text-slate-600">
+                  <p className="text-xs text-ink-muted">
                     Book-level STP Policy (ADR-0003) • Desk {selectedBook.desk}
                   </p>
                 </div>
                 <Button variant="secondary">Edit Policy</Button>
               </div>
 
-              <dl className="grid grid-cols-1 divide-y divide-slate-200 border-b border-slate-200 sm:grid-cols-2 sm:divide-x sm:divide-y-0">
+              <dl className="grid grid-cols-1 divide-y divide-stroke border-b border-stroke sm:grid-cols-2 sm:divide-x sm:divide-y-0">
                 <div className="py-2.5 sm:pr-4">
-                  <dt className="text-xs font-medium text-slate-600">STP Mode</dt>
-                  <dd className="mt-1 text-sm font-semibold text-slate-900">
+                  <dt className="text-xs font-medium text-ink-muted">STP Mode</dt>
+                  <dd className="mt-1 text-sm font-semibold text-ink">
                     {selectedBook.stpEnabled ? 'Enabled within threshold' : 'Mandatory 4-Eyes'}
                   </dd>
                 </div>
                 <div className="py-2.5 sm:pl-4">
-                  <dt className="text-xs font-medium text-slate-600">Max Auto-Approve (USD Eq.)</dt>
-                  <dd className="mt-1 font-mono text-sm font-semibold tabular-nums text-slate-900">
+                  <dt className="text-xs font-medium text-ink-muted">Max Auto-Approve (USD Eq.)</dt>
+                  <dd className="mt-1 font-mono text-sm font-semibold tabular-nums text-ink">
                     {formatMoneyString(selectedBook.maxStpUsd, 'USD')}
                   </dd>
                 </div>
               </dl>
 
-              <p className="text-xs text-slate-600">
+              <p className="text-xs text-ink-muted">
                 Last configured by <code className="font-mono">{selectedBook.updatedBy}</code>
               </p>
             </div>

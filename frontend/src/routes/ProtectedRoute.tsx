@@ -21,13 +21,13 @@ export function ProtectedRoute({ children }: ProtectedRouteProps) {
     return (
       <div
         role="status"
-        className="flex min-h-screen items-center justify-center bg-white px-4 text-sm text-slate-600"
+        className="flex min-h-screen items-center justify-center bg-canvas px-4 text-sm text-ink-muted"
       >
-        <div className="flex items-start gap-3 rounded border border-slate-200 bg-slate-50 px-5 py-3">
+        <div className="flex items-start gap-3 rounded border border-stroke bg-surface px-5 py-3">
           <Spinner size="small" aria-hidden="true" />
           <div>
-            <p className="font-medium text-slate-800">Authenticating user...</p>
-            <p className="mt-0.5 text-xs text-slate-600">
+            <p className="font-medium text-ink">Authenticating user...</p>
+            <p className="mt-0.5 text-xs text-ink-muted">
               Verifying session with the backend server.
             </p>
           </div>

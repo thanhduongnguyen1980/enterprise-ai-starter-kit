@@ -1,15 +1,21 @@
-import { Spinner } from '@fluentui/react-components';
 import {
-  ArrowClockwise20Regular,
-  Info20Regular,
-  SignOut20Regular,
-} from '@fluentui/react-icons';
+  Spinner,
+  Table,
+  TableBody,
+  TableCell,
+  TableHeader,
+  TableHeaderCell,
+  TableRow,
+  Tag,
+} from '@fluentui/react-components';
+import { ArrowClockwise20Regular, SignOut20Regular } from '@fluentui/react-icons';
 import { useState } from 'react';
 import { Button } from '../../../components/ui/Button';
 import { CommandBar } from '../../../components/ui/CommandBar';
 import { ErrorBanner } from '../../../components/ui/ErrorBanner';
 import { PageHeader } from '../../../components/ui/PageHeader';
 import { StatusBadge } from '../../../components/ui/StatusBadge';
+import { StatusBanner } from '../../../components/ui/StatusBanner';
 import { formatUtcDateTime } from '../../../lib/formatUtcDate';
 import { toProblemDetail } from '../../../lib/problemDetailMapper';
 import { revokeSessionApi } from '../api/authApi';
@@ -91,10 +97,10 @@ export function SessionPanel() {
           title={user.fullName}
           subtitle={
             <span className="inline-flex flex-wrap items-center gap-x-2">
-              <span className="font-semibold text-blue-700">Authenticated Principal</span>
+              <span className="font-semibold text-brand-fg">Authenticated Principal</span>
               <span aria-hidden="true">·</span>
               <span>
-                Username: <code className="font-mono text-slate-800">{user.username}</code>
+                Username: <code className="font-mono text-ink">{user.username}</code>
               </span>
             </span>
           }
@@ -102,6 +108,7 @@ export function SessionPanel() {
             <>
               <Button
                 variant="secondary"
+                size="small"
                 icon={<ArrowClockwise20Regular />}
                 onClick={handleRefreshProfile}
                 disabled={busyAction !== null}
@@ -109,8 +116,9 @@ export function SessionPanel() {
                 {busyAction === 'profile' ? 'Refreshing...' : 'Refresh Profile'}
               </Button>
               <Button
-                variant="danger"
-                icon={<SignOut20Regular />}
+                variant="secondary"
+                size="small"
+                icon={<SignOut20Regular className="text-status-danger-fg" />}
                 onClick={handleLogoutAll}
                 disabled={busyAction !== null}
               >
@@ -120,33 +128,29 @@ export function SessionPanel() {
           }
         />
 
-        <div className="grid grid-cols-1 divide-y divide-slate-200 border-b border-slate-200 bg-white md:grid-cols-2 md:divide-x md:divide-y-0">
+        <div className="grid grid-cols-1 divide-y divide-stroke border-b border-stroke bg-surface md:grid-cols-2 md:divide-x md:divide-y-0">
           <div className="py-4 md:pr-6">
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-600">
-              Assigned Roles
-            </h2>
+            <h2 className="text-xs font-semibold text-ink-muted">Assigned Roles</h2>
             <div className="mt-2 flex flex-wrap gap-1.5">
               {user.roles.map((role) => (
-                <StatusBadge key={role} tone="info">
+                <Tag key={role} size="small" appearance="outline">
                   {role}
-                </StatusBadge>
+                </Tag>
               ))}
             </div>
           </div>
 
           <div className="py-4 md:pl-6">
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-600">
-              Desk Scope (Anti-IDOR)
-            </h2>
+            <h2 className="text-xs font-semibold text-ink-muted">Desk Scope (Anti-IDOR)</h2>
             <div className="mt-2 flex flex-wrap gap-1.5">
               {user.desks.length > 0 ? (
                 user.desks.map((desk) => (
-                  <StatusBadge key={desk.deskId} tone="success">
+                  <Tag key={desk.deskId} size="small" appearance="outline">
                     {desk.code} — {desk.name}
-                  </StatusBadge>
+                  </Tag>
                 ))
               ) : (
-                <span className="text-sm text-slate-600">
+                <span className="text-sm text-ink-muted">
                   Global / Administrative scope (no single desk binding)
                 </span>
               )}
@@ -157,8 +161,8 @@ export function SessionPanel() {
 
       <section>
         <div className="pb-2">
-          <h2 className="text-base font-semibold text-slate-900">Active Sessions</h2>
-          <p className="text-sm text-slate-600">
+          <h2 className="text-base font-semibold text-ink">Active Sessions</h2>
+          <p className="text-sm text-ink-muted">
             Rotating HttpOnly refresh sessions tracked in PostgreSQL.
           </p>
         </div>
@@ -166,6 +170,7 @@ export function SessionPanel() {
         <CommandBar className="px-0">
           <Button
             variant="ghost"
+            size="small"
             icon={<ArrowClockwise20Regular />}
             onClick={() => void loadSessions()}
             disabled={loadingSessions || busyAction !== null}
@@ -184,89 +189,81 @@ export function SessionPanel() {
           {loadingSessions ? (
             <div
               role="status"
-              className="flex items-center justify-center gap-2.5 py-8 text-sm text-slate-600"
+              className="flex items-center justify-center gap-2.5 py-8 text-sm text-ink-muted"
             >
               <Spinner size="small" aria-hidden="true" />
               <span>Loading active sessions...</span>
             </div>
           ) : sessions.length === 0 ? (
-            <div className="border-b border-slate-200 py-8 text-center text-sm text-slate-600">
+            <div className="border-b border-stroke py-8 text-center text-sm text-ink-muted">
               No active sessions found.
             </div>
           ) : (
             <div className="w-full overflow-x-auto">
-              <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
-                <thead className="border-b border-slate-200 bg-white text-xs font-semibold uppercase tracking-wider text-slate-600">
-                  <tr>
-                    <th scope="col" className="py-2.5 pr-4">
-                      Session
-                    </th>
-                    <th scope="col" className="px-4 py-2.5 text-right">
-                      Issued (UTC)
-                    </th>
-                    <th scope="col" className="hidden px-4 py-2.5 text-right md:table-cell">
+              <Table size="small" aria-label="Active sessions">
+                <TableHeader>
+                  <TableRow>
+                    <TableHeaderCell>Session</TableHeaderCell>
+                    <TableHeaderCell className="text-right">Issued (UTC)</TableHeaderCell>
+                    <TableHeaderCell className="hidden text-right md:table-cell">
                       Expires (UTC)
-                    </th>
-                    <th scope="col" className="hidden px-4 py-2.5 md:table-cell">
-                      Client IP
-                    </th>
-                    <th scope="col" className="py-2.5 pl-4 text-right">
-                      Action
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-200 text-slate-800">
+                    </TableHeaderCell>
+                    <TableHeaderCell className="hidden md:table-cell">Client IP</TableHeaderCell>
+                    <TableHeaderCell className="text-right">Action</TableHeaderCell>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {sessions.map((session) => (
-                    <tr key={session.sessionId} className="h-10 hover:bg-slate-50">
-                      <td className="py-2 pr-4">
-                        <div className="flex items-center gap-2">
-                          <code className="font-mono text-xs text-slate-700">
+                    <TableRow key={session.sessionId}>
+                      <TableCell>
+                        <div className="flex items-center gap-2 py-1">
+                          <code className="font-mono text-xs text-ink">
                             {session.sessionId.slice(0, 8)}...
                           </code>
                           {session.current && <StatusBadge tone="success">Current</StatusBadge>}
                         </div>
                         {session.userAgentSummary && (
-                          <div className="mt-0.5 max-w-xs truncate text-xs text-slate-600">
+                          <div className="max-w-xs truncate pb-1 text-xs text-ink-muted">
                             {session.userAgentSummary}
                           </div>
                         )}
-                      </td>
-                      <td className="whitespace-nowrap px-4 py-2 text-right font-mono text-xs tabular-nums text-slate-700">
+                      </TableCell>
+                      <TableCell className="whitespace-nowrap text-right font-mono text-xs tabular-nums text-ink-secondary">
                         {formatUtcDateTime(session.issuedAtUtc)}
-                      </td>
-                      <td className="hidden whitespace-nowrap px-4 py-2 text-right font-mono text-xs tabular-nums text-slate-700 md:table-cell">
+                      </TableCell>
+                      <TableCell className="hidden whitespace-nowrap text-right font-mono text-xs tabular-nums text-ink-secondary md:table-cell">
                         {formatUtcDateTime(session.expiresAtUtc)}
-                      </td>
-                      <td className="hidden px-4 py-2 font-mono text-xs text-slate-600 md:table-cell">
+                      </TableCell>
+                      <TableCell className="hidden font-mono text-xs text-ink-muted md:table-cell">
                         {session.clientIpMasked ?? '—'}
-                      </td>
-                      <td className="py-2 pl-4 text-right">
+                      </TableCell>
+                      <TableCell className="text-right">
                         <Button
-                          variant="secondary"
+                          variant="ghost"
+                          size="small"
                           icon={<SignOut20Regular />}
                           disabled={busyAction !== null}
                           onClick={() => void handleRevokeSession(session)}
                         >
                           {busyAction === `revoke-${session.sessionId}` ? 'Revoking...' : 'Revoke'}
                         </Button>
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </div>
           )}
         </div>
       </section>
 
-      <section className="flex items-start gap-2.5 border-t border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-600">
-        <Info20Regular aria-hidden="true" className="mt-0.5 shrink-0 text-blue-700" />
-        <div>
-          <span className="font-semibold text-slate-900">Phase 1 Security Milestone Active:</span>{' '}
+      <StatusBanner tone="info" role="note">
+        <span className="font-semibold text-ink">Phase 1 Security Milestone Active:</span>{' '}
+        <span className="text-ink-secondary">
           FX Spot deal capture, Maker-Checker approval, and blotter workflows are scheduled for the
           next delivery phase and are intentionally not enabled yet.
-        </div>
-      </section>
+        </span>
+      </StatusBanner>
     </div>
   );
 }

@@ -59,12 +59,12 @@ export function FluentPrimitivesView() {
       <section aria-labelledby="fluent-controls-heading" className="space-y-4">
         <h2
           id="fluent-controls-heading"
-          className="border-b border-slate-200 pb-2 text-base font-semibold text-slate-900"
+          className="border-b border-stroke pb-2 text-base font-semibold text-ink"
         >
           1. Fluent 2 Controls (Griffel <code className="font-mono">makeStyles</code>)
         </h2>
 
-        <div className={`${styles.controlRow} border-b border-slate-200 pb-5`}>
+        <div className={`${styles.controlRow} border-b border-stroke pb-5`}>
           <FluentButton appearance="primary" icon={<Add20Regular />}>
             Primary Action
           </FluentButton>
@@ -84,7 +84,7 @@ export function FluentPrimitivesView() {
           </FluentBadge>
         </div>
 
-        <div className="grid grid-cols-1 gap-x-8 gap-y-4 border-b border-slate-200 pb-6 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-x-8 gap-y-4 border-b border-stroke pb-6 md:grid-cols-2">
           <Field label="Currency Pair (Fluent Select)" className={styles.compactField}>
             <FluentSelect
               value={selectedPair}
@@ -110,7 +110,7 @@ export function FluentPrimitivesView() {
                   <button
                     type="button"
                     aria-label="Spot tolerance details"
-                    className="inline-flex items-center text-slate-600 hover:text-slate-900"
+                    className="inline-flex items-center text-ink-muted hover:text-ink"
                   >
                     <Info16Regular />
                   </button>
@@ -125,12 +125,12 @@ export function FluentPrimitivesView() {
       <section aria-labelledby="overlays-heading" className="space-y-4">
         <h2
           id="overlays-heading"
-          className="border-b border-slate-200 pb-2 text-base font-semibold text-slate-900"
+          className="border-b border-stroke pb-2 text-base font-semibold text-ink"
         >
           2. Floating Overlays (Dialog, Popover, Tooltip — Elevation Permitted)
         </h2>
 
-        <div className={`${styles.fluentSurfaceNote} text-xs text-slate-600`}>
+        <div className={`${styles.fluentSurfaceNote} text-xs text-ink-muted`}>
           Per <code className="font-mono">styling-fluent.md</code>, elevation shadows are
           restricted strictly to floating layers (<code className="font-mono">Dialog</code>,{' '}
           <code className="font-mono">Popover</code>, <code className="font-mono">Tooltip</code>,{' '}
@@ -146,7 +146,7 @@ export function FluentPrimitivesView() {
               <DialogBody>
                 <DialogTitle>Confirm 4-Eyes Approval</DialogTitle>
                 <DialogContent>
-                  <p className="text-sm text-slate-700">
+                  <p className="text-sm text-ink-secondary">
                     Approve spot deal <code className="font-mono font-semibold">{selectedPair}</code>{' '}
                     at rate <span className="font-mono font-semibold tabular-nums">{quoteInput}</span>?
                   </p>
@@ -168,8 +168,8 @@ export function FluentPrimitivesView() {
               <FluentButton appearance="secondary">Open Limit Popover</FluentButton>
             </PopoverTrigger>
             <PopoverSurface>
-              <div className="space-y-1 text-xs text-slate-700">
-                <div className="font-semibold text-slate-900">Pre-Trade Limit Hook (ADR-0004)</div>
+              <div className="space-y-1 text-xs text-ink-secondary">
+                <div className="font-semibold text-ink">Pre-Trade Limit Hook (ADR-0004)</div>
                 <div>
                   Adapter: <code className="font-mono">NoOpPreTradeLimitAdapter</code>
                 </div>
@@ -190,7 +190,7 @@ export function FluentPrimitivesView() {
       <section aria-labelledby="existing-ui-heading" className="space-y-4">
         <h2
           id="existing-ui-heading"
-          className="border-b border-slate-200 pb-2 text-base font-semibold text-slate-900"
+          className="border-b border-stroke pb-2 text-base font-semibold text-ink"
         >
           3. Existing TFX Primitives (<code className="font-mono">src/components/ui/</code>)
         </h2>
@@ -201,7 +201,7 @@ export function FluentPrimitivesView() {
             label="Existing TFX Input (Tailwind v4)"
             value={quoteInput}
             onChange={(e) => setQuoteInput(e.target.value)}
-            hint="Zero Fluent runtime dependency in production bundle."
+            hint="Fluent Input wrapped in accessibility-safe field structure."
           />
           <div className="flex flex-wrap items-end gap-2 pb-5">
             <Button variant="primary">TFX Primary</Button>

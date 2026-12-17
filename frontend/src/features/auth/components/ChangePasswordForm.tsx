@@ -96,13 +96,13 @@ export function ChangePasswordForm({
   }
 
   return (
-    <div className="max-w-xl bg-white">
-      <div className="border-b border-slate-200 pb-4">
+    <div className="max-w-xl bg-surface">
+      <div className="border-b border-stroke pb-4">
         <StatusBadge tone={mandatory ? 'warning' : 'info'}>
           {mandatory ? 'Action Required' : 'Account Security'}
         </StatusBadge>
-        <h2 className="mt-2 text-xl font-semibold text-slate-900">Change Password</h2>
-        <p className="mt-1 text-sm text-slate-600">
+        <h2 className="mt-2 text-xl font-semibold text-ink">Change Password</h2>
+        <p className="mt-1 text-sm text-ink-muted">
           {mandatory
             ? `Your account (${username}) uses a temporary password and requires a password update before accessing workspace resources.`
             : `Update password for ${username}. All active sessions will be signed out upon success.`}
@@ -156,7 +156,7 @@ export function ChangePasswordForm({
           label="Show passwords"
         />
 
-        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-200 pt-4">
+        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-stroke pt-4">
           {onCancel && !mandatory && (
             <Button variant="secondary" onClick={onCancel} disabled={submitting}>
               Cancel
