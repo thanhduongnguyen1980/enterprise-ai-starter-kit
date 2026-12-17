@@ -52,6 +52,7 @@ public class JwtTokenService implements JwtTokenProvider, JwtTokenVerifier {
     private final PrivateKey privateKey;
     private final PublicKey publicKey;
     private final boolean usingEphemeralKeys;
+    private final String keyId;
 
     public JwtTokenService(AuthProperties authProperties, ObjectMapper objectMapper, Clock clock) {
         this.authProperties = authProperties;
@@ -62,10 +63,15 @@ public class JwtTokenService implements JwtTokenProvider, JwtTokenVerifier {
         this.privateKey = keyPair.getPrivate();
         this.publicKey = keyPair.getPublic();
         this.usingEphemeralKeys = authProperties.rsaPrivateKeyPem() == null || authProperties.rsaPrivateKeyPem().isBlank();
+        this.keyId = authProperties.rsaKeyId();
     }
 
     public boolean isUsingEphemeralKeys() {
         return usingEphemeralKeys;
+    }
+
+    public String getKeyId() {
+        return keyId;
     }
 
     @Override
@@ -74,10 +80,12 @@ public class JwtTokenService implements JwtTokenProvider, JwtTokenVerifier {
         long iat = now.getEpochSecond();
         long exp = now.plus(authProperties.accessTokenTtl()).getEpochSecond();
 
-        Map<String, Object> header = Map.of(
-                "alg", ALGORITHM_HEADER,
-                "typ", TYPE_HEADER
-        );
+        Map<String, Object> header = new LinkedHashMap<>();
+        header.put("alg", ALGORITHM_HEADER);
+        header.put("typ", TYPE_HEADER);
+        if (keyId != null && !keyId.isBlank()) {
+            header.put("kid", keyId);
+        }
 
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("iss", authProperties.issuer());
