@@ -101,7 +101,7 @@ class AuditQueryControllerTest {
         )).thenReturn(new PageResponse<>(List.of(sampleEvent), 0, 20, 1L, 1));
 
         // 3. SYSTEM_ADMIN and AUDITOR with AUDIT_READ -> 200 OK
-        String adminToken = registerToken("admin-token", "SYSTEM_ADMIN", Set.of("AUDIT_READ", "USER_ADMIN"));
+        String adminToken = registerToken("admin-token", "SYSTEM_ADMIN", Set.of("AUDIT_READ", "USER_READ", "USER_ROLE_ASSIGN"));
         mockMvc.perform(get("/api/v1/audit-events?resourceType=USER&resourceId=30000000-0000-4000-8000-000000000001")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken))
                 .andExpect(status().isOk())
