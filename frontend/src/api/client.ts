@@ -20,6 +20,11 @@ let inMemoryAccessToken: string | null = null;
 let accessTokenRefresher: (() => Promise<string | null>) | null = null;
 let inFlightTokenRefresh: Promise<string | null> | null = null;
 
+// Auth epoch for stale-token detection (increments on login, logout, password change, role change).
+let authEpoch = 0;
+let lastKnownAuthEpoch = 0;
+const authEpochListeners = new Set<() => void>();
+
 export function setInMemoryAccessToken(token: string | null): void {
   inMemoryAccessToken = token;
 }
@@ -31,6 +36,25 @@ export function getInMemoryAccessToken(): string | null {
 export function registerAccessTokenRefresher(refresher: (() => Promise<string | null>) | null): void {
   accessTokenRefresher = refresher;
   inFlightTokenRefresh = null;
+}
+
+// Auth epoch for stale-token detection
+export function getAuthEpoch(): number {
+  return authEpoch;
+}
+
+export function registerAuthEpochListener(listener: () => void): () => void {
+  authEpochListeners.add(listener);
+  return () => authEpochListeners.delete(listener);
+}
+
+function bumpAuthEpoch(): void {
+  authEpoch += 1;
+  authEpochListeners.forEach((listener) => listener());
+}
+
+export function bumpAuthEpochFromProvider(): void {
+  bumpAuthEpoch();
 }
 
 function randomHex(byteLength: number): string {
@@ -131,13 +155,30 @@ async function executeFetch(path: string, options: ApiRequestOptions): Promise<{
     options.signal?.removeEventListener('abort', onCallerAbort);
   }
 
+  // Update last known auth epoch on successful requests
+  if (response.ok) {
+    lastKnownAuthEpoch = authEpoch;
+  }
   return { response, traceId };
 }
 
 export async function apiFetch<T>(path: string, options: ApiRequestOptions = {}): Promise<T> {
   let { response, traceId } = await executeFetch(path, options);
 
+  // Stale-token check: if we got 401 and auth epoch has changed since last successful request,
+  // force a token refresh attempt
   if (
+    response.status === 401 &&
+    !options.skipAuthRefresh &&
+    !isAuthBootstrapPath(path) &&
+    accessTokenRefresher &&
+    authEpoch !== lastKnownAuthEpoch
+  ) {
+    const refreshedToken = await runSingleFlightRefresh();
+    if (refreshedToken) {
+      ({ response, traceId } = await executeFetch(path, { ...options, skipAuthRefresh: true }));
+    }
+  } else if (
     response.status === 401 &&
     !options.skipAuthRefresh &&
     !isAuthBootstrapPath(path) &&

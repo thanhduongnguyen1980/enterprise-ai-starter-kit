@@ -347,10 +347,10 @@ export function SessionPanel() {
       </section>
 
       <StatusBanner tone="info" role="note">
-        <span className="font-semibold text-ink">Phase 1 Security Milestone Active:</span>{' '}
+        <span className="font-semibold text-ink">Active Security Controls:</span>{' '}
         <span className="text-ink-secondary">
-          FX Spot deal capture, Maker-Checker approval, and blotter workflows are scheduled for the
-          next delivery phase and are intentionally not enabled yet.
+          Session rotation, Maker-Checker workflows, FX Spot blotter, and audit trail are active.
+          Session revocation is immediate across all devices.
         </span>
       </StatusBanner>
     </div>

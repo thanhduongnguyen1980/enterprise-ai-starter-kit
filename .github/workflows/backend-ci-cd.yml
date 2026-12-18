@@ -5,7 +5,12 @@ on:
     branches: [ main ]
     paths:
       - 'backend/**'
-      - '.github/workflows/Backend-cd-cd.yml'
+      - '.github/workflows/backend-ci-cd.yml'
+  pull_request:
+    branches: [ main ]
+    paths:
+      - 'backend/**'
+      - '.github/workflows/backend-ci-cd.yml'
   workflow_dispatch:
 
 permissions:
@@ -20,6 +25,9 @@ jobs:
     runs-on: ubuntu-latest
     env:
       MAVEN_OPTS: "-Xmx2g -XX:+TieredCompilation -XX:TieredStopAtLevel=1"
+    permissions:
+      contents: read
+      security-events: write
 
     steps:
       - name: Checkout source code
@@ -32,8 +40,53 @@ jobs:
           distribution: 'temurin'
           cache: 'maven'
 
-      - name: Run Tests & Package Backend
-        run: mvn -B -T 1C -f backend/pom.xml package
+      - name: Cache Maven packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository
+          key: ${{ runner.os }}-maven-${{ hashFiles('backend/pom.xml') }}
+          restore-keys: |
+            ${{ runner.os }}-maven-
+
+      - name: Compile and run backend tests
+        run: mvn -B -T 1C -f backend/pom.xml test
+
+      - name: OWASP Dependency Check (SCA)
+        uses: dependency-check/Dependency-Check_Action@main
+        id: depcheck
+        with:
+          project: 'tfx-backend'
+          path: 'backend'
+          format: 'JSON'
+          out: 'target/dependency-check-report.json'
+          args: >
+            --failOnCVSS 7
+            --suppressionFile backend/suppression.xml
+
+      - name: Upload Dependency Check Report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dependency-check-report
+          path: backend/target/dependency-check-report.json
+
+      - name: CodeQL Analysis (SAST)
+        uses: github/codeql-action/init@v3
+        with:
+          languages: java
+          queries: +security-and-quality
+
+      - name: Build for CodeQL
+        run: mvn -B -T 1C -f backend/pom.xml compile
+
+      - name: Perform CodeQL Analysis
+        uses: github/codeql-action/analyze@v3
+        with:
+          category: "/language:java"
+
+      - name: SpotBugs Static Analysis
+        run: mvn -B -f backend/pom.xml spotbugs:check
+        continue-on-error: true
 
   deploy-to-render:
     needs: build-and-test

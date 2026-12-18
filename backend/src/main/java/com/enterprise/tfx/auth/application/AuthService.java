@@ -217,14 +217,26 @@ public class AuthService {
         UserEntity user = userRepository.findWithRolesAndDesksByUserId(session.getUserId())
                 .orElseThrow(() -> new InvalidTokenException("Session owner no longer exists."));
 
-        if (user.isDisabled() || user.isLockedAt(now)) {
-            session.markRevoked(now, "ACCOUNT_INACTIVE");
+        if (user.isDisabled()) {
+            session.markRevoked(now, "ACCOUNT_DISABLED");
             userSessionRepository.save(session);
             auditLogger.publishIndependent(
                     now, user, "TOKEN_REFRESH_FAILED", "AUTH_SESSION", session.getSessionId().toString(),
-                    AuditOutcome.DENIED, clientContext, Map.of("reason", "ACCOUNT_INACTIVE")
+                    AuditOutcome.DENIED, clientContext, Map.of("reason", "ACCOUNT_DISABLED")
             );
-            throw new InvalidTokenException("Account is locked or disabled.");
+            throw new InvalidTokenException("Account is disabled.");
+        }
+
+        if (user.isLockedAt(now)) {
+            // Revoke ALL sessions for this user to prevent refresh loop
+            userSessionService.revokeAllActiveSessions(user.getUserId(), "ACCOUNT_LOCKED", now);
+            auditLogger.publishIndependent(
+                    now, user, "TOKEN_REFRESH_FAILED", "AUTH_SESSION", session.getSessionId().toString(),
+                    AuditOutcome.DENIED, clientContext, Map.of("reason", "ACCOUNT_LOCKED")
+            );
+            throw new AccountLockedException(
+                    user.isPermanentlyLocked() ? ACCOUNT_ADMIN_LOCKED_MSG : ACCOUNT_LOCKED_MSG
+            );
         }
 
         session.markRotated(now);

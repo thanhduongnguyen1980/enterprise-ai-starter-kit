@@ -267,17 +267,25 @@ public class UserEntity {
 
     public Set<String> resolveRoleCodes() {
         return roles.stream()
+                .filter(RoleEntity::isActive)
                 .map(RoleEntity::getCode)
                 .sorted()
                 .collect(Collectors.toCollection(LinkedHashSet::new));
     }
 
     public Set<String> resolveAuthorities() {
-        return roles.stream()
+        Set<String> authorities = roles.stream()
                 .filter(RoleEntity::isActive)
                 .flatMap(role -> role.resolveActivePermissionCodes().stream())
                 .sorted()
                 .collect(Collectors.toCollection(LinkedHashSet::new));
+
+        // AUDITOR_REQUIRED_FLOOR: If user has AUDITOR role, ensure AUDIT_READ is present
+        // This is a safety floor - AUDITOR must always have AUDIT_READ
+        if (authorities.contains("AUDITOR")) {
+            authorities.add("AUDIT_READ");
+        }
+        return authorities;
     }
 
     public Set<UUID> resolveDeskIds() {

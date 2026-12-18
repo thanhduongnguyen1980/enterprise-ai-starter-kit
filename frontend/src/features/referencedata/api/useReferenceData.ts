@@ -39,22 +39,21 @@ export function useReferenceData(options: UseReferenceDataOptions = {}) {
   const [cptyLoading, setCptyLoading] = useState(false);
   const [error, setError] = useState<ProblemDetailPayload | null>(null);
 
+  // Load core reference data (currencies, pairs, books, holidays) once on mount
   const loadCoreData = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const [ccyList, pairList, bookList, holidayList, cptyData] = await Promise.all([
+      const [ccyList, pairList, bookList, holidayList] = await Promise.all([
         listCurrencies(includeInactive),
         listCurrencyPairs(includeInactive),
         listBooks(),
         listHolidays({ includeInactive }),
-        listCounterparties({ query: cptyQuery, page: cptyPageIndex, size: 20, includeInactive }),
       ]);
       setCurrencies(ccyList);
       setCurrencyPairs(pairList);
       setBooks(bookList);
       setHolidays(holidayList);
-      setCounterpartiesPage(cptyData);
     } catch (err) {
       setError(
         toProblemDetail(
@@ -67,35 +66,45 @@ export function useReferenceData(options: UseReferenceDataOptions = {}) {
     } finally {
       setLoading(false);
     }
+  }, [includeInactive]);
+
+  // Load counterparties with pagination - separate from core data
+  const loadCounterparties = useCallback(async () => {
+    setCptyLoading(true);
+    setError(null);
+    try {
+      const data = await listCounterparties({ query: cptyQuery, page: cptyPageIndex, size: 20, includeInactive });
+      setCounterpartiesPage(data);
+    } catch (err) {
+      setError(
+        toProblemDetail(
+          err,
+          'Failed to Load Counterparties',
+          'Could not load counterparties.',
+          '/api/v1/reference-data/counterparties',
+        ),
+      );
+    } finally {
+      setCptyLoading(false);
+    }
   }, [cptyQuery, cptyPageIndex, includeInactive]);
 
+  // Initial load: core data + first counterparties page
   useEffect(() => {
     void loadCoreData();
   }, [loadCoreData]);
+
+  useEffect(() => {
+    void loadCounterparties();
+  }, [loadCounterparties]);
 
   const searchCounterparties = useCallback(
     async (query: string, page = 0) => {
       setCptyQuery(query);
       setCptyPageIndex(page);
-      setCptyLoading(true);
-      setError(null);
-      try {
-        const data = await listCounterparties({ query, page, size: 20, includeInactive });
-        setCounterpartiesPage(data);
-      } catch (err) {
-        setError(
-          toProblemDetail(
-            err,
-            'Failed to Search Counterparties',
-            'Could not load counterparties.',
-            '/api/v1/reference-data/counterparties',
-          ),
-        );
-      } finally {
-        setCptyLoading(false);
-      }
+      // loadCounterparties will be triggered by the useEffect watching cptyQuery/cptyPageIndex
     },
-    [includeInactive],
+    [],
   );
 
   const replaceBook = useCallback((updated: BookItem) => {

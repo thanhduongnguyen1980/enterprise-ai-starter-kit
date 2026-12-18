@@ -6,8 +6,10 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -18,6 +20,11 @@ public interface UserRepository extends JpaRepository<UserEntity, UUID> {
 
     @EntityGraph(attributePaths = {"roles", "roles.permissions", "desks"})
     Optional<UserEntity> findWithRolesAndDesksByUserId(UUID userId);
+
+    @EntityGraph(attributePaths = {"roles", "roles.permissions", "desks"})
+    @Lock(LockModeType.PESSIMISTIC_READ)
+    @Query("SELECT u FROM UserEntity u WHERE u.userId = :userId")
+    Optional<UserEntity> findWithRolesAndDesksByUserIdPessimisticRead(@Param("userId") UUID userId);
 
     @EntityGraph(attributePaths = {"roles", "roles.permissions", "desks"})
     List<UserEntity> findWithRolesAndDesksByUserIdIn(Collection<UUID> userIds);

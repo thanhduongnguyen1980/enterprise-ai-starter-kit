@@ -377,7 +377,7 @@ public class RoleManagementService {
         if (requestedCodes.isEmpty()) {
             return List.of();
         }
-        List<PermissionEntity> found = permissionRepository.findByCodeInAndActiveTrue(requestedCodes);
+        List<PermissionEntity> found = permissionRepository.findByCodeInAndActiveTrue(new java.util.ArrayList<>(requestedCodes));
         if (found.size() != requestedCodes.size()) {
             Set<String> foundCodes = found.stream().map(PermissionEntity::getCode).collect(Collectors.toSet());
             List<String> missing = requestedCodes.stream().filter(c -> !foundCodes.contains(c)).toList();

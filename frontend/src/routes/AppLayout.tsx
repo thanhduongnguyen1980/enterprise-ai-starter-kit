@@ -12,7 +12,7 @@ import {
 } from '@fluentui/react-icons';
 import { useState, type ReactNode } from 'react';
 import { Button } from '../components/ui/Button';
-import { useNavigationPermissions } from '../hooks/useNavigationPermissions';
+import { useNavigationPermissions } from './useNavigationPermissions';
 import { useRouter } from './RouterContext';
 
 export interface AppLayoutProps {

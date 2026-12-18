@@ -155,4 +155,19 @@ public final class MaskingUtils {
         String normalized = normalizeKey(key);
         return CONFIDENTIAL_IDENTIFIER_FRAGMENTS.stream().anyMatch(normalized::contains);
     }
+
+    /**
+     * Masks all strings in a collection using {@link #maskIdentifier(String)}.
+     * Returns empty list if input is null or empty.
+     */
+    public static List<String> maskCollection(Collection<String> values) {
+        if (values == null || values.isEmpty()) {
+            return List.of();
+        }
+        List<String> masked = new ArrayList<>(values.size());
+        for (String value : values) {
+            masked.add(maskIdentifier(value));
+        }
+        return masked;
+    }
 }

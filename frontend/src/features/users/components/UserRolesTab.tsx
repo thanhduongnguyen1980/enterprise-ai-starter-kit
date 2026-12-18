@@ -16,7 +16,7 @@ export interface UserRolesTabProps {
   detail: AdminUserDetail;
   roles: RoleSummary[];
   desks: DeskDetail[];
-  canAdmin: boolean;
+  hasAuthority: (authority: string) => boolean;
   busy: boolean;
   onBusyChange: (busy: boolean) => void;
   onError: (problem: ProblemDetailPayload | null) => void;
@@ -28,13 +28,14 @@ export function UserRolesTab({
   detail,
   roles,
   desks,
-  canAdmin,
+  hasAuthority,
   busy,
   onBusyChange,
   onError,
   onSuccess,
   onUpdated,
 }: UserRolesTabProps) {
+  const canAssignRoles = hasAuthority('USER_ROLE_ASSIGN');
   const [selectedRoles, setSelectedRoles] = useState<string[]>(detail.roles);
   const [roleDesks, setRoleDesks] = useState<string[]>(() => detail.desks.map((d) => d.deskId));
   const [roleReason, setRoleReason] = useState('');
@@ -120,10 +121,10 @@ export function UserRolesTab({
           onToggle={toggleRole}
           legend="Assigned RBAC Roles"
           disabled={busy}
-          readOnly={!canAdmin || isDisabled}
+          readOnly={!canAssignRoles || isDisabled}
         />
 
-        {canAdmin && (
+        {canAssignRoles && (
           <>
             <DeskSelector
               desks={desks}

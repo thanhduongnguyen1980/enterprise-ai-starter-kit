@@ -49,7 +49,7 @@ public class RoleQueryService {
     public List<PermissionResponse> listPermissions(AuthenticatedUser currentUser, boolean includeInactive) {
         accessGuard.requireAuthority(currentUser, PermissionCatalog.ROLE_READ);
         List<PermissionEntity> entities = includeInactive
-                ? permissionRepository.findAllByOrderByResourceAscCodeAsc()
+                ? permissionRepository.findAllActiveOrderByResourceAndAction()
                 : permissionRepository.findByActiveTrueOrderByResourceAscCodeAsc();
         return entities.stream().map(PermissionResponse::from).toList();
     }

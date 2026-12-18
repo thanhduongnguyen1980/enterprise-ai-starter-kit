@@ -114,7 +114,7 @@ class RoleManagementServiceTest {
         PermissionEntity pwdReset = perm(PermissionCatalog.USER_PASSWORD_RESET, "USER", "UPDATE", PermissionScope.GLOBAL);
 
         when(roleRepository.findForUpdateByRoleId(roleId)).thenReturn(Optional.of(customRole));
-        when(permissionRepository.findByCodeInAndActiveTrue(Set.of(PermissionCatalog.USER_READ, PermissionCatalog.USER_PASSWORD_RESET)))
+        when(permissionRepository.findByCodeInAndActiveTrue(List.of(PermissionCatalog.USER_PASSWORD_RESET, PermissionCatalog.USER_READ)))
                 .thenReturn(List.of(userRead, pwdReset));
         when(userRepository.findAllWithRolesAndDesksByRoleId(roleId)).thenReturn(List.of());
         when(roleRepository.saveAndFlush(any(RoleEntity.class))).thenAnswer(inv -> inv.getArgument(0));
@@ -153,7 +153,7 @@ class RoleManagementServiceTest {
 
         PermissionEntity fxApprove = perm(PermissionCatalog.FX_DEAL_APPROVE, "FX_DEAL", "APPROVE", PermissionScope.DESK);
         when(roleRepository.findForUpdateByRoleId(roleAId)).thenReturn(Optional.of(roleA));
-        when(permissionRepository.findByCodeInAndActiveTrue(Set.of(PermissionCatalog.FX_DEAL_APPROVE)))
+        when(permissionRepository.findByCodeInAndActiveTrue(List.of(PermissionCatalog.FX_DEAL_APPROVE)))
                 .thenReturn(List.of(fxApprove));
         when(userRepository.findAllWithRolesAndDesksByRoleId(roleAId)).thenReturn(List.of(affectedUser));
 

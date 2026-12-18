@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SpotBugs Exclude Filter - Suppress known false positives in our codebase -->
+<FindBugsFilter>
+  <!-- Suppress false positives in generated code (e.g., OpenAPI generated) -->
+  <Match>
+    <Package name="com.enterprise.tfx.api.generated"/>
+  </Match>
+
+  <!-- Suppress false positives in test code -->
+  <Match>
+    <Package name="com.enterprise.tfx.*test*"/>
+  </Match>
+
+  <!-- Suppress EI_EXPOSE_REP for DTOs that are intentionally mutable for Jackson deserialization -->
+  <Match>
+    <Bug pattern="EI_EXPOSE_REP"/>
+    <Class name="com.enterprise.tfx..*dto.*"/>
+  </Match>
+
+  <!-- Suppress EI_EXPOSE_REP2 for DTOs that are intentionally mutable for Jackson deserialization -->
+  <Match>
+    <Bug pattern="EI_EXPOSE_REP2"/>
+    <Class name="com.enterprise.tfx..*dto.*"/>
+  </Match>
+
+  <!-- Suppress MS_MUTABLE_ARRAY for DTO arrays -->
+  <Match>
+    <Bug pattern="MS_MUTABLE_ARRAY"/>
+    <Class name="com.enterprise.tfx..*dto.*"/>
+  </Match>
+</FindBugsFilter>

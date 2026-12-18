@@ -186,7 +186,7 @@ export function UserDetailModal({
               detail={detail}
               roles={roles}
               desks={desks}
-              canAdmin={canAdmin}
+              hasAuthority={(authority: string) => detail.authorities.includes(authority)}
               busy={busy}
               onBusyChange={setBusy}
               onError={setError}

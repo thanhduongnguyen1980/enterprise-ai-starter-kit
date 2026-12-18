@@ -191,8 +191,13 @@ export function AuthProvider({
   const logoutAll = useCallback(async (): Promise<void> => {
     try {
       await logoutAllApi();
-    } finally {
       clearAuthState('All active sessions across your devices have been signed out.');
+    } catch (error) {
+      const notice = error instanceof ApiProblemError
+        ? `Failed to sign out all sessions: ${error.problem.detail}`
+        : 'Failed to sign out all sessions. Please try again.';
+      clearAuthState(notice);
+      throw error;
     }
   }, [clearAuthState]);
 

@@ -11,6 +11,8 @@ public enum CommonErrorCode implements ErrorCode {
     FORBIDDEN_ACCESS("https://errors.enterprise.internal/forbidden-access", "Forbidden"),
     FORBIDDEN_DESK_SCOPE("https://errors.enterprise.internal/forbidden-desk-scope", "Desk Scope Violation"),
     RESOURCE_NOT_FOUND("https://errors.enterprise.internal/resource-not-found", "Resource Not Found"),
+    METHOD_NOT_ALLOWED("https://errors.enterprise.internal/method-not-allowed", "Method Not Allowed"),
+    UNSUPPORTED_MEDIA_TYPE("https://errors.enterprise.internal/unsupported-media-type", "Unsupported Media Type"),
     IDEMPOTENCY_CONFLICT("https://errors.enterprise.internal/idempotency-conflict", "Idempotency Conflict"),
     IDEMPOTENCY_IN_PROGRESS("https://errors.enterprise.internal/idempotency-in-progress", "Idempotent Request In Progress"),
     CONCURRENT_MODIFICATION("https://errors.enterprise.internal/concurrent-modification", "Concurrent Modification"),

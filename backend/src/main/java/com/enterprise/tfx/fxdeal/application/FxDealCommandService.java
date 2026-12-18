@@ -494,12 +494,25 @@ public class FxDealCommandService {
             );
         }
 
+        // Re-validate active reference data before booking (Maker-Swap fix)
+        BookSpec book = referenceDataQueryService.getActiveBookSpec(deal.getBookId());
+        referenceDataQueryService.getActiveCounterpartySpec(deal.getCounterpartyId());
+        CurrencyPairSpec pair = referenceDataQueryService.getActiveCurrencyPairSpec(deal.getCurrencyPair());
+        referenceDataQueryService.validateSpotValueDate(
+                pair.baseCurrency(), pair.quoteCurrency(), deal.getTradeDate(), deal.getValueDate()
+        );
+        fxCalculator.normalizeAndValidateDealRate(
+                deal.getDealRate(), pair.rateScale(), pair.marketReferenceRate(), pair.maxToleranceBps()
+        );
+
         LimitCheckResult consumeResult = preTradeLimitPort.consume(deal.getDealId());
         LimitCheckStatus limitStatus = mapAndEnforceLimitDecision(consumeResult);
 
         Instant now = clock.instant();
         String traceId = currentTraceId();
         deal.markApproved(actor.userId(), limitStatus, now);
+        // Maker-Swap fix: set updatedBy to checker (actor.userId())
+        deal.touchUpdatedBy(actor.userId(), now);
         FxDealEntity saved = dealRepository.saveAndFlush(deal);
 
         List<ContractualCashflowEntity> cashflows = buildAndSaveCashflows(saved, now);

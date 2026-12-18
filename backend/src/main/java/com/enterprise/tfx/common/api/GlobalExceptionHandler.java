@@ -22,6 +22,10 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.servlet.NoHandlerFoundException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
 
 @RestControllerAdvice
 @Order(Ordered.HIGHEST_PRECEDENCE)
@@ -138,6 +142,39 @@ public class GlobalExceptionHandler {
                 HttpStatus.CONFLICT,
                 CommonErrorCode.CONCURRENT_MODIFICATION,
                 "The resource was modified by another request. Reload and retry.",
+                request,
+                List.of()
+        );
+    }
+
+    @ExceptionHandler({NoHandlerFoundException.class, NoResourceFoundException.class})
+    public ResponseEntity<ProblemDetail> handleNotFound(Exception ex, HttpServletRequest request) {
+        return respond(
+                HttpStatus.NOT_FOUND,
+                CommonErrorCode.RESOURCE_NOT_FOUND,
+                "The requested resource was not found.",
+                request,
+                List.of()
+        );
+    }
+
+    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+    public ResponseEntity<ProblemDetail> handleMethodNotAllowed(HttpRequestMethodNotSupportedException ex, HttpServletRequest request) {
+        return respond(
+                HttpStatus.METHOD_NOT_ALLOWED,
+                CommonErrorCode.METHOD_NOT_ALLOWED,
+                "HTTP method " + ex.getMethod() + " is not supported for this endpoint.",
+                request,
+                List.of()
+        );
+    }
+
+    @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
+    public ResponseEntity<ProblemDetail> handleUnsupportedMediaType(HttpMediaTypeNotSupportedException ex, HttpServletRequest request) {
+        return respond(
+                HttpStatus.UNSUPPORTED_MEDIA_TYPE,
+                CommonErrorCode.UNSUPPORTED_MEDIA_TYPE,
+                "Media type " + ex.getContentType() + " is not supported.",
                 request,
                 List.of()
         );
