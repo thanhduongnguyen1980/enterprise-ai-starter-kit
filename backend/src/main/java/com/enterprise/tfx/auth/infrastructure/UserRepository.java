@@ -15,21 +15,21 @@ import org.springframework.data.repository.query.Param;
 
 public interface UserRepository extends JpaRepository<UserEntity, UUID> {
 
-    @EntityGraph(attributePaths = {"roles", "roles.permissions", "desks"})
+    @EntityGraph(attributePaths = {"roles", "roles.rolePermissions", "desks"})
     Optional<UserEntity> findByUsernameIgnoreCase(String username);
 
-    @EntityGraph(attributePaths = {"roles", "roles.permissions", "desks"})
+    @EntityGraph(attributePaths = {"roles", "roles.rolePermissions", "desks"})
     Optional<UserEntity> findWithRolesAndDesksByUserId(UUID userId);
 
-    @EntityGraph(attributePaths = {"roles", "roles.permissions", "desks"})
+    @EntityGraph(attributePaths = {"roles", "roles.rolePermissions", "desks"})
     @Lock(LockModeType.PESSIMISTIC_READ)
     @Query("SELECT u FROM UserEntity u WHERE u.userId = :userId")
     Optional<UserEntity> findWithRolesAndDesksByUserIdPessimisticRead(@Param("userId") UUID userId);
 
-    @EntityGraph(attributePaths = {"roles", "roles.permissions", "desks"})
+    @EntityGraph(attributePaths = {"roles", "roles.rolePermissions", "desks"})
     List<UserEntity> findWithRolesAndDesksByUserIdIn(Collection<UUID> userIds);
 
-    @EntityGraph(attributePaths = {"roles", "roles.permissions", "desks"})
+    @EntityGraph(attributePaths = {"roles", "roles.rolePermissions", "desks"})
     @Query("""
             SELECT DISTINCT u
             FROM UserEntity u
