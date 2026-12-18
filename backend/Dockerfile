@@ -8,7 +8,7 @@ RUN --mount=type=cache,target=/root/.m2 \
 
 COPY src ./src
 RUN --mount=type=cache,target=/root/.m2 \
-    mvn package -DskipTests -B \
+    mvn package -Dmaven.test.skip=true -B \
     && rm -f target/*.jar.original
 
 # Stage 2: Chạy ứng dụng với JRE gọn nhẹ & giới hạn RAM cho gói Free 512MB
