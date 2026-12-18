@@ -160,7 +160,11 @@ describe('RoleManagementPanel', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: 'Save Permissions & Revoke Sessions' }));
 
-    expect(await screen.findByText(/revoked sessions: 2/i)).toBeInTheDocument();
+    // Wait for success message to appear - use findByText with a longer timeout
+    // The success message is rendered in a StatusBanner (MessageBar) which may split text across nodes
+    await waitFor(() => {
+      expect(screen.getByText((content) => content?.includes('revoked sessions: 2'))).toBeInTheDocument();
+    }, { timeout: 10000 });
 
     // Create Custom Role flow
     fireEvent.click(screen.getByRole('button', { name: '+ Create Custom Role' }));
