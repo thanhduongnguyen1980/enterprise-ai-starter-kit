@@ -1,32 +1,14 @@
 spring:
   application:
     name: tfx-backend-test
-  config:
-    import:
-      - optional:file:.env[.properties]
-      - optional:file:../.env[.properties]
-  datasource:
-    url: jdbc:h2:mem:testdb;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH
-    username: sa
-    password:
-    hikari:
-      maximum-pool-size: 5
-      connection-timeout: 5000
   jpa:
     open-in-view: false
-    hibernate:
-      ddl-auto: create-drop
     properties:
       hibernate:
         jdbc:
           time_zone: UTC
-    defer-datasource-initialization: true
   flyway:
     enabled: false
-  sql:
-    init:
-      mode: always
-      platform: h2
   mvc:
     problemdetails:
       enabled: false
@@ -76,11 +58,14 @@ tfx:
     lockout-duration: 15m
     rsa-private-key-pem: ""
     rsa-public-key-pem: ""
+    allow-ephemeral-keys: true
+    rbac:
+      verify-catalog-on-startup: false
     cookie-name: tfx_rt
     cookie-secure: true
     cookie-same-site: Strict
     cookie-path: /api/v1/auth
     allowed-origins: http://localhost:5173
     dev-seed:
-      enabled: true
-      password: TestPassword123!
+      enabled: false
+      password: ""

@@ -151,6 +151,7 @@ class DevUserSeederTest {
                 null,                    // rsaPrivateKeyPem
                 null,                    // rsaPublicKeyPem
                 null,                    // rsaKeyId (NEW)
+                false,                   // allowEphemeralKeys
                 null,                    // cookieName
                 false,                   // cookieSecure
                 null,                    // cookieSameSite

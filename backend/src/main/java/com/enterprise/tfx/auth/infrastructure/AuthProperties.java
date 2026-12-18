@@ -16,6 +16,7 @@ public record AuthProperties(
         String rsaPrivateKeyPem,
         String rsaPublicKeyPem,
         String rsaKeyId,
+        boolean allowEphemeralKeys,
         String cookieName,
         boolean cookieSecure,
         String cookieSameSite,
@@ -50,6 +51,28 @@ public record AuthProperties(
                 null,
                 null,
                 null,
+                false,
+                "tfx_rt",
+                true,
+                "Strict",
+                "/api/v1/auth",
+                List.of("http://localhost:5173"),
+                new DevSeedProperties(false, "")
+        );
+    }
+
+    public static AuthProperties ephemeralForTesting() {
+        return new AuthProperties(
+                "tfx-backend",
+                "tfx-api",
+                Duration.ofMinutes(15),
+                Duration.ofHours(8),
+                5,
+                Duration.ofMinutes(15),
+                null,
+                null,
+                null,
+                true,
                 "tfx_rt",
                 true,
                 "Strict",

@@ -7,7 +7,13 @@ param(
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $mvnw = Join-Path $root 'mvnw.cmd'
-$java = 'C:\Program Files\Java\jdk-17\bin\java.exe'
+$java = if ($env:JAVA_HOME -and (Test-Path (Join-Path $env:JAVA_HOME 'bin\java.exe'))) {
+    Join-Path $env:JAVA_HOME 'bin\java.exe'
+} elseif (Get-Command java -ErrorAction SilentlyContinue) {
+    (Get-Command java).Source
+} else {
+    'C:\Program Files\Java\jdk-17\bin\java.exe'
+}
 $jar  = Join-Path $root 'backend\target\tfx-backend-0.1.0-SNAPSHOT.jar'
 
 if (-not (Test-Path (Join-Path $root '.env'))) {
@@ -37,11 +43,18 @@ try {
     Write-Host "[3/3] Khoi chay Backend (8080) & Frontend (5173)..." -ForegroundColor Cyan
     $be = Start-Process $java -ArgumentList '-Xmx1g', '-jar', $jar, '--spring.profiles.active=local' -WorkingDirectory $root -PassThru -NoNewWindow
 
+    $ready = $false
     for ($i = 0; $i -lt 45; $i++) {
         if ($be.HasExited) { throw "Backend dung som (exit=$($be.ExitCode))." }
         try {
-            if ((Invoke-WebRequest 'http://localhost:8080/actuator/health/readiness' -UseBasicParsing -TimeoutSec 2).StatusCode -eq 200) { break }
+            if ((Invoke-WebRequest 'http://localhost:8080/actuator/health/readiness' -UseBasicParsing -TimeoutSec 2).StatusCode -eq 200) {
+                $ready = $true
+                break
+            }
         } catch { Start-Sleep 1 }
+    }
+    if (-not $ready) {
+        throw "Backend readiness probe did not return 200 within 45 seconds."
     }
 
     $fe = Start-Process 'cmd.exe' -ArgumentList '/c', 'npm run dev' -WorkingDirectory (Join-Path $root 'frontend') -PassThru -NoNewWindow

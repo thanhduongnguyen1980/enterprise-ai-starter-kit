@@ -24,7 +24,10 @@ frontend/node_modules/
 frontend/dist/
 frontend/coverage/
 
-# IDEs & OS
+# IDEs & OS & Stray backups/hooks
+*.bak
+.github/modernize/
+backend/.github/
 .idea/
 .vscode/
 .settings/

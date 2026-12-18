@@ -68,7 +68,7 @@ class AuthServiceTest {
         userSessionRepository = mock(UserSessionRepository.class);
         // Cost 4 in unit test keeps BCrypt verification fast while exercising real BCrypt matching.
         passwordEncoder = new BCryptPasswordEncoder(4);
-        AuthProperties authProperties = AuthProperties.defaults();
+        AuthProperties authProperties = AuthProperties.ephemeralForTesting();
         Clock fixedClock = Clock.fixed(FIXED_NOW, ZoneOffset.UTC);
         jwtTokenService = new JwtTokenService(authProperties, new ObjectMapper(), fixedClock);
         opaqueTokenGenerator = new OpaqueTokenGenerator();

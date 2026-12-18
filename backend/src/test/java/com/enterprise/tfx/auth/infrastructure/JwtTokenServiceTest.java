@@ -27,7 +27,7 @@ class JwtTokenServiceTest {
     @Test
     void issuesAndVerifiesRs256AccessTokenWithAllClaims() {
         Clock clock = Clock.fixed(fixedNow, ZoneOffset.UTC);
-        JwtTokenService tokenService = new JwtTokenService(AuthProperties.defaults(), objectMapper, clock);
+        JwtTokenService tokenService = new JwtTokenService(AuthProperties.ephemeralForTesting(), objectMapper, clock);
 
         UUID userId = UUID.randomUUID();
         UUID deskId = UUID.randomUUID();
@@ -89,6 +89,7 @@ class JwtTokenServiceTest {
                 privatePem,
                 publicPem,
                 null,
+                false,
                 "tfx_rt",
                 true,
                 "Strict",
@@ -130,5 +131,13 @@ class JwtTokenServiceTest {
         String algNoneToken = algNoneHeader + "." + parts[1] + "." + parts[2];
         assertThatThrownBy(() -> issuer.verifyAccessToken(algNoneToken))
                 .isInstanceOf(InvalidTokenException.class);
+    }
+
+    @Test
+    void failsStartupWhenEphemeralKeysDisallowedAndPemKeysMissing() {
+        Clock clock = Clock.fixed(fixedNow, ZoneOffset.UTC);
+        assertThatThrownBy(() -> new JwtTokenService(AuthProperties.defaults(), objectMapper, clock))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("allow-ephemeral-keys is false");
     }
 }

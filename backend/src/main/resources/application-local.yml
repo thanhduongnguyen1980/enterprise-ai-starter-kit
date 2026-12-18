@@ -11,8 +11,9 @@ tfx:
   auth:
     rsa-private-key-pem: ""
     rsa-public-key-pem: ""
+    allow-ephemeral-keys: true
     rbac:
       verify-catalog-on-startup: false
     dev-seed:
-      enabled: true
-      password: "TfxDev!2026#RR6Er7ADlSro"
+      enabled: ${TFX_DEV_SEED_ENABLED:false}
+      password: ${TFX_DEV_SEED_PASSWORD:}

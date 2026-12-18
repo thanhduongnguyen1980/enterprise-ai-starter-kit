@@ -135,6 +135,12 @@ public class JwtTokenService implements JwtTokenProvider, JwtTokenVerifier {
                     || !TYPE_HEADER.equals(headerNode.path("typ").asText())) {
                 throw new InvalidTokenException("Access token algorithm or type is unsupported.");
             }
+            if (keyId != null && !keyId.isBlank()) {
+                String tokenKid = headerNode.path("kid").asText("");
+                if (!tokenKid.isBlank() && !keyId.equals(tokenKid)) {
+                    throw new InvalidTokenException("Access token key id is invalid.");
+                }
+            }
 
             String signingInput = parts[0] + "." + parts[1];
             byte[] signatureBytes = URL_DECODER.decode(parts[2]);
@@ -241,22 +247,50 @@ public class JwtTokenService implements JwtTokenProvider, JwtTokenVerifier {
         boolean hasPrivate = properties.rsaPrivateKeyPem() != null && !properties.rsaPrivateKeyPem().isBlank();
         boolean hasPublic = properties.rsaPublicKeyPem() != null && !properties.rsaPublicKeyPem().isBlank();
         if (hasPrivate && hasPublic) {
-            return parsePemKeyPair(properties.rsaPrivateKeyPem(), properties.rsaPublicKeyPem());
+            KeyPair keyPair = parsePemKeyPair(properties.rsaPrivateKeyPem(), properties.rsaPublicKeyPem());
+            verifyKeyPairMatch(keyPair);
+            return keyPair;
         }
         if (hasPrivate || hasPublic) {
             throw new IllegalStateException(
                     "Both tfx.auth.rsa-private-key-pem and tfx.auth.rsa-public-key-pem must be configured together."
             );
         }
-        // shortcut: ephemeral RSA-2048 keypair generated in memory when static PEM keys are unset;
-        // configure KMS/Vault-injected RSA keys before multi-instance or production deployment.
-        log.warn("No static RSA signing keys configured; generating ephemeral RSA-2048 keypair for local runtime.");
+        if (!properties.allowEphemeralKeys()) {
+            throw new IllegalStateException(
+                    "Static RSA signing keys (TFX_JWT_PRIVATE_KEY_PEM and TFX_JWT_PUBLIC_KEY_PEM) are required "
+                            + "when tfx.auth.allow-ephemeral-keys is false."
+            );
+        }
+        // shortcut: ephemeral RSA-2048 keypair generated in memory only when allow-ephemeral-keys=true (local/test).
+        log.warn("No static RSA signing keys configured; generating ephemeral RSA-2048 keypair for local/test runtime.");
         try {
             KeyPairGenerator generator = KeyPairGenerator.getInstance("RSA");
             generator.initialize(2048);
             return generator.generateKeyPair();
         } catch (GeneralSecurityException ex) {
             throw new IllegalStateException("Failed to generate RSA-2048 signing keypair", ex);
+        }
+    }
+
+    private void verifyKeyPairMatch(KeyPair keyPair) {
+        try {
+            byte[] challenge = "tfx-rsa-keypair-self-check".getBytes(StandardCharsets.UTF_8);
+            Signature signer = Signature.getInstance(JCA_SIGNATURE_ALGORITHM);
+            signer.initSign(keyPair.getPrivate());
+            signer.update(challenge);
+            byte[] sig = signer.sign();
+
+            Signature verifier = Signature.getInstance(JCA_SIGNATURE_ALGORITHM);
+            verifier.initVerify(keyPair.getPublic());
+            verifier.update(challenge);
+            if (!verifier.verify(sig)) {
+                throw new IllegalStateException("Configured RSA private and public keys do not form a matching pair.");
+            }
+        } catch (IllegalStateException ex) {
+            throw ex;
+        } catch (GeneralSecurityException ex) {
+            throw new IllegalStateException("Failed to verify configured RSA keypair consistency.", ex);
         }
     }
 
