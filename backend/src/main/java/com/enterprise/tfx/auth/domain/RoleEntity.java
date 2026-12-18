@@ -107,7 +107,7 @@ public class RoleEntity {
         this.system = system;
         this.permissionPolicy = permissionPolicy;
         this.status = status;
-        this.version = 0L;
+        this.version = null;
         this.createdBy = actorId;
         this.updatedBy = actorId;
         this.createdAtUtc = now;

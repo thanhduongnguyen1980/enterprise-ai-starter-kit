@@ -1,5 +1,7 @@
 package com.enterprise.tfx.common.outbox;
 
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
 
@@ -23,7 +25,18 @@ public record OutboxEventPayload(
         if (eventVersion < 1) {
             throw new IllegalArgumentException("eventVersion must be >= 1");
         }
-        payload = payload == null ? Map.of() : Map.copyOf(payload);
+        if (payload == null) {
+            payload = Map.of();
+        } else {
+            Map<String, Object> copy = new LinkedHashMap<>();
+            for (Map.Entry<String, Object> entry : payload.entrySet()) {
+                if (entry.getKey() == null) {
+                    throw new IllegalArgumentException("payload keys must not be null");
+                }
+                copy.put(entry.getKey(), entry.getValue());
+            }
+            payload = Collections.unmodifiableMap(copy);
+        }
     }
 
     public static OutboxEventPayload v1(

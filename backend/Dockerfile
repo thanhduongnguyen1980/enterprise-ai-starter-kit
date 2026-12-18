@@ -15,7 +15,8 @@ RUN --mount=type=cache,target=/root/.m2 \
 FROM eclipse-temurin:17-jre-alpine
 WORKDIR /app
 
-RUN addgroup -S appgroup && adduser -S appuser -G appgroup
+RUN addgroup -S appgroup && adduser -S appuser -G appgroup \
+    && mkdir -p /app/logs && chown -R appuser:appgroup /app
 
 COPY --chown=appuser:appgroup --from=build /app/target/*.jar app.jar
 

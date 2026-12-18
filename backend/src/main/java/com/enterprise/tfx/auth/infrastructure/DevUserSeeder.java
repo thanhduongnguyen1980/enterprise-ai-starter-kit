@@ -16,15 +16,17 @@ import org.slf4j.LoggerFactory;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.context.annotation.Profile;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Optional local-DEV seeder for the 9 synthetic personas documented in docs/HANDOFF.md.
- * Disabled by default; requires an externally supplied password meeting BR-AUTH-01 (zero hardcoded secrets).
+ * Optional local-DEV seeder for the 17 synthetic personas documented in docs/SESSION_HANDOFF.md.
+ * Disabled by default and restricted to local/dev/test profiles; requires an externally supplied password meeting BR-AUTH-01.
  */
 @Component
+@Profile({"local", "dev", "test"})
 @ConditionalOnProperty(name = "tfx.auth.dev-seed.enabled", havingValue = "true")
 class DevUserSeeder implements ApplicationRunner {
 

@@ -23,8 +23,8 @@ spring:
   flyway:
     enabled: true
     url: ${TFX_FLYWAY_URL:${spring.datasource.url}}
-    user: ${TFX_DB_USERNAME}
-    password: ${TFX_DB_PASSWORD}
+    user: ${TFX_FLYWAY_USERNAME:${TFX_DB_USERNAME}}
+    password: ${TFX_FLYWAY_PASSWORD:${TFX_DB_PASSWORD}}
     locations: classpath:db/migration
     baseline-on-migrate: ${TFX_FLYWAY_BASELINE_ON_MIGRATE:false}
     baseline-version: ${TFX_FLYWAY_BASELINE_VERSION:1}
@@ -65,9 +65,9 @@ logging:
       file: ecs
   logback:
     rollingpolicy:
-      max-file-size: 50MB
-      max-history: 30
-      total-size-cap: 2GB
+      max-file-size: 20MB
+      max-history: 7
+      total-size-cap: 200MB
   level:
     root: INFO
     com.enterprise.tfx: INFO
@@ -88,6 +88,8 @@ tfx:
     lockout-duration: 15m
     rsa-private-key-pem: ${TFX_JWT_PRIVATE_KEY_PEM}
     rsa-public-key-pem: ${TFX_JWT_PUBLIC_KEY_PEM}
+    rsa-key-id: ${TFX_JWT_KEY_ID:}
+    allow-ephemeral-keys: ${TFX_AUTH_ALLOW_EPHEMERAL_KEYS:false}
     cookie-name: tfx_rt
     cookie-secure: ${TFX_AUTH_COOKIE_SECURE:true}
     cookie-same-site: Strict
