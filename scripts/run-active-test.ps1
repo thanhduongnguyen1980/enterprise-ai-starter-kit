@@ -35,7 +35,7 @@ try {
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
     Write-Host "[3/3] Khoi chay Backend (8080) & Frontend (5173)..." -ForegroundColor Cyan
-    $be = Start-Process $java -ArgumentList '-Xmx1g', '-jar', $jar -WorkingDirectory $root -PassThru -NoNewWindow
+    $be = Start-Process $java -ArgumentList '-Xmx1g', '-jar', $jar, '--spring.profiles.active=local' -WorkingDirectory $root -PassThru -NoNewWindow
 
     for ($i = 0; $i -lt 45; $i++) {
         if ($be.HasExited) { throw "Backend dung som (exit=$($be.ExitCode))." }
@@ -44,7 +44,7 @@ try {
         } catch { Start-Sleep 1 }
     }
 
-    $fe = Start-Process 'cmd.exe' -ArgumentList '/c', "`"$mvnw`" -pl frontend validate -Pdev" -WorkingDirectory $root -PassThru -NoNewWindow
+    $fe = Start-Process 'cmd.exe' -ArgumentList '/c', 'npm run dev' -WorkingDirectory (Join-Path $root 'frontend') -PassThru -NoNewWindow
 
     Write-Host ""
     Write-Host "SAN SANG TEST: http://localhost:5173  (Backend: http://localhost:8080)" -ForegroundColor Green
