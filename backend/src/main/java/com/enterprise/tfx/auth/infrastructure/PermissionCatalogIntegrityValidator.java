@@ -192,8 +192,17 @@ class PermissionCatalogIntegrityValidator implements ApplicationRunner {
 
     private void verifyTfxAppRoleGrants() {
         try {
+            // First check if the tfx_app role exists
+            Boolean roleExists = (Boolean) entityManager.createNativeQuery(
+                    "SELECT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'tfx_app')"
+            ).getSingleResult();
+
+            if (Boolean.FALSE.equals(roleExists)) {
+                log.warn("tfx_app role does not exist in database; skipping grant verification. Create the role with V2__create_tfx_app_role.sql migration.");
+                return;
+            }
+
             // Check if we can query the audit_events table grants for tfx_app
-            // This is a best-effort check; if the role doesn't exist or we lack perms, log warning
             var result = entityManager.createNativeQuery(
                     "SELECT has_table_privilege('tfx_app', 'audit_events', 'INSERT') AS can_insert, "
                             + "has_table_privilege('tfx_app', 'audit_events', 'SELECT') AS can_select, "
