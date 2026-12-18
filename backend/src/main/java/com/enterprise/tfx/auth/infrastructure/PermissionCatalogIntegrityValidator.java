@@ -2,11 +2,11 @@ package com.enterprise.tfx.auth.infrastructure;
 
 import com.enterprise.tfx.auth.domain.PermissionCatalog;
 import com.enterprise.tfx.auth.infrastructure.JwtTokenService;
-import com.enterprise.tfx.common.security.AuthProperties;
+import com.enterprise.tfx.auth.infrastructure.AuthProperties;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import java.io.IOException;
-import java.lang.annotation.Annotation;
+import java.lang.annotation.AnnotatedElement;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -59,24 +59,6 @@ class PermissionCatalogIntegrityValidator implements ApplicationRunner {
         this.jwtTokenService = jwtTokenService;
         this.authProperties = authProperties;
         this.entityManager = entityManager;
-    }
-
-    @Override
-    public void run(ApplicationArguments args) {
-        Set<String> dbActiveCodes = new HashSet<>(permissionRepository.findAllActiveCodes());
-        List<String> missing = PermissionCatalog.ACTIVE_MVP_PERMISSIONS.stream()
-                .filter(code -> !dbActiveCodes.contains(code))
-                .sorted()
-                .toList();
-
-        if (!missing.isEmpty()) {
-            throw new IllegalStateException(
-                    "RBAC permission catalog integrity failure: missing active DB permission codes: "
-                            + String.join(", ", missing)
-            );
-        }
-
-        log.info("rbacPermissionCatalogVerified activeCount={}", dbActiveCodes.size());
     }
 
     @Override
@@ -171,7 +153,7 @@ class PermissionCatalogIntegrityValidator implements ApplicationRunner {
         }
     }
 
-    private void checkAnnotation(java.lang.annotation.AnnotatedElement element, Set<String> codes) {
+    private void checkAnnotation(AnnotatedElement element, Set<String> codes) {
         if (element.isAnnotationPresent(org.springframework.security.access.prepost.PreAuthorize.class)) {
             org.springframework.security.access.prepost.PreAuthorize annotation =
                     element.getAnnotation(org.springframework.security.access.prepost.PreAuthorize.class);
