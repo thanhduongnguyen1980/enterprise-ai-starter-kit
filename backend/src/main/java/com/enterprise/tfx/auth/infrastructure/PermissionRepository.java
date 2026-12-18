@@ -24,7 +24,7 @@ public interface PermissionRepository extends JpaRepository<PermissionEntity, UU
     @Query("""
             SELECT p
             FROM PermissionEntity p
-            WHERE p.isActive = TRUE
+            WHERE p.active = TRUE
             ORDER BY p.resource ASC, p.action ASC
             """)
     List<PermissionEntity> findAllActiveOrderByResourceAndAction();
@@ -33,7 +33,7 @@ public interface PermissionRepository extends JpaRepository<PermissionEntity, UU
             SELECT p
             FROM PermissionEntity p
             WHERE p.resource = :resource
-              AND p.isActive = TRUE
+              AND p.active = TRUE
             ORDER BY p.action ASC
             """)
     List<PermissionEntity> findActiveByResource(@Param("resource") String resource);
@@ -42,7 +42,7 @@ public interface PermissionRepository extends JpaRepository<PermissionEntity, UU
             SELECT p
             FROM PermissionEntity p
             WHERE p.scope = :scope
-              AND p.isActive = TRUE
+              AND p.active = TRUE
             ORDER BY p.resource ASC, p.action ASC
             """)
     List<PermissionEntity> findActiveByScope(@Param("scope") PermissionScope scope);
