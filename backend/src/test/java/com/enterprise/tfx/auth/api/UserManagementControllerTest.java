@@ -224,6 +224,13 @@ class UserManagementControllerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errorCode").value("VALIDATION_ERROR"));
 
+        // Validation: negative page returns 400 VALIDATION_ERROR (never 500)
+        mockMvc.perform(get("/api/v1/users?page=-1")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminJwt))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.errorCode").value("VALIDATION_ERROR"));
+
         // Domain errors map cleanly to RFC 7807: Self-lock (403), Last-admin (409), Role SoD (422)
         when(userManagementService.lockUser(any(), eq(ADMIN_ID), any(), eq(0L), any()))
                 .thenThrow(new AdminProtectionException(

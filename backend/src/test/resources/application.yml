@@ -1,0 +1,86 @@
+spring:
+  application:
+    name: tfx-backend-test
+  config:
+    import:
+      - optional:file:.env[.properties]
+      - optional:file:../.env[.properties]
+  datasource:
+    url: jdbc:h2:mem:testdb;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH
+    username: sa
+    password:
+    hikari:
+      maximum-pool-size: 5
+      connection-timeout: 5000
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: create-drop
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+    defer-datasource-initialization: true
+  flyway:
+    enabled: false
+  sql:
+    init:
+      mode: always
+      platform: h2
+  mvc:
+    problemdetails:
+      enabled: false
+
+server:
+  port: 0
+  error:
+    include-stacktrace: never
+    include-message: never
+    include-binding-errors: never
+
+management:
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: never
+  endpoints:
+    web:
+      exposure:
+        include: health,prometheus
+  tracing:
+    sampling:
+      probability: 1.0
+  metrics:
+    tags:
+      service: ${spring.application.name}
+
+logging:
+  level:
+    root: WARN
+    com.enterprise.tfx: DEBUG
+
+tfx:
+  features:
+    limit-check:
+      enabled: false
+  security:
+    cors:
+      allowed-origins: http://localhost:5173
+  auth:
+    issuer: tfx-backend-test
+    audience: tfx-api-test
+    access-token-ttl: 15m
+    refresh-token-ttl: 8h
+    max-failed-login-attempts: 5
+    lockout-duration: 15m
+    rsa-private-key-pem: ""
+    rsa-public-key-pem: ""
+    cookie-name: tfx_rt
+    cookie-secure: true
+    cookie-same-site: Strict
+    cookie-path: /api/v1/auth
+    allowed-origins: http://localhost:5173
+    dev-seed:
+      enabled: true
+      password: TestPassword123!

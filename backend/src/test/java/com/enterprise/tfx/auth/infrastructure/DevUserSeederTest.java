@@ -142,19 +142,20 @@ class DevUserSeederTest {
 
     private static AuthProperties authProperties(String password) {
         return new AuthProperties(
-                null,
-                null,
-                null,
-                null,
-                0,
-                null,
-                null,
-                null,
-                null,
-                false,
-                null,
-                null,
-                null,
+                null,                    // issuer
+                null,                    // audience
+                null,                    // accessTokenTtl
+                null,                    // refreshTokenTtl
+                0,                       // maxFailedLoginAttempts
+                null,                    // lockoutDuration
+                null,                    // rsaPrivateKeyPem
+                null,                    // rsaPublicKeyPem
+                null,                    // rsaKeyId (NEW)
+                null,                    // cookieName
+                false,                   // cookieSecure
+                null,                    // cookieSameSite
+                null,                    // cookiePath
+                null,                    // allowedOrigins
                 new AuthProperties.DevSeedProperties(true, password)
         );
     }

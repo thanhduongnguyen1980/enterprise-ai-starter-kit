@@ -101,7 +101,7 @@ class AuditQueryControllerTest {
         )).thenReturn(new PageResponse<>(List.of(sampleEvent), 0, 20, 1L, 1));
 
         // 3. SYSTEM_ADMIN and AUDITOR with AUDIT_READ -> 200 OK
-        String adminToken = registerToken("admin-token", "SYSTEM_ADMIN", Set.of("AUDIT_READ", "USER_ADMIN"));
+        String adminToken = registerToken("admin-token", "SYSTEM_ADMIN", Set.of("AUDIT_READ", "USER_READ", "USER_ROLE_ASSIGN"));
         mockMvc.perform(get("/api/v1/audit-events?resourceType=USER&resourceId=30000000-0000-4000-8000-000000000001")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken))
                 .andExpect(status().isOk())
@@ -121,7 +121,14 @@ class AuditQueryControllerTest {
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.errorCode").value("VALIDATION_ERROR"));
 
-        // 5. Revoked session -> 401 AUTH_TOKEN_EXPIRED via real JwtAuthenticationFilter
+        // 5. Negative page violation -> 400 VALIDATION_ERROR
+        mockMvc.perform(get("/api/v1/audit-events?page=-1")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.errorCode").value("VALIDATION_ERROR"));
+
+        // 6. Revoked session -> 401 AUTH_TOKEN_EXPIRED via real JwtAuthenticationFilter
         when(sessionStatusChecker.isSessionActive(SESSION_ID)).thenReturn(false);
         mockMvc.perform(get("/api/v1/audit-events")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + auditorToken))

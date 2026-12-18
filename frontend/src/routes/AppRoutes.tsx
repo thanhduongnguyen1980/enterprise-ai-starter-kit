@@ -5,7 +5,7 @@ import { ChangePasswordForm } from '../features/auth/components/ChangePasswordFo
 import { LoginForm } from '../features/auth/components/LoginForm';
 import { SessionPanel } from '../features/auth/components/SessionPanel';
 import { useAuth } from '../features/auth/context/AuthProvider';
-import type { ChangePasswordRequest, LoginRequest } from '../features/auth/types';
+import { useNavigationPermissions } from '../hooks/useNavigationPermissions';
 import { FxDealsPanel } from '../features/fxdeals/components/FxDealsPanel';
 import { ReferenceDataPanel } from '../features/referencedata/components/ReferenceDataPanel';
 import { RoleManagementPanel } from '../features/roles/components/RoleManagementPanel';
@@ -13,6 +13,7 @@ import { UserManagementPanel } from '../features/users/components/UserManagement
 import { AppLayout } from './AppLayout';
 import { ProtectedRoute } from './ProtectedRoute';
 import { useRouter } from './RouterContext';
+import type { ChangePasswordRequest, LoginRequest } from '../features/auth/types';
 
 function LoginPage() {
   const { status, login, sessionNotice } = useAuth();
@@ -46,14 +47,13 @@ function LoginPage() {
 }
 
 function AuthenticatedWorkspace() {
-  const { user, hasAuthority, logout, changePassword } = useAuth();
+  const { user, hasAuthority, logout, changePassword, mustChangePassword } = useNavigationPermissions();
   const { pathname, navigate } = useRouter();
 
   const canReadFxDeals = hasAuthority('FX_DEAL_READ') || hasAuthority('FX_DEAL_GLOBAL_READ');
   const canReadRefData = hasAuthority('REF_DATA_READ');
   const canReadUsers = hasAuthority('USER_READ');
   const canReadRoles = hasAuthority('ROLE_READ');
-  const mustChangePassword = user?.mustChangePassword ?? false;
 
   async function handleLogout() {
     await logout();

@@ -1,0 +1,18 @@
+# Local development profile - uses ephemeral JWT keys for convenience
+# Activate with: --spring.profiles.active=local
+# This is ONLY for local development. Production MUST provide real keys via env vars.
+
+spring:
+  config:
+    activate:
+      on-profile: local
+
+tfx:
+  auth:
+    rsa-private-key-pem: ""
+    rsa-public-key-pem: ""
+    rbac:
+      verify-catalog-on-startup: false
+    dev-seed:
+      enabled: true
+      password: "TfxDev!2026#RR6Er7ADlSro"

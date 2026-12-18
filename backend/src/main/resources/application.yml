@@ -6,9 +6,9 @@ spring:
       - optional:file:.env[.properties]
       - optional:file:../.env[.properties]
   datasource:
-    url: ${TFX_DB_URL:jdbc:postgresql://ep-cool-union-bi2lutbw-pooler.c-5.ap-southeast-1.aws.neon.tech/neondb?sslmode=require&channelBinding=require}
-    username: ${TFX_DB_USERNAME:neondb_owner}
-    password: ${TFX_DB_PASSWORD:}
+    url: ${TFX_DB_URL}
+    username: ${TFX_DB_USERNAME}
+    password: ${TFX_DB_PASSWORD}
     hikari:
       maximum-pool-size: 10
       connection-timeout: 5000
@@ -23,8 +23,8 @@ spring:
   flyway:
     enabled: true
     url: ${TFX_FLYWAY_URL:${spring.datasource.url}}
-    user: ${TFX_DB_USERNAME:neondb_owner}
-    password: ${TFX_DB_PASSWORD:}
+    user: ${TFX_DB_USERNAME}
+    password: ${TFX_DB_PASSWORD}
     locations: classpath:db/migration
     baseline-on-migrate: ${TFX_FLYWAY_BASELINE_ON_MIGRATE:false}
     baseline-version: ${TFX_FLYWAY_BASELINE_VERSION:1}
@@ -86,8 +86,8 @@ tfx:
     refresh-token-ttl: 8h
     max-failed-login-attempts: 5
     lockout-duration: 15m
-    rsa-private-key-pem: ${TFX_JWT_PRIVATE_KEY_PEM:}
-    rsa-public-key-pem: ${TFX_JWT_PUBLIC_KEY_PEM:}
+    rsa-private-key-pem: ${TFX_JWT_PRIVATE_KEY_PEM}
+    rsa-public-key-pem: ${TFX_JWT_PUBLIC_KEY_PEM}
     cookie-name: tfx_rt
     cookie-secure: ${TFX_AUTH_COOKIE_SECURE:true}
     cookie-same-site: Strict

@@ -88,6 +88,7 @@ class JwtTokenServiceTest {
                 Duration.ofMinutes(15),
                 privatePem,
                 publicPem,
+                null,
                 "tfx_rt",
                 true,
                 "Strict",
