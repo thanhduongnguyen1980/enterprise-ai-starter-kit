@@ -2,6 +2,8 @@ package com.enterprise.tfx.referencedata.infrastructure;
 
 import com.enterprise.tfx.referencedata.domain.CounterpartyEntity;
 import com.enterprise.tfx.referencedata.domain.ReferenceDataStatus;
+import java.util.Collection;
+import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
@@ -18,6 +20,8 @@ public interface CounterpartyRepository extends JpaRepository<CounterpartyEntity
     boolean existsByCodeIgnoreCase(String code);
 
     Optional<CounterpartyEntity> findByCounterpartyIdAndStatus(UUID counterpartyId, ReferenceDataStatus status);
+
+    List<CounterpartyEntity> findByCounterpartyIdIn(Collection<UUID> counterpartyIds);
 
     default Optional<CounterpartyEntity> findActiveById(UUID counterpartyId) {
         return findByCounterpartyIdAndStatus(counterpartyId, ReferenceDataStatus.ACTIVE);

@@ -28,3 +28,8 @@ Adopt **Option 1** using Flyway `V4__init_idempotency_and_outbox.sql` inside Pos
 ## 5. Consequences & Migration Plan
 - **Trade-offs:** Outbox rows remain `PENDING` / `ARCHIVED_MVP` until Wave 3 consumer relay activates.
 - **Follow-up tasks:** Implement `IdempotencyService` and `OutboxEventWriter` in Phase 2.
+
+### Addendum (`2026-12-19` — Wave 3A Scheduled Purge & Outbox Relay)
+- Implemented `SchedulingConfig` (`tfx.scheduling.enabled`, default `true` in runtime / `false` in tests), `IdempotencyPurgeJob` (default `enabled=true`, bounded batched `DELETE` per short transaction using `idx_idempotency_records_expires_at`), and `OutboxRelayJob` / `OutboxRelayService` (`FOR UPDATE SKIP LOCKED`, `PUBLISH` via `OutboxEventPublisher` port or `ARCHIVE` to `ARCHIVED_MVP`, exponential backoff retry to `FAILED`, `className`-only `last_error`, MDC `traceId` restoration, bounded Micrometer `outcome` tags).
+- `tfx.outbox.relay.enabled` defaults to **`false`** until a downstream broker/consumer is connected, preserving `PENDING` rows without premature consumption.
+- When introducing a remote HTTP/broker publisher in Wave 3B/4, add a forward-only Flyway migration (`V14+`) for two-phase lease (`lease_until_utc` / `PROCESSING`) so DB row locks are never held across remote I/O.

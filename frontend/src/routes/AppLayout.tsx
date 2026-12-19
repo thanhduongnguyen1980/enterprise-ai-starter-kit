@@ -7,6 +7,7 @@ import {
   Navigation20Regular,
   PeopleTeam20Regular,
   PersonAccounts20Regular,
+  ShieldCheckmark20Regular,
   ShieldKeyhole20Regular,
   SignOut20Regular,
 } from '@fluentui/react-icons';
@@ -69,7 +70,15 @@ const useStyles = makeStyles({
 
 export function AppLayout({ children, onSignOut }: AppLayoutProps) {
   const styles = useStyles();
-  const { canReadFxDeals, canReadRefData, canReadUsers, canReadRoles, mustChangePassword, user } = useNavigationPermissions();
+  const {
+    canReadFxDeals,
+    canReadRefData,
+    canReadLimits,
+    canReadUsers,
+    canReadRoles,
+    mustChangePassword,
+    user,
+  } = useNavigationPermissions();
   const { pathname, navigate } = useRouter();
   const [signingOut, setSigningOut] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
@@ -81,6 +90,9 @@ export function AppLayout({ children, onSignOut }: AppLayoutProps) {
       : []),
     ...(canReadRefData
       ? [{ path: '/reference-data', label: 'Reference Data', icon: <Database20Regular /> }]
+      : []),
+    ...(canReadLimits
+      ? [{ path: '/limits', label: 'Credit Limits', icon: <ShieldCheckmark20Regular /> }]
       : []),
     ...(canReadUsers
       ? [{ path: '/users', label: 'User Management', icon: <PeopleTeam20Regular /> }]

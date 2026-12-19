@@ -3,6 +3,7 @@ package com.enterprise.tfx.limit.infrastructure;
 import com.enterprise.tfx.limit.domain.CounterpartyLimitEntity;
 import jakarta.persistence.QueryHint;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.jpa.repository.QueryHints;
@@ -19,7 +20,8 @@ import static jakarta.persistence.LockModeType.PESSIMISTIC_WRITE;
  * for fail-closed pre-trade limit checks.
  */
 @Repository
-public interface CounterpartyLimitRepository extends JpaRepository<CounterpartyLimitEntity, UUID> {
+public interface CounterpartyLimitRepository
+        extends JpaRepository<CounterpartyLimitEntity, UUID>, JpaSpecificationExecutor<CounterpartyLimitEntity> {
 
     /**
      * Find active limits for a counterparty ordered by tier descending (most specific first: 5=Product .. 1=Global).
@@ -41,4 +43,6 @@ public interface CounterpartyLimitRepository extends JpaRepository<CounterpartyL
      * Check if counterparty has any active limits.
      */
     boolean existsByCounterpartyIdAndStatus(UUID counterpartyId, CounterpartyLimitEntity.LimitStatus status);
+
+    boolean existsByCounterpartyIdAndTier(UUID counterpartyId, Integer tier);
 }

@@ -141,6 +141,14 @@ public class IdempotencyService {
         return repository.deleteExpiredRecords(clock.instant());
     }
 
+    @Transactional
+    public int purgeExpiredBatch(int batchSize) {
+        if (batchSize <= 0) {
+            throw new IllegalArgumentException("batchSize must be > 0");
+        }
+        return repository.deleteExpiredRecordsBatch(clock.instant(), batchSize);
+    }
+
     private <T> IdempotencyExecutionResult<T> resolveExisting(
             IdempotencyRecordEntity existing,
             String incomingRequestSha256,

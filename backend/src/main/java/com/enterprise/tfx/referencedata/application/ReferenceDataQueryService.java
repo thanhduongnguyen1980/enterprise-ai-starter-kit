@@ -26,11 +26,14 @@ import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
@@ -264,6 +267,32 @@ public class ReferenceDataQueryService {
                 cpty.getLegalName(),
                 cpty.getPartyType()
         );
+    }
+
+    public Map<UUID, CounterpartySpec> getCounterpartySpecsByIds(Collection<UUID> counterpartyIds) {
+        if (counterpartyIds == null || counterpartyIds.isEmpty()) {
+            return Map.of();
+        }
+        return counterpartyRepository.findByCounterpartyIdIn(counterpartyIds).stream()
+                .collect(Collectors.toMap(
+                        CounterpartyEntity::getCounterpartyId,
+                        cpty -> new CounterpartySpec(
+                                cpty.getCounterpartyId(),
+                                cpty.getCode(),
+                                cpty.getLegalName(),
+                                cpty.getPartyType()
+                        )
+                ));
+    }
+
+    public boolean isCurrencyActive(String currencyCode) {
+        if (currencyCode == null || currencyCode.isBlank()) {
+            return false;
+        }
+        String normalized = currencyCode.trim().toUpperCase(Locale.ROOT);
+        return currencyRepository.findById(normalized)
+                .map(CurrencyEntity::isActive)
+                .orElse(false);
     }
 
     public void validateSpotValueDate(

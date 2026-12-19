@@ -3,7 +3,7 @@
 - **Status:** `Approved` *(Companion SSOT to [ADR-0007](../architecture/adr/ADR-0007-dynamic-rbac-permission-governance.md); `DEC-RBAC-01..05` Approved `2026-12-16`)*
 - **Date:** `2026-12-16`
 - **Owner:** `Banking Security Architect / Principal Software Architect`
-- **State Label:** `[TARGET]`
+- **State Label:** `[CURRENT — 28 Active Permissions (V3 + V13); ROLE_CHANGE_APPROVE Reserved Inactive]`
 - **Compliance Alignment:** `ISO/IEC 27001`, `NHNN Information Security & FX Controls`, `docs/security/security-baseline.md`, `docs/domain/fx-spot-brd.md`.
 
 ---
@@ -20,7 +20,8 @@ The permission catalog is anchored to seven canonical TFX business and security 
 | `SESSION` | `auth` | Cross-user active session inspection and administrative session revocation (self-session management requires only `isAuthenticated()`) | Phase 1 (`[CURRENT]`) |
 | `REF_DATA` | `referencedata` *(Phase 2)* | Master reference data: currencies, currency pairs, trading books, counterparties, holiday calendars | Phase 2 (`[TARGET]`) |
 | `BOOK_STP` | `referencedata` *(Phase 2)* | Book-level Straight-Through Processing (STP) enablement and maximum VND threshold configuration (`ADR-0003`) | Phase 2 (`[TARGET]`) |
-| `FX_DEAL` | `fxdeal` *(Phase 3)* | FX Spot deal capture, edit, submit, 4-eyes approve/reject, cancel, blotter search, and contractual cashflows | Phase 3 (`[TARGET]`) |
+| `FX_DEAL` | `fxdeal` *(Phase 3)* | FX Spot deal capture, edit, submit, 4-eyes approve/reject, cancel, blotter search, and contractual cashflows | Phase 3 (`[CURRENT]`) |
+| `LIMIT` | `limit` *(Wave 2B)* | Counterparty credit limit tiers, live utilization inspection, and immutable breach audit trail (`LIMIT_READ`, `LIMIT_UPDATE` via `V13`) | Wave 2B (`[CURRENT]`) |
 
 ---
 
@@ -38,6 +39,7 @@ Not every Resource × Action pair is valid or safe in a banking system. The tabl
 | **`REF_DATA`** | `REF_DATA_READ` | *(Covered by `REF_DATA_READ` — books scoped by desk when FO; master tables org-wide)* | `REF_DATA_CREATE` *(Phase 2+)* | `REF_DATA_UPDATE` *(Phase 2+; includes deactivate)* | **PROHIBITED** *(master data deactivated, never hard-deleted due to deal/audit FK references)* | *(Reserved for Wave 2+ RefData 4-eyes if required)* | *(No coarse `ADMIN`)* |
 | **`BOOK_STP`** | *(Covered by `REF_DATA_READ` on `/books`)* | *(Not needed)* | **PROHIBITED** *(STP config is attribute of Book)* | `BOOK_STP_UPDATE` *(replaces `BOOK_STP_ADMIN`)* | **PROHIBITED** | *(Optional future 4-eyes)* | *(Decomposed into `BOOK_STP_UPDATE`)* |
 | **`FX_DEAL`** | `FX_DEAL_READ` *(Desk-scoped)* | `FX_DEAL_GLOBAL_READ` *(Cross-desk)* | `FX_DEAL_CREATE` | `FX_DEAL_UPDATE` *(DRAFT only)* | `FX_DEAL_CANCEL` *(pre-booked)* & `FX_DEAL_CANCEL_BOOKED` *(post-booked)*; **`DELETE` PROHIBITED** | `FX_DEAL_APPROVE` *(covers Approve & Reject under 4-eyes)* | `FX_DEAL_SUBMIT` *(distinct Maker transition from DRAFT -> PENDING_APPROVAL/STP)* |
+| **`LIMIT`** | `LIMIT_READ` *(Limits, utilizations & breach events)* | *(Covered by `LIMIT_READ` — org-wide risk view)* | *(Covered by `LIMIT_UPDATE` — `POST /api/v1/limits`)* | `LIMIT_UPDATE` *(`MO_RISK` only; deactivate instead of hard-delete)* | **PROHIBITED** *(limits deactivated via `status=INACTIVE`; breach events immutable)* | *(Future override workflow)* | *(Decomposed — no coarse `ADMIN`)* |
 
 ### 2.2 Redundant & Overlapping Permissions Eliminated
 - **`USER_ADMIN` (Legacy Phase 1):** Previously overlapped user creation, profile editing, desk assignment, role assignment, locking/unlocking, and password resets. Decomposed into 5 explicit permissions so Helpdesk (`USER_PASSWORD_RESET`) or User Onboarding (`USER_CREATE`, `USER_UPDATE`) never automatically gains privilege-escalation power (`USER_ROLE_ASSIGN`).

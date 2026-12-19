@@ -11,7 +11,7 @@
 |---|---|---|---|---|---|---|
 | **`common`** | Internal (`security -> api -> observability`, `config`, `idempotency`, `outbox`) | **FORBIDDEN** | **FORBIDDEN** | **FORBIDDEN** | **FORBIDDEN** | **FORBIDDEN** |
 | **`audit`** | **ALLOWED** (`common.api`, `common.observability`) | Self (flat) | **FORBIDDEN** | **FORBIDDEN** *(main & test)* | **FORBIDDEN** | **FORBIDDEN** |
-| **`limit`** | **ALLOWED** *(common)* | **FORBIDDEN** | Self (port + `domain/` + `infrastructure/`) | **FORBIDDEN** | **ALLOWED** *(public `ReferenceDataQueryService` ONLY via `ReferenceDataAdapter`)* | **FORBIDDEN** |
+| **`limit`** | **ALLOWED** *(common)* | **ALLOWED** *(public `AuditEventPublisher`, `AuditEventRecord` ONLY)* | Self (4 layers: `api`, `application`, `domain`, `infrastructure` + port) | **FORBIDDEN** | **ALLOWED** *(public `ReferenceDataQueryService` & `CounterpartySpec` ONLY via `ReferenceDataAdapter`)* | **FORBIDDEN** |
 | **`auth`** | **ALLOWED** (`common.*`, implements `DeskLookupPort`) | **ALLOWED** *(public `AuditEventPublisher`, `AuditEventRecord` ONLY)* | **FORBIDDEN** | Self (4 layers) | **FORBIDDEN** | **FORBIDDEN** |
 | **`referencedata`** | **ALLOWED** (`common.*`, `DeskLookupPort`, `DeskScopeGuard`, `OutboxEventWriter`) | **ALLOWED** *(public `AuditEventPublisher` ONLY)* | **FORBIDDEN** | **FORBIDDEN** *(use `CurrentUserProvider` / `DeskLookupPort`)* | Self (4 layers) | **FORBIDDEN** |
 | **`fxdeal`** | **ALLOWED** (`common.*`, `IdempotencyService`, `OutboxEventWriter`, `DeskScopeGuard`) | **ALLOWED** *(public `AuditEventPublisher` ONLY)* | **ALLOWED** *(public `PreTradeLimitPort` ONLY)* | **FORBIDDEN** *(use `CurrentUserProvider`)* | **ALLOWED** *(public `ReferenceDataQueryService` & spec records ONLY)* | Self (4 layers) |
@@ -42,6 +42,7 @@
 | **`features/roles/`** | **ALLOWED** | **ALLOWED** | **ALLOWED** | **FORBIDDEN** | **ALLOWED** *(`useAuth`)* | **FORBIDDEN** | Self | **ALLOWED** *(`AuditEventsTable`)* |
 | **`features/referencedata/`** | **ALLOWED** | **ALLOWED** | **ALLOWED** | **FORBIDDEN** | **ALLOWED** *(`useAuth`)* | **FORBIDDEN** | **FORBIDDEN** | **FORBIDDEN** |
 | **`features/fxdeals/`** | **ALLOWED** | **ALLOWED** | **ALLOWED** | **FORBIDDEN** | **ALLOWED** *(`useAuth`)* | **FORBIDDEN** | **FORBIDDEN** | **FORBIDDEN** *(may import `features/referencedata/api` & `types`)* |
+| **`features/limits/`** | **ALLOWED** | **ALLOWED** | **ALLOWED** | **FORBIDDEN** | **ALLOWED** *(`useAuth`)* | **FORBIDDEN** | **FORBIDDEN** | **FORBIDDEN** *(may import `features/referencedata/api` & `types`)* |
 | **`features/audit/`** | **ALLOWED** | **ALLOWED** | **ALLOWED** | **FORBIDDEN** | **FORBIDDEN** | **FORBIDDEN** | **FORBIDDEN** | Self |
 | **`ui-playground/`** *(DEV-only)* | **FORBIDDEN** | **ALLOWED** | **ALLOWED** | **FORBIDDEN** | **FORBIDDEN** | **FORBIDDEN** | **FORBIDDEN** | **FORBIDDEN** |
 

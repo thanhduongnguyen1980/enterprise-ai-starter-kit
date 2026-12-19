@@ -85,6 +85,25 @@ tfx:
   features:
     limit-check:
       enabled: true
+  scheduling:
+    enabled: ${TFX_SCHEDULING_ENABLED:true}
+  idempotency:
+    purge:
+      enabled: ${TFX_IDEMPOTENCY_PURGE_ENABLED:true}
+      fixed-delay: ${TFX_IDEMPOTENCY_PURGE_FIXED_DELAY:PT15M}
+      initial-delay: ${TFX_IDEMPOTENCY_PURGE_INITIAL_DELAY:PT1M}
+      batch-size: ${TFX_IDEMPOTENCY_PURGE_BATCH_SIZE:500}
+      max-batches-per-run: ${TFX_IDEMPOTENCY_PURGE_MAX_BATCHES:20}
+  outbox:
+    relay:
+      enabled: ${TFX_OUTBOX_RELAY_ENABLED:false}
+      mode: ${TFX_OUTBOX_RELAY_MODE:PUBLISH}
+      fixed-delay: ${TFX_OUTBOX_RELAY_FIXED_DELAY:PT10S}
+      initial-delay: ${TFX_OUTBOX_RELAY_INITIAL_DELAY:PT30S}
+      batch-size: ${TFX_OUTBOX_RELAY_BATCH_SIZE:50}
+      max-retries: ${TFX_OUTBOX_RELAY_MAX_RETRIES:5}
+      base-backoff: ${TFX_OUTBOX_RELAY_BASE_BACKOFF:PT5S}
+      max-backoff: ${TFX_OUTBOX_RELAY_MAX_BACKOFF:PT15M}
   security:
     cors:
       allowed-origins: ${TFX_CORS_ALLOWED_ORIGINS:http://localhost:5173}

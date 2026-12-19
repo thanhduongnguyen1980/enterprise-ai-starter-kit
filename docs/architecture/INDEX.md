@@ -2,7 +2,7 @@
 
 > Consult before changing system boundaries, API contracts, data ownership, or non-functional properties.
 
-- **Current Delivery Status (`[CURRENT]`):** **Phase 1 + User Management (`V2`) + Dynamic RBAC (`ADR-0007` / `V3`, Option T1) + CI/CD Hardening (SCA/SAST/SpotBugs) + Frontend Fluent 2 & Tailwind v4 UI Completed**. See [../SESSION_HANDOFF.md](../SESSION_HANDOFF.md).
+- **Current Delivery Status (`[CURRENT]`):** **Phases 1–4 + Wave 2B Counterparty Limit Engine & Management API/UI (`V1..V13`) + Wave 3A Scheduled Idempotency Purge & Outbox Relay (`common/idempotency`, `common/outbox`, relay disabled by default), Dynamic RBAC (`ADR-0007` Model 1), `desks` Ownership (`ADR-0008`), `BigDecimal` End-to-End String Contract, CI/CD Hardening & Fluent 2 + Tailwind v4 UI Completed**. See [../SESSION_HANDOFF.md](../SESSION_HANDOFF.md).
 - **Module & Layer Dependency Matrix (`[CURRENT]`):** [module-dependency-matrix.md](./module-dependency-matrix.md) *(enforced by `ArchitectureBoundaryTest`)*
 - **Open Decisions Tracker:** [open-decisions.md](./open-decisions.md)
 - **Templates:** [ADR-TEMPLATE.md](./ADR-TEMPLATE.md) | [NFR-TEMPLATE.md](./NFR-TEMPLATE.md)

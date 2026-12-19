@@ -10,6 +10,7 @@ export function useNavigationPermissions() {
 
   const canReadFxDeals = hasAuthority('FX_DEAL_READ') || hasAuthority('FX_DEAL_GLOBAL_READ');
   const canReadRefData = hasAuthority('REF_DATA_READ');
+  const canReadLimits = hasAuthority('LIMIT_READ');
   const canReadUsers = hasAuthority('USER_READ');
   const canReadRoles = hasAuthority('ROLE_READ');
   const mustChangePassword = user?.mustChangePassword ?? false;
@@ -17,6 +18,7 @@ export function useNavigationPermissions() {
   return {
     canReadFxDeals,
     canReadRefData,
+    canReadLimits,
     canReadUsers,
     canReadRoles,
     mustChangePassword,

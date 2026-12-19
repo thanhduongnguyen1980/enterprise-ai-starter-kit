@@ -678,6 +678,76 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/limits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List counterparty credit limits with live utilization snapshot (LIMIT_READ required) */
+        get: operations["listCounterpartyLimits"];
+        put?: never;
+        /** Create a counterparty credit limit tier (LIMIT_UPDATE required) */
+        post: operations["createCounterpartyLimit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/limits/utilizations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List deal-level counterparty limit utilizations (LIMIT_READ required) */
+        get: operations["listLimitUtilizations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/limits/breach-events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List immutable counterparty limit breach audit events (LIMIT_READ required) */
+        get: operations["listLimitBreachEvents"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/limits/{limitId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get counterparty credit limit details with live utilization (LIMIT_READ required) */
+        get: operations["getCounterpartyLimit"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update or deactivate a counterparty credit limit (LIMIT_UPDATE required) */
+        patch: operations["updateCounterpartyLimit"];
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1311,6 +1381,120 @@ export interface components {
         };
         AuditEventPageResponse: {
             items: components["schemas"]["AuditEventResponse"][];
+            page: number;
+            size: number;
+            /** Format: int64 */
+            totalElements: number;
+            totalPages: number;
+        };
+        /** @enum {string} */
+        LimitStatus: "ACTIVE" | "INACTIVE";
+        /** @enum {string} */
+        LimitUtilizationStatus: "RESERVED" | "CONSUMED" | "RELEASED";
+        /** @enum {string} */
+        LimitBreachType: "EXCEEDED" | "WARNING" | "OVERRIDE" | "UNAVAILABLE";
+        CounterpartyLimitResponse: {
+            /** Format: uuid */
+            limitId: string;
+            /** Format: uuid */
+            counterpartyId: string;
+            counterpartyCode?: string | null;
+            counterpartyLegalName?: string | null;
+            tier: number;
+            limitCurrency: string;
+            limitAmountVnd: components["schemas"]["MonetaryAmount"];
+            /** @example 80.00 */
+            warningThresholdPct: string;
+            status: components["schemas"]["LimitStatus"];
+            reservedAmountVnd: components["schemas"]["MonetaryAmount"];
+            consumedAmountVnd: components["schemas"]["MonetaryAmount"];
+            availableAmountVnd: components["schemas"]["MonetaryAmount"];
+            /** @example 25.50 */
+            utilizationPct: string;
+            /** Format: int64 */
+            version: number;
+            /** Format: date-time */
+            createdAtUtc: string;
+            /** Format: date-time */
+            updatedAtUtc: string;
+        };
+        CounterpartyLimitPageResponse: {
+            items: components["schemas"]["CounterpartyLimitResponse"][];
+            page: number;
+            size: number;
+            /** Format: int64 */
+            totalElements: number;
+            totalPages: number;
+        };
+        CreateCounterpartyLimitRequest: {
+            /** Format: uuid */
+            counterpartyId: string;
+            tier: number;
+            limitCurrency: string;
+            limitAmountVnd: components["schemas"]["MonetaryAmount"];
+            /** @example 80.00 */
+            warningThresholdPct: string;
+            status?: components["schemas"]["LimitStatus"];
+            reason: string;
+        };
+        UpdateCounterpartyLimitRequest: {
+            limitAmountVnd: components["schemas"]["MonetaryAmount"];
+            /** @example 80.00 */
+            warningThresholdPct: string;
+            status: components["schemas"]["LimitStatus"];
+            /** Format: int64 */
+            expectedVersion: number;
+            reason: string;
+        };
+        LimitUtilizationResponse: {
+            /** Format: uuid */
+            utilizationId: string;
+            /** Format: uuid */
+            counterpartyId: string;
+            counterpartyCode?: string | null;
+            counterpartyLegalName?: string | null;
+            /** Format: uuid */
+            dealId: string;
+            reservedAmountVnd: components["schemas"]["MonetaryAmount"];
+            consumedAmountVnd: components["schemas"]["MonetaryAmount"];
+            status: components["schemas"]["LimitUtilizationStatus"];
+            /** Format: int64 */
+            version: number;
+            /** Format: date-time */
+            createdAtUtc: string;
+            /** Format: date-time */
+            updatedAtUtc: string;
+        };
+        LimitUtilizationPageResponse: {
+            items: components["schemas"]["LimitUtilizationResponse"][];
+            page: number;
+            size: number;
+            /** Format: int64 */
+            totalElements: number;
+            totalPages: number;
+        };
+        LimitBreachEventResponse: {
+            /** Format: uuid */
+            breachId: string;
+            /** Format: uuid */
+            counterpartyId: string;
+            counterpartyCode?: string | null;
+            counterpartyLegalName?: string | null;
+            /** Format: uuid */
+            dealId: string;
+            breachType: components["schemas"]["LimitBreachType"];
+            requestedAmountVnd: components["schemas"]["MonetaryAmount"];
+            availableLimitVnd: components["schemas"]["MonetaryAmount"];
+            currentUtilizationVnd: components["schemas"]["MonetaryAmount"];
+            limitAmountVnd: components["schemas"]["MonetaryAmount"];
+            /** Format: uuid */
+            overrideUserId?: string | null;
+            overrideReason?: string | null;
+            /** Format: date-time */
+            occurredAtUtc: string;
+        };
+        LimitBreachEventPageResponse: {
+            items: components["schemas"]["LimitBreachEventResponse"][];
             page: number;
             size: number;
             /** Format: int64 */
@@ -2835,6 +3019,177 @@ export interface operations {
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+        };
+    };
+    listCounterpartyLimits: {
+        parameters: {
+            query?: {
+                counterpartyId?: string;
+                status?: components["schemas"]["LimitStatus"];
+                tier?: number;
+                page?: components["parameters"]["PageParam"];
+                size?: components["parameters"]["SizeParam"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paginated counterparty credit limits */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CounterpartyLimitPageResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    createCounterpartyLimit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateCounterpartyLimitRequest"];
+            };
+        };
+        responses: {
+            /** @description Counterparty limit created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CounterpartyLimitResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["UnprocessableEntity"];
+        };
+    };
+    listLimitUtilizations: {
+        parameters: {
+            query?: {
+                counterpartyId?: string;
+                status?: components["schemas"]["LimitUtilizationStatus"];
+                page?: components["parameters"]["PageParam"];
+                size?: components["parameters"]["SizeParam"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paginated limit utilizations */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LimitUtilizationPageResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    listLimitBreachEvents: {
+        parameters: {
+            query?: {
+                counterpartyId?: string;
+                breachType?: components["schemas"]["LimitBreachType"];
+                page?: components["parameters"]["PageParam"];
+                size?: components["parameters"]["SizeParam"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paginated immutable limit breach events */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LimitBreachEventPageResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    getCounterpartyLimit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                limitId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Counterparty credit limit detail */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CounterpartyLimitResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    updateCounterpartyLimit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                limitId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateCounterpartyLimitRequest"];
+            };
+        };
+        responses: {
+            /** @description Counterparty limit updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CounterpartyLimitResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["UnprocessableEntity"];
         };
     };
 }

@@ -265,4 +265,23 @@ class IdempotencyServiceTest {
                     assertThat(de.getErrorCode()).isEqualTo(CommonErrorCode.VALIDATION_ERROR);
                 });
     }
+
+    @Test
+    void purgesExpiredRecordsBatchWithCurrentUtcClock() {
+        when(repository.deleteExpiredRecordsBatch(NOW, 250)).thenReturn(17);
+
+        int deleted = service.purgeExpiredBatch(250);
+
+        assertThat(deleted).isEqualTo(17);
+        verify(repository).deleteExpiredRecordsBatch(NOW, 250);
+    }
+
+    @Test
+    void rejectsNonPositiveBatchSizeOnPurgeExpiredBatch() {
+        assertThatThrownBy(() -> service.purgeExpiredBatch(0))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> service.purgeExpiredBatch(-5))
+                .isInstanceOf(IllegalArgumentException.class);
+        verify(repository, never()).deleteExpiredRecordsBatch(any(), any(Integer.class));
+    }
 }

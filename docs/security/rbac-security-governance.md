@@ -3,7 +3,7 @@
 - **Status:** `Approved` *(Companion SSOT to [ADR-0007](../architecture/adr/ADR-0007-dynamic-rbac-permission-governance.md) & [RBAC Permission Catalog](./rbac-permission-catalog.md); `DEC-RBAC-01..05` Approved `2026-12-16`)*
 - **Date:** `2026-12-16`
 - **Owner:** `Banking Security Architect / Principal Software Architect`
-- **State Label:** `[TARGET]`
+- **State Label:** `[CURRENT — Model 1 Implemented; Model 2 Maker-Checker TARGET before Staging/Prod]`
 - **Compliance Alignment:** `ISO/IEC 27001`, `NHNN Information Security & FX Controls`, `docs/security/security-baseline.md`, `docs/security/threat-model-mvp.md`.
 
 ---
@@ -142,7 +142,7 @@ All RBAC events write to existing append-only `audit_events` (`V1`, protected by
 
 ### Explicit Limitations of Current Architecture (`[CURRENT]` — Must Be Resolved Before Production)
 1. **Single-Admin Trust Ceiling (Model 1):** Cannot enforce 4-eyes approval on RBAC changes until Model 2 is implemented (`DEC-RBAC-05`).
-2. **Least-Privilege DB Runtime Role (`DEC-03` / `OD-14`):** `application.yml` requires `${TFX_DB_URL}`, `${TFX_DB_USERNAME}`, `${TFX_DB_PASSWORD}` with zero fallback to `neondb_owner`. `V8` + `V9` + `V10` enforce least-privilege grants for `tfx_app` (including immutable append-only triggers on `audit_events`, `trade_events`, and `limit_breach_events`). Live Neon verification of `tfx_app` remains required before Staging/Prod.
+2. **Least-Privilege DB Runtime Role (`DEC-03` / `OD-14`):** `application.yml` requires `${TFX_DB_URL}`, `${TFX_DB_USERNAME}`, `${TFX_DB_PASSWORD}` with zero fallback to `neondb_owner`. `V8` + `V9` + `V12` enforce least-privilege grants for `tfx_app` (including immutable append-only triggers on `audit_events`, `trade_events`, and `limit_breach_events`). Live Neon verification of `tfx_app` remains required before Staging/Prod.
 3. **JWT Signing Key Fail-Fast (`RSK-02`):** `application.yml` defaults `allow-ephemeral-keys: false` so Staging/Production fail fast if `TFX_JWT_*_KEY_PEM` is unset; ephemeral RSA keypairs are allowed only in `local`/`test` profiles.
 4. **Real-PostgreSQL Integration Tests (`RSK-01`):** `testcontainers` PostgreSQL (`1.21.1`) is available in `backend/pom.xml` (`test` scope) and executes when Docker is available (`@Testcontainers(disabledWithoutDocker = true)`).
 5. **Distributed Cache / Multi-Service Extraction Note:** In the current Modular Monolith, `SessionStatusChecker` runs in-process against PostgreSQL on every request, guaranteeing zero stale JWT permissions after revocation. If a future wave extracts a separate microservice without shared `user_sessions` DB access, an event-driven session revocation cache or shorter JWT TTL + introspection endpoint will be required.

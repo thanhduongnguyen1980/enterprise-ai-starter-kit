@@ -27,6 +27,23 @@ public interface OutboxEventRepository extends JpaRepository<OutboxEventEntity, 
         return findByStatusReady(OutboxStatus.PENDING, now, pageable);
     }
 
+    @Query(
+            value = """
+                    SELECT *
+                    FROM outbox_events
+                    WHERE status = 'PENDING'
+                      AND available_at_utc <= :nowUtc
+                    ORDER BY available_at_utc ASC, occurred_at_utc ASC
+                    LIMIT :batchSize
+                    FOR UPDATE SKIP LOCKED
+                    """,
+            nativeQuery = true
+    )
+    List<OutboxEventEntity> claimPendingBatch(
+            @Param("nowUtc") Instant nowUtc,
+            @Param("batchSize") int batchSize
+    );
+
     List<OutboxEventEntity> findByAggregateTypeAndAggregateIdOrderByOccurredAtUtcAsc(
             String aggregateType,
             UUID aggregateId

@@ -12,7 +12,7 @@ Chạy trực tiếp từ thư mục gốc repository (`d:\enterprise-ai-starter
 |---|---|---|
 | **Chạy test tuần tự cả BE + FE (offline)** | `.\mvnw.cmd -B -o test` | Chạy `backend` (JUnit 5 + `@WebMvcTest`) trước, xong mới chạy `frontend` (`typecheck` -> `lint` -> `vitest run`) |
 | **Build & đóng gói cả BE + FE (offline)** | `.\mvnw.cmd -B -o package` | Chạy test + đóng gói JAR Spring Boot & bundle Vite/Tailwind CSS (`frontend/dist`) |
-| **Chỉ test Backend** | `.\mvnw.cmd -B -o -pl backend test` | Biên dịch Java 17 & chạy 64 unit/slice/boundary tests (bao gồm `ArchitectureBoundaryTest` & `RepositoryJpqlContractTest`) |
+| **Chỉ test Backend** | `.\mvnw.cmd -B -o -pl backend test` | Biên dịch Java 17 & chạy 138 unit/slice/boundary tests (1 Testcontainers IT tự skip khi không có Docker) |
 | **Chỉ test 1 class Backend** | `.\mvnw.cmd -B -o -pl backend test "-Dtest=AuthControllerTest"` | Kiểm chứng hẹp nhanh |
 | **Chỉ test Frontend** | `.\mvnw.cmd -B -o -pl frontend test` | Chạy tuần tự `npm run typecheck` -> `npm run lint` -> `npm run test` |
 | **Chỉ build Frontend** | `.\mvnw.cmd -B -o -pl frontend package -DskipTests` | Chạy `tsc --noEmit && vite build` |
@@ -98,6 +98,7 @@ Chạy trực tiếp từ thư mục gốc repository (`d:\enterprise-ai-starter
 | **TC-20** | **Wave 2B: Limit Engine - Limit Exceeded** | `trader_hcm01` tạo deal vượt limit counterparty (VD: CPTY_CORP_VN1 10B VND) -> **Submit** | Trả `422 LIMIT_EXCEEDED` RFC 7807; `limit_breach_events` ghi `EXCEEDED`; deal không chuyển `PENDING_APPROVAL`. |
 | **TC-21** | **Wave 2B: Limit Engine - Warning Threshold** | `trader_hcm01` tạo deal gần ngưỡng warning (80%) -> **Submit** | Deal vẫn chuyển `PENDING_APPROVAL` thành công; `limit_breach_events` ghi `WARNING`; `limitCheckStatus=RESERVED`. |
 | **TC-22** | **Wave 2B: Limit Engine - Auto-Book STP** | Config book `STP_AUTO` + deal trong limit -> `trader_hcm01` **Submit** | Deal tự `BOOKED` (`STP_AUTO`); `limitCheckStatus=CONSUMED` (reserve + consume trong cùng txn); 2 cashflows. |
+| **TC-23** | **Wave 2B: Limits Management UI (`/limits`)** | Đăng nhập `risk_mo01` (`LIMIT_READ`, `LIMIT_UPDATE`) -> mở `/limits` -> tạo/sửa limit có lý do -> kiểm tra tab `Utilizations` & `Breach Events`; sau đó đăng nhập `auditor01` (`LIMIT_READ` only) | `risk_mo01` tạo/cập nhật limit thành công (version tăng, số tiền dạng string decimal); `auditor01` chỉ xem read-only, không có nút `New Credit Limit` / `Edit`. |
 
 ---
 
