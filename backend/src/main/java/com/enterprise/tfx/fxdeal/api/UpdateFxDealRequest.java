@@ -6,6 +6,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+import jakarta.validation.constraints.Digits;
 import java.time.LocalDate;
 import java.util.UUID;
 
@@ -24,11 +25,11 @@ public record UpdateFxDealRequest(
         FxDirection direction,
 
         @NotBlank(message = "baseAmount is required")
-        @Pattern(regexp = "^[0-9]+(\\.[0-9]{1,4})?$", message = "baseAmount must be a non-negative decimal string with up to 4 decimals")
+        @Digits(integer = 15, fraction = 4, message = "baseAmount must have at most 15 integer digits and 4 fractional digits")
         String baseAmount,
 
         @NotBlank(message = "dealRate is required")
-        @Pattern(regexp = "^[0-9]+(\\.[0-9]{1,6})?$", message = "dealRate must be a positive decimal string with up to 6 decimals")
+        @Digits(integer = 13, fraction = 6, message = "dealRate must have at most 13 integer digits and 6 fractional digits")
         String dealRate,
 
         @NotNull(message = "valueDate is required")

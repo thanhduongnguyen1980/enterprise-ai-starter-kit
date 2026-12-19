@@ -63,13 +63,13 @@ export function UserManagementPanel() {
   const tableStyles = useFlatTableStyles();
   const { user, hasAuthority } = useAuth();
   const canCreateUser = hasAuthority('USER_CREATE');
-  const canAdmin =
-    canCreateUser ||
-    hasAuthority('USER_UPDATE') ||
-    hasAuthority('USER_ROLE_ASSIGN') ||
-    hasAuthority('USER_LOCK') ||
-    hasAuthority('USER_PASSWORD_RESET');
+  const canUpdateUser = hasAuthority('USER_UPDATE');
+  const canAssignRoles = hasAuthority('USER_ROLE_ASSIGN');
+  const canLockUser = hasAuthority('USER_LOCK');
+  const canResetPassword = hasAuthority('USER_PASSWORD_RESET');
+  const canAdmin = canCreateUser || canUpdateUser || canAssignRoles || canLockUser || canResetPassword;
   const canRevokeSessions = hasAuthority('SESSION_REVOKE');
+  const canViewAudit = hasAuthority('AUDIT_READ');
 
   const [queryInput, setQueryInput] = useState('');
   const [appliedQuery, setAppliedQuery] = useState('');
@@ -475,6 +475,11 @@ export function UserManagementPanel() {
           roles={roles}
           desks={desks}
           canAdmin={canAdmin}
+          canUpdateUser={canUpdateUser}
+          canAssignRoles={canAssignRoles}
+          canLockUser={canLockUser}
+          canResetPassword={canResetPassword}
+          canViewAudit={canViewAudit}
           canRevokeSessions={canRevokeSessions}
           currentUserId={user.userId}
           onMutated={() => void reloadUsers()}

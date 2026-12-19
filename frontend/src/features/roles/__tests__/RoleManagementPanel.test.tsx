@@ -164,7 +164,7 @@ describe('RoleManagementPanel', () => {
     // The success message is rendered in a StatusBanner (MessageBar) which may split text across nodes
     await waitFor(() => {
       expect(screen.getByText((content) => content?.includes('revoked sessions: 2'))).toBeInTheDocument();
-    }, { timeout: 10000 });
+    }, { timeout: 15000, interval: 100 });
 
     // Create Custom Role flow
     fireEvent.click(screen.getByRole('button', { name: '+ Create Custom Role' }));

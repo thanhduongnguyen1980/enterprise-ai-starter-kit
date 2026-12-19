@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { toProblemDetail, type ProblemDetailPayload } from '../../../lib/problemDetailMapper';
 import type {
   BookItem,
@@ -39,8 +39,14 @@ export function useReferenceData(options: UseReferenceDataOptions = {}) {
   const [cptyLoading, setCptyLoading] = useState(false);
   const [error, setError] = useState<ProblemDetailPayload | null>(null);
 
+  // Track if initial load has completed to prevent reload loops
+  const initialLoadRef = useRef(false);
+
   // Load core reference data (currencies, pairs, books, holidays) once on mount
   const loadCoreData = useCallback(async () => {
+    // Prevent multiple concurrent loads
+    if (initialLoadRef.current && loading) return;
+    
     setLoading(true);
     setError(null);
     try {
@@ -54,6 +60,7 @@ export function useReferenceData(options: UseReferenceDataOptions = {}) {
       setCurrencyPairs(pairList);
       setBooks(bookList);
       setHolidays(holidayList);
+      initialLoadRef.current = true;
     } catch (err) {
       setError(
         toProblemDetail(

@@ -71,6 +71,26 @@ export function FxDealDetailDrawer({
   const [reasonText, setReasonText] = useState('');
   const [error, setError] = useState<ProblemDetailPayload | null>(null);
 
+  // FEAT-011: Idempotency-Key persistence per action
+  const [idempotencyKeys, setIdempotencyKeys] = useState<Record<string, string>>({});
+
+  function getIdempotencyKey(action: string): string {
+    if (!idempotencyKeys[action]) {
+      const newKey = generateIdempotencyKey();
+      setIdempotencyKeys((prev) => ({ ...prev, [action]: newKey }));
+      return newKey;
+    }
+    return idempotencyKeys[action];
+  }
+
+  function clearIdempotencyKey(action: string) {
+    setIdempotencyKeys((prev) => {
+      const next = { ...prev };
+      delete next[action];
+      return next;
+    });
+  }
+
   useEffect(() => {
     const controller = new AbortController();
     setLoading(true);
@@ -121,9 +141,10 @@ export function FxDealDetailDrawer({
       const updated = await submitFxDeal(
         deal.dealId,
         { expectedVersion: deal.version, reason: null },
-        generateIdempotencyKey(),
+        getIdempotencyKey('submit'),
       );
       setDeal(updated);
+      clearIdempotencyKey('submit');
       onMutated(
         updated,
         updated.tradeStatus === 'BOOKED'
@@ -152,9 +173,10 @@ export function FxDealDetailDrawer({
       const updated = await approveFxDeal(
         deal.dealId,
         { expectedVersion: deal.version, reason: null },
-        generateIdempotencyKey(),
+        getIdempotencyKey('approve'),
       );
       setDeal(updated);
+      clearIdempotencyKey('approve');
       onMutated(updated, `Deal ${updated.dealRef} approved and BOOKED (2 cashflows generated).`);
     } catch (err) {
       setError(
@@ -192,14 +214,15 @@ export function FxDealDetailDrawer({
           ? await rejectFxDeal(
               deal.dealId,
               { expectedVersion: deal.version, reason: trimmed },
-              generateIdempotencyKey(),
+              getIdempotencyKey('reject'),
             )
           : await cancelFxDeal(
               deal.dealId,
               { expectedVersion: deal.version, reason: trimmed },
-              generateIdempotencyKey(),
+              getIdempotencyKey('cancel'),
             );
       setDeal(updated);
+      clearIdempotencyKey(reasonMode);
       setReasonMode(null);
       setReasonText('');
       onMutated(

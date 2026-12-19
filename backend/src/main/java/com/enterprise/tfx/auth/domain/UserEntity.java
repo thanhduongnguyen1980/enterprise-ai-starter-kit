@@ -1,5 +1,6 @@
 package com.enterprise.tfx.auth.domain;
 
+import com.enterprise.tfx.auth.domain.PermissionCatalog;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -8,6 +9,7 @@ import jakarta.persistence.FetchType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.JoinTable;
+import jakarta.persistence.LockModeType;
 import jakarta.persistence.ManyToMany;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
@@ -139,10 +141,33 @@ public class UserEntity {
         if (isPermanentlyLocked()) {
             return true;
         }
-        return lockedUntilUtc != null && now.isBefore(lockedUntilUtc);
+        if (lockedUntilUtc != null && now.isBefore(lockedUntilUtc)) {
+            return true;
+        }
+        // Lockout has expired - clear it automatically
+        if (lockedUntilUtc != null && !now.isBefore(lockedUntilUtc)) {
+            clearExpiredLockout(now);
+        }
+        return false;
+    }
+
+    /**
+     * Clears expired temporary lockout status.
+     * Should be called before authentication checks to ensure expired lockouts are cleared.
+     */
+    public void clearExpiredLockout(Instant now) {
+        if (lockedUntilUtc != null && !now.isBefore(lockedUntilUtc)) {
+            this.failedLoginAttempts = 0;
+            this.lockedUntilUtc = null;
+            this.status = UserStatus.ACTIVE;
+            this.updatedAtUtc = now;
+        }
     }
 
     public UserLockType resolveLockTypeAt(Instant now) {
+        // Clear expired lockout first
+        clearExpiredLockout(now);
+        
         if (isPermanentlyLocked()) {
             return UserLockType.PERMANENT_ADMIN;
         }
@@ -224,13 +249,8 @@ public class UserEntity {
      * @return true if this failure caused the account to become locked.
      */
     public boolean recordFailedLogin(Instant now, int maxAttempts, Duration lockDuration) {
-        if (lockedUntilUtc != null && !now.isBefore(lockedUntilUtc)) {
-            this.failedLoginAttempts = 0;
-            this.lockedUntilUtc = null;
-            this.status = UserStatus.ACTIVE;
-        } else if (failedLoginAttempts > 0 && updatedAtUtc != null && updatedAtUtc.plus(lockDuration).isBefore(now)) {
-            this.failedLoginAttempts = 0;
-        }
+        // Clear any expired lockout first
+        clearExpiredLockout(now);
 
         this.failedLoginAttempts++;
         this.updatedAtUtc = now;
@@ -280,9 +300,11 @@ public class UserEntity {
                 .sorted()
                 .collect(Collectors.toCollection(LinkedHashSet::new));
 
-        // AUDITOR_REQUIRED_FLOOR: If user has AUDITOR role, ensure AUDIT_READ is present
-        // This is a safety floor - AUDITOR must always have AUDIT_READ
+        // AUDITOR_REQUIRED_FLOOR: If user has AUDITOR role, strip ALL write permissions
+        // This enforces read-only access for AUDITOR role per governance policy
         if (authorities.contains("AUDITOR")) {
+            authorities.removeAll(PermissionCatalog.ALL_WRITE_PERMISSIONS);
+            // Ensure AUDIT_READ is always present for AUDITOR
             authorities.add("AUDIT_READ");
         }
         return authorities;

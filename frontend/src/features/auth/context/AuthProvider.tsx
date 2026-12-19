@@ -191,8 +191,10 @@ export function AuthProvider({
   const logoutAll = useCallback(async (): Promise<void> => {
     try {
       await logoutAllApi();
+      // Only show success notice on true 204 (handled by apiFetch returning undefined)
       clearAuthState('All active sessions across your devices have been signed out.');
     } catch (error) {
+      // On error, clear auth state immediately but with error notice
       const notice = error instanceof ApiProblemError
         ? `Failed to sign out all sessions: ${error.problem.detail}`
         : 'Failed to sign out all sessions. Please try again.';
@@ -203,8 +205,16 @@ export function AuthProvider({
 
   const changePassword = useCallback(
     async (payload: ChangePasswordRequest): Promise<void> => {
-      await changePasswordApi(payload);
-      clearAuthState('Password changed successfully. Please sign in with your new password.');
+      try {
+        await changePasswordApi(payload);
+        clearAuthState('Password changed successfully. Please sign in with your new password.');
+      } catch (error) {
+        const notice = error instanceof ApiProblemError
+          ? `Failed to change password: ${error.problem.detail}`
+          : 'Failed to change password. Please try again.';
+        setSessionNotice(notice);
+        throw error;
+      }
     },
     [clearAuthState],
   );

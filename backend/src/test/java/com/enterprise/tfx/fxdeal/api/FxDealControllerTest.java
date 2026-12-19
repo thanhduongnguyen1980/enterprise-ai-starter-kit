@@ -140,6 +140,7 @@ class FxDealControllerTest {
                 "BUY", "USD", "VND", "1000000.00", "25000.000000", "25000000000", "25400.000000",
                 LocalDate.of(2026, 12, 17), LocalDate.of(2026, 12, 21), null,
                 UUID.randomUUID(), NOW, null, null, null, null, null, null, null,
+                UUID.randomUUID(), NOW,
                 List.of(), List.of(), List.of()
         );
         when(commandService.createDeal(any(), eq("11111111-2222-4333-8444-555555555555"), any()))

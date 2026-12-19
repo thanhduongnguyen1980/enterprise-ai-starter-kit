@@ -4,9 +4,9 @@
 
 - **Project:** Treasury FX Engine (`TFX`) — Base Package `com.enterprise.tfx` (`project-profile.yaml`)
 - **Last Updated:** `2026-12-19`
-- **Active Branch:** `fix/audit-p0-remediation` (branched from `main` @ `bc12f6f`; working tree has **uncommitted Batch 1 remediation** — not yet committed/pushed).
-- **Current Stage (`[CURRENT]`):** Phases 1–4 Complete (`V1..V9`, Auth Option A, Dynamic RBAC, Idempotency/Outbox, `ADR-0008`, Reference Data, FX Spot Deals, Fluent 2 UI) + **Batch 1 Critical Audit Remediation** (`V9` least-privilege reconciliation, JWT fail-fast, `@PreAuthorize` scanner fix, `RoleEntity` & `OutboxEventPayload` fixes, Dockerfile/scripts hardening) + **Phase 4 CI/CD Hardening** (OWASP Dependency Check SCA, CodeQL SAST Java/TypeScript, SpotBugs static analysis, `backend-ci-cd.yml` typo fix, PR triggers).
-- **Next Stages (`[TARGET]`):** Commit Batch 1 -> **Batch 2** (High/Medium Backend & Frontend fixes + regression tests) -> **Batch 3 (Doc Sync Only)** (sync `README.md`, `module-dependency-matrix.md`, `open-decisions.md` (`RSK-01`/`RSK-02`), `local-manual-test-guide.md`, `.agents/skills/frontend-patterns/references/testing.md` (`slate-*` contradiction)) -> Wave 2B (Pre-Trade Counterparty Limit Engine) -> Wave 3 (Outbox Relay + Settlement/ISO 20022).
+- **Active Branch:** `fix/audit-p0-remediation` (branched from `main` @ `bc12f6f`; working tree has **uncommitted Batch 1 remediation** + **Batch 2 frontend fixes** — not yet committed/pushed).
+- **Current Stage (`[CURRENT]`):** Phases 1–4 Complete (`V1..V9`, Auth Option A, Dynamic RBAC, Idempotency/Outbox, `ADR-0008`, Reference Data, FX Spot Deals, Fluent 2 UI) + **Batch 1 Critical Audit Remediation** (`V9` least-privilege reconciliation, JWT fail-fast, `@PreAuthorize` scanner fix, `RoleEntity` & `OutboxEventPayload` fixes, Dockerfile/scripts hardening) + **Phase 4 CI/CD Hardening** (OWASP Dependency Check SCA, CodeQL SAST Java/TypeScript, SpotBugs static analysis, `backend-ci-cd.yml` typo fix, PR triggers) + **Batch 2** (FEAT-005..014 implemented & tested) + **Batch 3 Documentation Sync** (README.md, module-dependency-matrix.md, open-decisions.md, local-manual-test-guide.md, testing.md slate-* fix).
+- **Next Stages (`[TARGET]`):** Commit Batch 1 + Batch 2 + Batch 3 -> **Wave 2B** (Pre-Trade Counterparty Limit Engine: `V6__init_limits.sql` + `DatabasePreTradeLimitAdapter` + `tfx.features.limit-check.enabled=true`) -> Wave 3 (Outbox Relay + Settlement/ISO 20022).
 
 ---
 

@@ -1,4 +1,4 @@
-# Kịch Bản Chạy Tuần Tự & Test Chủ Động Cục Bộ (TFX — Phase 1 Auth)
+# Kịch Bản Chạy Tuần Tự & Test Chủ Động Cục Bộ (TFX — Phase 1 Auth + Batch 2 Frontend Fixes)
 
 > **Mục tiêu:** Cung cấp quy trình chạy lần lượt (tuân thủ `.agents/local-env.md`: giới hạn `-Xmx2g`, **không chạy song song** full test suite Backend và Frontend) qua **Maven Wrapper (`mvnw.cmd`)** đã tích hợp cho cả `backend` lẫn `frontend`, kèm bảng ca test chủ động trên trình duyệt.
 
@@ -76,8 +76,6 @@ Chạy trực tiếp từ thư mục gốc repository (`d:\enterprise-ai-starter
 > - **Audit (`AUDITOR` — `LOCKED_READ_ONLY`):** `auditor01`, `auditor02` (Read-only)
 > - **System Admin (`SYSTEM_ADMIN` — `LOCKED_CORE_ADMIN`):** `admin01`, `admin02` (Full Core Admin + `BOOK_STP_UPDATE` + `REF_DATA_CREATE/UPDATE`)
 
-| Mã TC | Mục tiêu kiểm chứng | Thao tác thực hiện lần lượt | Kết quả kỳ vọng (Pass Criteria) |
-|---|---|---|---|
 | **TC-01** | Bảo vệ route khi chưa đăng nhập | Mở cửa sổ ẩn danh -> truy cập thẳng `http://localhost:5173/` | Tự chuyển về `/login`, không lộ màn hình `Active Sessions` hay thông tin user. |
 | **TC-02** | Validation đầu vào & A11y form | Bấm **Sign in** khi để trống -> nhập `username = ab` -> bấm **Show / Hide** mật khẩu | Chặn gọi API khi lỗi client; hiển thị thông báo lỗi đỏ ngay dưới từng ô input; toggle mật khẩu đổi `password`/`text`. |
 | **TC-03** | Sai mật khẩu (`401` RFC 7807) | Nhập `trader_hcm01` + mật khẩu sai -> bấm **Sign in** | Hiện `ErrorBanner` với `AUTH_INVALID_CREDENTIALS` + `Trace ID`; thông báo chung không tiết lộ user tồn tại hay không; HTTP `401 application/problem+json`. |
@@ -88,6 +86,11 @@ Chạy trực tiếp từ thư mục gốc repository (`d:\enterprise-ai-starter
 | **TC-08** | Đăng xuất toàn bộ thiết bị (`logout-all`) | Đăng nhập lại trên 2 cửa sổ -> bấm **Sign Out All Devices** trên 1 cửa sổ | Gọi `POST /api/v1/auth/logout-all` trả `204`, xóa cookie `tfx_rt`, chuyển về `/login` kèm thông báo; cửa sổ còn lại cũng mất hiệu lực ngay. |
 | **TC-09** | Brute-force Lockout (5 lần sai -> `423`) | Dùng tài khoản riêng `trader_hn01` nhập sai mật khẩu **5 lần liên tiếp** -> thử lần 6 với **mật khẩu đúng** | Lần 1–4 trả `401 AUTH_INVALID_CREDENTIALS`; lần 5 và lần 6 đều trả `423 AUTH_ACCOUNT_LOCKED` kèm `Trace ID` (khóa tạm 15 phút). |
 | **TC-10** | Phân tách vai trò & Audit / Log sạch | Đăng nhập bằng `auditor01` hoặc `admin01` -> kiểm tra màn hình hiển thị Desk scope và đối chiếu log console Backend | `auditor01`/`admin01` không gắn đơn desk; log ECS JSON chỉ ghi `userId`, `action`, `traceId` — **tuyệt đối không có mật khẩu, Access JWT hay giá trị cookie `tfx_rt`**. |
+| **TC-11** | **FEAT-008/009: Auth-epoch guard & logoutAll fix** | Đăng nhập `admin01` -> đổi mật khẩu (`Change Password`) -> kiểm tra epoch bump & logout ép buộc | Sau khi đổi mật khẩu, `authEpoch` tăng; tab khác bị logout ép buộc với thông báo phiên hết hạn. |
+| **TC-12** | **FEAT-010: Granular permission gating** | Đăng nhập `auditor01` -> truy cập `/users`, `/roles`, `/` -> kiểm tra chỉ có **Read-Only** | `auditor01` thấy **Read-Only (Auditor)** badge; không có nút **Create User**, **Lock/Unlock**, **Reset Password**; tab **Audit History** hiển thị; tab **Sessions** hiển thị read-only. |
+| **TC-13** | **FEAT-011: Idempotency-Key persistence in FX Deal Drawer** | `trader_hcm01` tạo Draft -> **Submit Deal** -> chờ `PENDING_APPROVAL` -> `supervisor_hcm01` **Approve** -> kiểm tra 2 cashflows | Mỗi action (Submit, Approve, Reject, Cancel) dùng **cùng 1 Idempotency-Key UUIDv4** trong suốt phiên drawer; retry không tạo duplicate. |
+| **TC-14** | **FEAT-012: useReferenceData reload loop fix** | `bo_ops01` vào `/reference-data` -> chuyển tab Currencies/Counterparties/Books/Holidays | Không thấy reload loop (6x); dữ liệu load 1 lần; pagination Counterparties hoạt động mượt. |
+| **TC-15** | **FEAT-014: Copy branding** | Mở `/login` -> kiểm tra dòng **"Treasury FX Engine"** & banner phiên | Hiển thị đúng **"Treasury FX Engine"** branding; SessionPanel hiển thị **"Active Security Controls: Session rotation, Maker-Checker workflows, FX Spot blotter, and audit trail are active."** |
 
 ---
 

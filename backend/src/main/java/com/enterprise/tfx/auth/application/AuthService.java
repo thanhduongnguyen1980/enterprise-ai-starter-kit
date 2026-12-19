@@ -98,6 +98,11 @@ public class AuthService {
         }
 
         UserEntity user = userOpt.get();
+        
+        // Reload user with PESSIMISTIC_READ lock to ensure consistent role resolution
+        user = userRepository.findWithRolesAndDesksByUserIdPessimisticRead(user.getUserId())
+                .orElseThrow(() -> new InvalidCredentialsException(GENERIC_INVALID_CREDENTIALS_MSG));
+        
         if (user.isDisabled()) {
             auditLogger.publishIndependent(
                     now, user, "LOGIN_FAILED", "AUTH_USER", user.getUserId().toString(),
@@ -214,7 +219,7 @@ public class AuthService {
             throw new InvalidTokenException("Refresh session has expired. Please sign in again.");
         }
 
-        UserEntity user = userRepository.findWithRolesAndDesksByUserId(session.getUserId())
+        UserEntity user = userRepository.findWithRolesAndDesksByUserIdPessimisticRead(session.getUserId())
                 .orElseThrow(() -> new InvalidTokenException("Session owner no longer exists."));
 
         if (user.isDisabled()) {
@@ -306,7 +311,7 @@ public class AuthService {
             ClientContext clientContext
     ) {
         Instant now = Instant.now(clock);
-        UserEntity user = userRepository.findWithRolesAndDesksByUserId(currentUser.userId())
+        UserEntity user = userRepository.findWithRolesAndDesksByUserIdPessimisticRead(currentUser.userId())
                 .orElseThrow(() -> new InvalidCredentialsException("Authenticated user not found."));
 
         if (user.isDisabled() || user.isLockedAt(now)) {

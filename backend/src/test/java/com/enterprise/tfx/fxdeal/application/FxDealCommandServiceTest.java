@@ -13,6 +13,7 @@ import com.enterprise.tfx.audit.AuditEventRecord;
 import com.enterprise.tfx.common.api.DomainErrorCategory;
 import com.enterprise.tfx.common.api.ForbiddenScopeException;
 import com.enterprise.tfx.common.idempotency.IdempotencyActionOutcome;
+import com.enterprise.tfx.common.api.ResourceNotFoundException;
 import com.enterprise.tfx.common.idempotency.IdempotencyExecutionResult;
 import com.enterprise.tfx.common.idempotency.IdempotencyService;
 import com.enterprise.tfx.common.outbox.OutboxEventPayload;
@@ -291,5 +292,39 @@ class FxDealCommandServiceTest {
                 TRADER_HCM.userId(),
                 NOW
         );
+    }
+
+    @Test
+    void approveDeal_setsUpdatedByToCheckerNotMaker_makerSwapFix() {
+        FxDealEntity deal = samplePendingApprovalDeal();
+        when(dealRepository.findById(deal.getDealId())).thenReturn(Optional.of(deal));
+        when(legRepository.findByDealIdOrderByLegNumberAsc(deal.getDealId())).thenReturn(List.of());
+        when(tradeEventRepository.findByDealIdOrderByOccurredAtUtcAsc(deal.getDealId())).thenReturn(List.of());
+        when(cashflowRepository.saveAll(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        var approved = service.approveDeal(SUPERVISOR_HCM, deal.getDealId(),
+                "22222222-2222-4333-8444-555555555555", 0L, "Rate verified");
+
+        assertThat(approved.body().tradeStatus()).isEqualTo("BOOKED");
+        assertThat(approved.body().approvalMode()).isEqualTo("MAKER_CHECKER");
+        assertThat(approved.body().approvedBy()).isEqualTo(SUPERVISOR_HCM.userId());
+        assertThat(approved.body().updatedBy()).isEqualTo(SUPERVISOR_HCM.userId());
+        assertThat(approved.body().updatedBy()).isNotEqualTo(TRADER_HCM.userId());
+        assertThat(approved.body().contractualCashflows()).hasSize(2);
+
+        ArgumentCaptor<AuditEventRecord> auditCaptor = ArgumentCaptor.forClass(AuditEventRecord.class);
+        verify(auditEventPublisher).publish(auditCaptor.capture());
+        var auditRecord = auditCaptor.getValue();
+        assertThat(auditRecord.action()).isEqualTo("DEAL_APPROVED");
+        @SuppressWarnings("unchecked")
+        var diff = (java.util.Map<String, Object>) auditRecord.redactedDiff();
+        assertThat(diff.get("createdBy")).isEqualTo(TRADER_HCM.userId().toString());
+        assertThat(diff.get("approvedBy")).isEqualTo(SUPERVISOR_HCM.userId().toString());
+    }
+
+    private FxDealEntity samplePendingApprovalDeal() {
+        FxDealEntity deal = sampleDraftDeal();
+        deal.markPendingApproval(com.enterprise.tfx.fxdeal.domain.LimitCheckStatus.SKIPPED_MVP, TRADER_HCM.userId(), NOW);
+        return deal;
     }
 }

@@ -56,7 +56,7 @@ public final class StpPolicyEvaluator {
             );
         }
 
-        if (vndExposure.compareTo(bookStpMaxAmountVnd) <= 0) {
+        if (vndExposure.setScale(0, RoundingMode.CEILING).compareTo(bookStpMaxAmountVnd.setScale(0, RoundingMode.CEILING)) <= 0) {
             return new EvaluationResult(
                     ApprovalMode.STP_AUTO,
                     vndExposure,
