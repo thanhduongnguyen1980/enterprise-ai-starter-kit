@@ -1,4 +1,4 @@
-# Kịch Bản Chạy Tuần Tự & Test Chủ Động Cục Bộ (TFX — Phase 1 Auth + Batch 2 Frontend Fixes)
+# Kịch Bản Chạy Tuần Tự & Test Chủ Động Cục Bộ (TFX — Phase 1 Auth + Batch 2 Frontend Fixes + Wave 2B Limit Engine)
 
 > **Mục tiêu:** Cung cấp quy trình chạy lần lượt (tuân thủ `.agents/local-env.md`: giới hạn `-Xmx2g`, **không chạy song song** full test suite Backend và Frontend) qua **Maven Wrapper (`mvnw.cmd`)** đã tích hợp cho cả `backend` lẫn `frontend`, kèm bảng ca test chủ động trên trình duyệt.
 
@@ -91,6 +91,13 @@ Chạy trực tiếp từ thư mục gốc repository (`d:\enterprise-ai-starter
 | **TC-13** | **FEAT-011: Idempotency-Key persistence in FX Deal Drawer** | `trader_hcm01` tạo Draft -> **Submit Deal** -> chờ `PENDING_APPROVAL` -> `supervisor_hcm01` **Approve** -> kiểm tra 2 cashflows | Mỗi action (Submit, Approve, Reject, Cancel) dùng **cùng 1 Idempotency-Key UUIDv4** trong suốt phiên drawer; retry không tạo duplicate. |
 | **TC-14** | **FEAT-012: useReferenceData reload loop fix** | `bo_ops01` vào `/reference-data` -> chuyển tab Currencies/Counterparties/Books/Holidays | Không thấy reload loop (6x); dữ liệu load 1 lần; pagination Counterparties hoạt động mượt. |
 | **TC-15** | **FEAT-014: Copy branding** | Mở `/login` -> kiểm tra dòng **"Treasury FX Engine"** & banner phiên | Hiển thị đúng **"Treasury FX Engine"** branding; SessionPanel hiển thị **"Active Security Controls: Session rotation, Maker-Checker workflows, FX Spot blotter, and audit trail are active."** |
+| **TC-16** | **Wave 2B: Limit Engine - Reserve on Submit** | `trader_hcm01` tạo Draft -> **Submit Deal** -> kiểm tra `limitCheckStatus = RESERVED` | Deal chuyển `PENDING_APPROVAL` với `limitCheckStatus=RESERVED`; `limit_utilizations` có record `RESERVED` với amount VND. |
+| **TC-17** | **Wave 2B: Limit Engine - Consume on Approve** | `supervisor_hcm01` **Approve** deal `PENDING_APPROVAL` -> kiểm tra `limitCheckStatus = CONSUMED` | Deal chuyển `BOOKED` với `limitCheckStatus=CONSUMED`; `limit_utilizations` status `CONSUMED`, `reserved_amount_vnd=0`. |
+| **TC-18** | **Wave 2B: Limit Engine - Release on Reject** | `supervisor_hcm01` **Reject** deal `PENDING_APPROVAL` -> kiểm tra `limitCheckStatus = RELEASED` | Deal chuyển `REJECTED` với `limitCheckStatus=RELEASED`; `limit_utilizations` status `RELEASED`. |
+| **TC-19** | **Wave 2B: Limit Engine - Release on Cancel** | `trader_hcm01` **Cancel** Draft/BOOKED -> kiểm tra `limitCheckStatus = RELEASED` | Deal chuyển `CANCELLED` với `limitCheckStatus=RELEASED`; `limit_utilizations` status `RELEASED`. |
+| **TC-20** | **Wave 2B: Limit Engine - Limit Exceeded** | `trader_hcm01` tạo deal vượt limit counterparty (VD: CPTY_CORP_VN1 10B VND) -> **Submit** | Trả `422 LIMIT_EXCEEDED` RFC 7807; `limit_breach_events` ghi `EXCEEDED`; deal không chuyển `PENDING_APPROVAL`. |
+| **TC-21** | **Wave 2B: Limit Engine - Warning Threshold** | `trader_hcm01` tạo deal gần ngưỡng warning (80%) -> **Submit** | Deal vẫn chuyển `PENDING_APPROVAL` thành công; `limit_breach_events` ghi `WARNING`; `limitCheckStatus=RESERVED`. |
+| **TC-22** | **Wave 2B: Limit Engine - Auto-Book STP** | Config book `STP_AUTO` + deal trong limit -> `trader_hcm01` **Submit** | Deal tự `BOOKED` (`STP_AUTO`); `limitCheckStatus=CONSUMED` (reserve + consume trong cùng txn); 2 cashflows. |
 
 ---
 

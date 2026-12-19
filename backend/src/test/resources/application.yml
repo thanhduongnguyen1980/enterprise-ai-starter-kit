@@ -45,7 +45,7 @@ logging:
 tfx:
   features:
     limit-check:
-      enabled: false
+      enabled: true
   security:
     cors:
       allowed-origins: http://localhost:5173
