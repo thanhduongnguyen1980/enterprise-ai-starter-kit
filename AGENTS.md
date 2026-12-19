@@ -40,6 +40,7 @@ Consult ONLY the matching index/file when your task touches that domain:
 - **Truthful Verification:** Run the narrowest relevant checks and report exact commands and observed output. Never claim a check passed without executing it or if CI allows it to fail.
 - **Architectural & Governance Boundaries:** Respect `docs/architecture/module-dependency-matrix.md` and active governance policies referenced in `project-profile.yaml` (`active_governance`).
 - **Doc Sync:** When changing public APIs, behavior, dependencies, or CI workflows, update the matching SSOT doc (or state `No doc update required` with reason).
+- **Plan Before Feature Work:** For new features or cross-module/API/DB changes, share a concise plan and confirm before editing.
 
 ## 5. Mandatory Human Approval Gates
 PAUSE and obtain explicit human confirmation before:
