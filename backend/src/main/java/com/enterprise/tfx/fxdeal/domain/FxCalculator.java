@@ -13,6 +13,9 @@ import java.util.List;
 public final class FxCalculator {
 
     private static final BigDecimal BASIS_POINTS_DIVISOR = BigDecimal.valueOf(10_000L);
+    // Exact DB caps: NUMERIC(19,4) => 15 integer + 4 fractional; NUMERIC(19,6) => 13 integer + 6 fractional.
+    private static final BigDecimal MAX_AMOUNT_19_4 = new BigDecimal("999999999999999.9999");
+    private static final BigDecimal MAX_RATE_19_6 = new BigDecimal("9999999999999.999999");
 
     public BigDecimal normalizeAndValidateBaseAmount(BigDecimal rawAmount, int baseDecimalScale) {
         if (rawAmount == null || rawAmount.compareTo(BigDecimal.ZERO) <= 0) {
@@ -33,6 +36,15 @@ public final class FxCalculator {
                             "baseAmount",
                             "maximum " + baseDecimalScale + " decimal places allowed for base currency"
                     ))
+            );
+        }
+        // Cap to NUMERIC(19,4) - max 15 integer digits, 4 decimal places
+        if (rawAmount.abs().compareTo(MAX_AMOUNT_19_4) > 0) {
+            throw new FxDealException(
+                    DomainErrorCategory.UNPROCESSABLE_ENTITY,
+                    FxDealErrorCode.BUSINESS_RULE_VIOLATION,
+                    "Base amount exceeds maximum allowed value for NUMERIC(19,4).",
+                    List.of(new FieldValidationError("baseAmount", "exceeds maximum 999,999,999,999,999.9999"))
             );
         }
         return rawAmount.setScale(baseDecimalScale, RoundingMode.HALF_UP);
@@ -66,6 +78,16 @@ public final class FxCalculator {
         }
         BigDecimal normalized = rawRate.setScale(rateScale, RoundingMode.HALF_UP);
 
+        // Cap to NUMERIC(19,6) for rates (max 13 integer digits, 6 fractional digits)
+        if (normalized.abs().compareTo(MAX_RATE_19_6) > 0) {
+            throw new FxDealException(
+                    DomainErrorCategory.UNPROCESSABLE_ENTITY,
+                    FxDealErrorCode.BUSINESS_RULE_VIOLATION,
+                    "Deal rate exceeds maximum allowed value for NUMERIC(19,6).",
+                    List.of(new FieldValidationError("dealRate", "exceeds maximum 9,999,999,999,999.999999"))
+            );
+        }
+
         if (marketReferenceRate != null && marketReferenceRate.compareTo(BigDecimal.ZERO) > 0) {
             // Exact cross-multiplied tolerance check: |dealRate - ref| * 10_000 <= ref * maxToleranceBps
             BigDecimal absDiff = normalized.subtract(marketReferenceRate).abs();
@@ -91,12 +113,23 @@ public final class FxCalculator {
         if (baseAmount == null || dealRate == null) {
             throw new IllegalArgumentException("baseAmount and dealRate must not be null");
         }
-        BigDecimal quoteAmount = baseAmount.multiply(dealRate).setScale(quoteDecimalScale, RoundingMode.HALF_UP);
+        // Exact multiplication avoids intermediate double-rounding before final scale rounding.
+        BigDecimal quoteAmount = baseAmount.multiply(dealRate)
+                .setScale(quoteDecimalScale, RoundingMode.HALF_UP);
         if (quoteAmount.compareTo(BigDecimal.ZERO) <= 0) {
             throw new FxDealException(
                     DomainErrorCategory.UNPROCESSABLE_ENTITY,
                     FxDealErrorCode.BUSINESS_RULE_VIOLATION,
                     "Calculated quote amount rounds to zero; increase baseAmount or dealRate."
+            );
+        }
+        // Cap to NUMERIC(19,4)
+        if (quoteAmount.abs().compareTo(MAX_AMOUNT_19_4) > 0) {
+            throw new FxDealException(
+                    DomainErrorCategory.UNPROCESSABLE_ENTITY,
+                    FxDealErrorCode.BUSINESS_RULE_VIOLATION,
+                    "Calculated quote amount exceeds maximum allowed value for NUMERIC(19,4).",
+                    List.of(new FieldValidationError("quoteAmount", "exceeds maximum 999,999,999,999,999.9999"))
             );
         }
         return quoteAmount;

@@ -4,6 +4,8 @@ import com.enterprise.tfx.fxdeal.domain.ContractualCashflowEntity;
 import com.enterprise.tfx.fxdeal.domain.FxDealEntity;
 import com.enterprise.tfx.fxdeal.domain.FxDealLegEntity;
 import com.enterprise.tfx.fxdeal.domain.TradeEventEntity;
+import com.fasterxml.jackson.annotation.JsonFormat;
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
@@ -27,10 +29,14 @@ public record FxDealDetailResponse(
         String direction,
         String baseCurrency,
         String quoteCurrency,
-        String baseAmount,
-        String dealRate,
-        String quoteAmount,
-        String marketReferenceRate,
+        @JsonFormat(shape = JsonFormat.Shape.STRING)
+        BigDecimal baseAmount,
+        @JsonFormat(shape = JsonFormat.Shape.STRING)
+        BigDecimal dealRate,
+        @JsonFormat(shape = JsonFormat.Shape.STRING)
+        BigDecimal quoteAmount,
+        @JsonFormat(shape = JsonFormat.Shape.STRING)
+        BigDecimal marketReferenceRate,
         LocalDate tradeDate,
         LocalDate valueDate,
         String remarks,
@@ -43,6 +49,8 @@ public record FxDealDetailResponse(
         String rejectionReason,
         UUID cancelledBy,
         String cancellationReason,
+        UUID updatedBy,
+        Instant updatedAtUtc,
         List<FxDealLegResponse> legs,
         List<ContractualCashflowResponse> contractualCashflows,
         List<TradeEventResponse> tradeEvents
@@ -77,10 +85,10 @@ public record FxDealDetailResponse(
                 deal.getDirection().name(),
                 deal.getBaseCurrency(),
                 deal.getQuoteCurrency(),
-                FxDecimalFormatter.formatAmount(deal.getBaseAmount(), deal.getBaseCurrency()),
-                FxDecimalFormatter.formatRate(deal.getDealRate()),
-                FxDecimalFormatter.formatAmount(deal.getQuoteAmount(), deal.getQuoteCurrency()),
-                FxDecimalFormatter.formatRate(deal.getMarketReferenceRate()),
+                FxDecimalFormatter.normalizeAmount(deal.getBaseAmount(), deal.getBaseCurrency()),
+                FxDecimalFormatter.normalizeRate(deal.getDealRate()),
+                FxDecimalFormatter.normalizeAmount(deal.getQuoteAmount(), deal.getQuoteCurrency()),
+                FxDecimalFormatter.normalizeRate(deal.getMarketReferenceRate()),
                 deal.getTradeDate(),
                 deal.getValueDate(),
                 deal.getRemarks(),
@@ -93,6 +101,8 @@ public record FxDealDetailResponse(
                 deal.getRejectionReason(),
                 deal.getCancelledBy(),
                 deal.getCancellationReason(),
+                deal.getUpdatedBy(),
+                deal.getUpdatedAtUtc(),
                 legs.stream().map(FxDealLegResponse::from).toList(),
                 cashflows.stream().map(ContractualCashflowResponse::from).toList(),
                 events.stream().map(TradeEventResponse::from).toList()

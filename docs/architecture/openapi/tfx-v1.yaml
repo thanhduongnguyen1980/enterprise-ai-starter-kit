@@ -1677,14 +1677,14 @@ components:
   schemas:
     MonetaryAmount:
       type: string
-      pattern: '^[0-9]+(\.[0-9]{1,4})?$'
-      description: Non-negative fixed-precision decimal serialized as string (max 4 decimal places)
+      pattern: '^[0-9]{1,15}(\.[0-9]{1,4})?$'
+      description: Positive fixed-precision decimal serialized as plain string (max 15 integer digits, 4 fractional digits; NUMERIC(19,4))
       examples: ["1000000.00", "25000000000"]
 
     FxRate:
       type: string
-      pattern: '^[0-9]+(\.[0-9]{1,6})?$'
-      description: Positive fixed-precision FX rate serialized as string (max 6 decimal places)
+      pattern: '^[0-9]{1,13}(\.[0-9]{1,6})?$'
+      description: Positive fixed-precision FX rate serialized as plain string (max 13 integer digits, 6 fractional digits; NUMERIC(19,6))
       examples: ["25000.000000", "1.084250"]
 
     FieldValidationError:
@@ -1755,6 +1755,8 @@ components:
             - BUSINESS_RULE_VIOLATION
             - LIMIT_EXCEEDED
             - LIMIT_SERVICE_UNAVAILABLE
+            - METHOD_NOT_ALLOWED
+            - UNSUPPORTED_MEDIA_TYPE
             - INTERNAL_SERVER_ERROR
         traceId:
           type: string
@@ -3023,6 +3025,12 @@ components:
               format: uuid
             cancellationReason:
               type: [string, "null"]
+            updatedBy:
+              type: [string, "null"]
+              format: uuid
+            updatedAtUtc:
+              type: [string, "null"]
+              format: date-time
             legs:
               type: array
               items:

@@ -17,7 +17,6 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
-import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
@@ -117,16 +116,13 @@ public class ReferenceDataController {
             @Valid @RequestBody CreateCurrencyPairRequest request
     ) {
         AuthenticatedUser currentUser = currentUserProvider.requireCurrentUser();
-        BigDecimal marketRefRate = request.marketReferenceRate() == null
-                ? null
-                : new BigDecimal(request.marketReferenceRate());
         CurrencyPairResponse created = commandService.createCurrencyPair(
                 currentUser,
                 request.baseCurrency(),
                 request.quoteCurrency(),
                 request.spotLagDays(),
                 request.rateScale(),
-                marketRefRate,
+                request.marketReferenceRate(),
                 request.maxToleranceBps(),
                 request.status()
         );
@@ -140,15 +136,12 @@ public class ReferenceDataController {
             @Valid @RequestBody UpdateCurrencyPairRequest request
     ) {
         AuthenticatedUser currentUser = currentUserProvider.requireCurrentUser();
-        BigDecimal marketRefRate = request.marketReferenceRate() == null
-                ? null
-                : new BigDecimal(request.marketReferenceRate());
         CurrencyPairResponse updated = commandService.updateCurrencyPair(
                 currentUser,
                 pairId,
                 request.spotLagDays(),
                 request.rateScale(),
-                marketRefRate,
+                request.marketReferenceRate(),
                 request.maxToleranceBps(),
                 request.status(),
                 request.expectedVersion()
@@ -160,7 +153,7 @@ public class ReferenceDataController {
     @PreAuthorize("hasAuthority('REF_DATA_READ')")
     public ResponseEntity<PageResponse<CounterpartyResponse>> listCounterparties(
             @RequestParam(required = false) @Size(max = 64) String query,
-            @RequestParam(defaultValue = "0") @Min(0) int page,
+            @RequestParam(defaultValue = "0") @Min(0) @Max(10000) int page,
             @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size,
             @RequestParam(defaultValue = "false") boolean includeInactive
     ) {
@@ -219,14 +212,11 @@ public class ReferenceDataController {
             @Valid @RequestBody UpdateBookStpConfigRequest request
     ) {
         AuthenticatedUser currentUser = currentUserProvider.requireCurrentUser();
-        BigDecimal maxAmount = request.stpMaxAmountVnd() == null
-                ? null
-                : new BigDecimal(request.stpMaxAmountVnd());
         BookResponse updated = bookStpConfigService.updateBookStpConfig(
                 currentUser,
                 bookId,
                 request.stpEnabled(),
-                maxAmount,
+                request.stpMaxAmountVnd(),
                 request.expectedVersion()
         );
         return ResponseEntity.ok(updated);

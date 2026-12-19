@@ -137,8 +137,8 @@ public class JwtTokenService implements JwtTokenProvider, JwtTokenVerifier {
             }
             if (keyId != null && !keyId.isBlank()) {
                 String tokenKid = headerNode.path("kid").asText("");
-                if (!tokenKid.isBlank() && !keyId.equals(tokenKid)) {
-                    throw new InvalidTokenException("Access token key id is invalid.");
+                if (tokenKid.isBlank() || !keyId.equals(tokenKid)) {
+                    throw new InvalidTokenException("Access token key id is missing or invalid.");
                 }
             }
 

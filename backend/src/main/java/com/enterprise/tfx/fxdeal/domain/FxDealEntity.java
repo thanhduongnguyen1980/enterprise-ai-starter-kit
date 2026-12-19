@@ -286,6 +286,11 @@ public class FxDealEntity {
         this.updatedAtUtc = now;
     }
 
+    public void touchUpdatedBy(UUID actorId, Instant now) {
+        this.updatedBy = actorId;
+        this.updatedAtUtc = now;
+    }
+
     public UUID getDealId() { return dealId; }
     public String getDealRef() { return dealRef; }
     public String getProductType() { return productType; }

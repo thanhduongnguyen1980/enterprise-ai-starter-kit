@@ -6,9 +6,7 @@ import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.Id;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.JoinTable;
-import jakarta.persistence.ManyToMany;
+import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 import java.time.Instant;
@@ -64,13 +62,8 @@ public class RoleEntity {
     @Column(name = "updated_at_utc", nullable = false)
     private Instant updatedAtUtc;
 
-    @ManyToMany(fetch = FetchType.LAZY)
-    @JoinTable(
-            name = "role_permissions",
-            joinColumns = @JoinColumn(name = "role_id"),
-            inverseJoinColumns = @JoinColumn(name = "permission_id")
-    )
-    private Set<PermissionEntity> permissions = new LinkedHashSet<>();
+    @OneToMany(mappedBy = "role", fetch = FetchType.LAZY)
+    private Set<RolePermissionEntity> rolePermissions = new LinkedHashSet<>();
 
     protected RoleEntity() {
     }
@@ -144,9 +137,11 @@ public class RoleEntity {
     }
 
     public void replacePermissions(Collection<PermissionEntity> newPermissions, UUID actorId, Instant now) {
-        this.permissions.clear();
+        this.rolePermissions.clear();
         if (newPermissions != null) {
-            this.permissions.addAll(newPermissions);
+            for (PermissionEntity perm : newPermissions) {
+                this.rolePermissions.add(new RolePermissionEntity(this, perm, actorId, now));
+            }
         }
         this.updatedBy = actorId;
         this.updatedAtUtc = now;
@@ -160,7 +155,8 @@ public class RoleEntity {
         if (!isActive()) {
             return Set.of();
         }
-        return permissions.stream()
+        return rolePermissions.stream()
+                .map(RolePermissionEntity::getPermission)
                 .filter(PermissionEntity::isActive)
                 .map(PermissionEntity::getCode)
                 .sorted()
@@ -224,7 +220,13 @@ public class RoleEntity {
     }
 
     public Set<PermissionEntity> getPermissions() {
-        return permissions;
+        return rolePermissions.stream()
+                .map(RolePermissionEntity::getPermission)
+                .collect(Collectors.toCollection(LinkedHashSet::new));
+    }
+
+    public void setRolePermissions(Set<RolePermissionEntity> rolePermissions) {
+        this.rolePermissions = rolePermissions != null ? rolePermissions : new LinkedHashSet<>();
     }
 
     @Override

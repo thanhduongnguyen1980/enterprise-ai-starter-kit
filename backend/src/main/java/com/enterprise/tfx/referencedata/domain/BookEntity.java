@@ -112,8 +112,16 @@ public class BookEntity {
                     List.of(new FieldValidationError("stpMaxAmountVnd", "must be greater than 0"))
             );
         }
+        if (newStpMaxAmountVnd != null && newStpMaxAmountVnd.abs().compareTo(new BigDecimal("999999999999999.9999")) > 0) {
+            throw new DomainException(
+                    DomainErrorCategory.UNPROCESSABLE_ENTITY,
+                    CommonErrorCode.BUSINESS_RULE_VIOLATION,
+                    "stpMaxAmountVnd exceeds maximum allowed value for NUMERIC(19,4).",
+                    List.of(new FieldValidationError("stpMaxAmountVnd", "exceeds maximum 999,999,999,999,999.9999"))
+            );
+        }
         this.stpEnabled = newStpEnabled;
-        this.stpMaxAmountVnd = newStpEnabled ? newStpMaxAmountVnd : newStpMaxAmountVnd;
+        this.stpMaxAmountVnd = newStpMaxAmountVnd;
         this.updatedAtUtc = now;
     }
 

@@ -35,8 +35,10 @@ export function EditBookStpModal({ book, onSaved, onClose }: EditBookStpModalPro
     setError(null);
 
     const trimmedAmount = stpMaxAmountVnd.trim();
+    const isPositiveAmount =
+      /^[0-9]{1,15}(\.[0-9]{1,4})?$/.test(trimmedAmount) && /[1-9]/.test(trimmedAmount);
     if (stpEnabled) {
-      if (!trimmedAmount || !MONETARY_AMOUNT_REGEX.test(trimmedAmount) || Number(trimmedAmount) <= 0) {
+      if (!trimmedAmount || !isPositiveAmount) {
         setError(
           createClientValidationProblem(
             'A strictly positive VND threshold is required when STP is enabled.',
@@ -44,7 +46,7 @@ export function EditBookStpModal({ book, onSaved, onClose }: EditBookStpModalPro
             [
               {
                 field: 'stpMaxAmountVnd',
-                message: 'Enter a positive decimal string (e.g. 5000000000).',
+                message: 'Enter a positive decimal string (max 15 integer digits, 4 decimals).',
               },
             ],
           ),

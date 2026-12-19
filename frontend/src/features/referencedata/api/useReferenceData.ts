@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { toProblemDetail, type ProblemDetailPayload } from '../../../lib/problemDetailMapper';
 import type {
   BookItem,
@@ -39,22 +39,28 @@ export function useReferenceData(options: UseReferenceDataOptions = {}) {
   const [cptyLoading, setCptyLoading] = useState(false);
   const [error, setError] = useState<ProblemDetailPayload | null>(null);
 
+  // Track if initial load has completed to prevent reload loops
+  const initialLoadRef = useRef(false);
+
+  // Load core reference data (currencies, pairs, books, holidays) once on mount
   const loadCoreData = useCallback(async () => {
+    // Prevent multiple concurrent loads
+    if (initialLoadRef.current && loading) return;
+    
     setLoading(true);
     setError(null);
     try {
-      const [ccyList, pairList, bookList, holidayList, cptyData] = await Promise.all([
+      const [ccyList, pairList, bookList, holidayList] = await Promise.all([
         listCurrencies(includeInactive),
         listCurrencyPairs(includeInactive),
         listBooks(),
         listHolidays({ includeInactive }),
-        listCounterparties({ query: cptyQuery, page: cptyPageIndex, size: 20, includeInactive }),
       ]);
       setCurrencies(ccyList);
       setCurrencyPairs(pairList);
       setBooks(bookList);
       setHolidays(holidayList);
-      setCounterpartiesPage(cptyData);
+      initialLoadRef.current = true;
     } catch (err) {
       setError(
         toProblemDetail(
@@ -67,35 +73,45 @@ export function useReferenceData(options: UseReferenceDataOptions = {}) {
     } finally {
       setLoading(false);
     }
+  }, [includeInactive]);
+
+  // Load counterparties with pagination - separate from core data
+  const loadCounterparties = useCallback(async () => {
+    setCptyLoading(true);
+    setError(null);
+    try {
+      const data = await listCounterparties({ query: cptyQuery, page: cptyPageIndex, size: 20, includeInactive });
+      setCounterpartiesPage(data);
+    } catch (err) {
+      setError(
+        toProblemDetail(
+          err,
+          'Failed to Load Counterparties',
+          'Could not load counterparties.',
+          '/api/v1/reference-data/counterparties',
+        ),
+      );
+    } finally {
+      setCptyLoading(false);
+    }
   }, [cptyQuery, cptyPageIndex, includeInactive]);
 
+  // Initial load: core data + first counterparties page
   useEffect(() => {
     void loadCoreData();
   }, [loadCoreData]);
+
+  useEffect(() => {
+    void loadCounterparties();
+  }, [loadCounterparties]);
 
   const searchCounterparties = useCallback(
     async (query: string, page = 0) => {
       setCptyQuery(query);
       setCptyPageIndex(page);
-      setCptyLoading(true);
-      setError(null);
-      try {
-        const data = await listCounterparties({ query, page, size: 20, includeInactive });
-        setCounterpartiesPage(data);
-      } catch (err) {
-        setError(
-          toProblemDetail(
-            err,
-            'Failed to Search Counterparties',
-            'Could not load counterparties.',
-            '/api/v1/reference-data/counterparties',
-          ),
-        );
-      } finally {
-        setCptyLoading(false);
-      }
+      // loadCounterparties will be triggered by the useEffect watching cptyQuery/cptyPageIndex
     },
-    [includeInactive],
+    [],
   );
 
   const replaceBook = useCallback((updated: BookItem) => {
@@ -122,19 +138,31 @@ export function useReferenceData(options: UseReferenceDataOptions = {}) {
     });
   }, []);
 
-  const upsertCounterparty = useCallback((saved: CounterpartyItem) => {
-    setCounterpartiesPage((prev) => {
-      const exists = prev.items.some((c) => c.counterpartyId === saved.counterpartyId);
-      const items = exists
-        ? prev.items.map((c) => (c.counterpartyId === saved.counterpartyId ? saved : c))
-        : [saved, ...prev.items];
-      return {
-        ...prev,
-        items,
-        totalElements: exists ? prev.totalElements : prev.totalElements + 1,
-      };
-    });
-  }, []);
+  const upsertCounterparty = useCallback(
+    (saved: CounterpartyItem) => {
+      setCounterpartiesPage((prev) => {
+        const exists = prev.items.some((c) => c.counterpartyId === saved.counterpartyId);
+        if (exists) {
+          return {
+            ...prev,
+            items: prev.items.map((c) => (c.counterpartyId === saved.counterpartyId ? saved : c)),
+          };
+        }
+        const trimmedQuery = cptyQuery.trim().toLowerCase();
+        const matchesQuery =
+          !trimmedQuery ||
+          saved.code.toLowerCase().includes(trimmedQuery) ||
+          saved.legalName.toLowerCase().includes(trimmedQuery);
+        const shouldPrepend = prev.page === 0 && matchesQuery;
+        return {
+          ...prev,
+          items: shouldPrepend ? [saved, ...prev.items] : prev.items,
+          totalElements: matchesQuery ? prev.totalElements + 1 : prev.totalElements,
+        };
+      });
+    },
+    [cptyQuery],
+  );
 
   const upsertHoliday = useCallback((saved: HolidayItem) => {
     setHolidays((prev) => {
@@ -150,6 +178,10 @@ export function useReferenceData(options: UseReferenceDataOptions = {}) {
     });
   }, []);
 
+  const reload = useCallback(async () => {
+    await Promise.all([loadCoreData(), searchCounterparties(cptyQuery, counterpartiesPage.page)]);
+  }, [loadCoreData, searchCounterparties, cptyQuery, counterpartiesPage.page]);
+
   return {
     currencies,
     currencyPairs,
@@ -161,7 +193,7 @@ export function useReferenceData(options: UseReferenceDataOptions = {}) {
     cptyLoading,
     error,
     setError,
-    reload: loadCoreData,
+    reload,
     searchCounterparties,
     replaceBook,
     upsertCurrency,

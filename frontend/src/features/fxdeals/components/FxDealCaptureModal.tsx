@@ -17,8 +17,12 @@ import type { BookItem, CounterpartyItem, CurrencyPairItem } from '../../referen
 import { createFxDeal, generateIdempotencyKey, updateFxDeal } from '../api/fxDealsApi';
 import { isFxDirection, type FxDealDetail, type FxDirection } from '../types';
 
-const AMOUNT_REGEX = /^[0-9]+(\.[0-9]{1,4})?$/;
-const RATE_REGEX = /^[0-9]+(\.[0-9]{1,6})?$/;
+const AMOUNT_REGEX = /^[0-9]{1,15}(\.[0-9]{1,4})?$/;
+const RATE_REGEX = /^[0-9]{1,13}(\.[0-9]{1,6})?$/;
+
+function isPositiveDecimalString(value: string, pattern: RegExp): boolean {
+  return pattern.test(value) && /[1-9]/.test(value);
+}
 
 const useStyles = makeStyles({
   fullWidth: {
@@ -89,7 +93,7 @@ export function FxDealCaptureModal({
         if (cancelled) return;
         setSpotDateHint(`Standard spot date: ${res.spotValueDate} (T+${res.spotLagDays})`);
         if (!isEdit) {
-          setValueDate((prev) => (prev.length === 0 ? res.spotValueDate : res.spotValueDate));
+          setValueDate((prev) => (prev.length === 0 ? res.spotValueDate : prev));
         }
       })
       .catch(() => {
@@ -126,17 +130,17 @@ export function FxDealCaptureModal({
       validationErrors.push({ field: 'currencyPair', message: 'Select a currency pair.' });
     }
     const trimmedAmount = baseAmount.trim();
-    if (!trimmedAmount || !AMOUNT_REGEX.test(trimmedAmount) || Number(trimmedAmount) <= 0) {
+    if (!trimmedAmount || !isPositiveDecimalString(trimmedAmount, AMOUNT_REGEX)) {
       validationErrors.push({
         field: 'baseAmount',
-        message: 'Enter a positive decimal string (max 4 decimals).',
+        message: 'Enter a positive decimal string (max 15 integer digits, 4 decimals).',
       });
     }
     const trimmedRate = dealRate.trim();
-    if (!trimmedRate || !RATE_REGEX.test(trimmedRate) || Number(trimmedRate) <= 0) {
+    if (!trimmedRate || !isPositiveDecimalString(trimmedRate, RATE_REGEX)) {
       validationErrors.push({
         field: 'dealRate',
-        message: 'Enter a positive FX rate (max 6 decimals).',
+        message: 'Enter a positive FX rate (max 13 integer digits, 6 decimals).',
       });
     }
     if (!valueDate.trim()) {
@@ -409,7 +413,12 @@ export function FxDealCaptureModal({
               type="submit"
               variant="primary"
               size="small"
-              disabled={submitting || books.length === 0}
+              disabled={
+                submitting ||
+                books.length === 0 ||
+                counterparties.length === 0 ||
+                currencyPairs.length === 0
+              }
             >
               {submitting ? 'Saving...' : isEdit ? 'Save Draft Changes' : 'Capture Draft Deal'}
             </Button>

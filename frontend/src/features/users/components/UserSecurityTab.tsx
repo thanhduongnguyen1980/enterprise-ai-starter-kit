@@ -14,6 +14,8 @@ import type { AdminUserDetail, OneTimeCredentialNotice } from '../types';
 export interface UserSecurityTabProps {
   detail: AdminUserDetail;
   currentUserId: string;
+  canLockUser: boolean;
+  canResetPassword: boolean;
   busy: boolean;
   onBusyChange: (busy: boolean) => void;
   onError: (problem: ProblemDetailPayload | null) => void;
@@ -26,6 +28,8 @@ export interface UserSecurityTabProps {
 export function UserSecurityTab({
   detail,
   currentUserId,
+  canLockUser,
+  canResetPassword,
   busy,
   onBusyChange,
   onError,
@@ -42,6 +46,8 @@ export function UserSecurityTab({
   const isDisabled = detail.status === 'DISABLED';
   const isPermanentlyLocked = detail.lockType === 'PERMANENT_ADMIN';
   const isAnyLocked = detail.status === 'LOCKED' || detail.lockType !== 'NONE';
+  const canLockOrUnlock = canLockUser && !isSelf && !isDisabled;
+  const canReset = canResetPassword && !isSelf && !isDisabled && !isPermanentlyLocked;
 
   async function handleLock(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -185,7 +191,7 @@ export function UserSecurityTab({
           <StatusBanner tone="info" role="note" className="mt-3 text-xs">
             Account is DISABLED and cannot be locked or unlocked.
           </StatusBanner>
-        ) : (
+        ) : canLockOrUnlock ? (
           <div className="mt-4 space-y-5">
             {!isPermanentlyLocked && (
               <form className="min-w-0 space-y-3" onSubmit={handleLock} noValidate>
@@ -242,6 +248,10 @@ export function UserSecurityTab({
               </form>
             )}
           </div>
+        ) : (
+          <StatusBanner tone="warning" role="note" className="mt-3 text-xs">
+            Insufficient authority to lock or unlock this account.
+          </StatusBanner>
         )}
       </section>
 
@@ -259,11 +269,15 @@ export function UserSecurityTab({
             Administrators cannot admin-reset their own password. Use the Change Password action in
             the workspace navigation instead.
           </StatusBanner>
-        ) : isDisabled || isPermanentlyLocked ? (
+        ) : isDisabled ? (
+          <StatusBanner tone="warning" role="note" className="mt-3 text-xs">
+            Re-enable this disabled account before resetting its password.
+          </StatusBanner>
+        ) : isPermanentlyLocked ? (
           <StatusBanner tone="warning" role="note" className="mt-3 text-xs">
             Unlock this administratively locked account before resetting its password.
           </StatusBanner>
-        ) : (
+        ) : canReset ? (
           <form className="mt-4 min-w-0 space-y-3" onSubmit={handleResetPassword} noValidate>
             <Input
               id="reset-password-reason"
@@ -286,6 +300,10 @@ export function UserSecurityTab({
               </Button>
             </div>
           </form>
+        ) : (
+          <StatusBanner tone="warning" role="note" className="mt-3 text-xs">
+            Insufficient authority to reset this account's password.
+          </StatusBanner>
         )}
       </section>
     </div>

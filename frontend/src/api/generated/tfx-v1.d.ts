@@ -683,13 +683,13 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         /**
-         * @description Non-negative fixed-precision decimal serialized as string (max 4 decimal places)
+         * @description Positive fixed-precision decimal serialized as plain string (max 15 integer digits, 4 fractional digits; NUMERIC(19,4))
          * @example 1000000.00
          * @example 25000000000
          */
         MonetaryAmount: string;
         /**
-         * @description Positive fixed-precision FX rate serialized as string (max 6 decimal places)
+         * @description Positive fixed-precision FX rate serialized as plain string (max 13 integer digits, 6 fractional digits; NUMERIC(19,6))
          * @example 25000.000000
          * @example 1.084250
          */
@@ -711,7 +711,7 @@ export interface components {
             detail: string;
             instance: string;
             /** @enum {string} */
-            errorCode: "VALIDATION_ERROR" | "AUTH_INVALID_CREDENTIALS" | "AUTH_TOKEN_EXPIRED" | "AUTH_TOKEN_REUSE_DETECTED" | "AUTH_ACCOUNT_LOCKED" | "AUTH_PASSWORD_CHANGE_REQUIRED" | "AUTH_TEMP_PASSWORD_EXPIRED" | "PASSWORD_POLICY_VIOLATION" | "USER_NOT_FOUND" | "USER_ALREADY_EXISTS" | "USER_ALREADY_LOCKED" | "USER_NOT_LOCKED" | "INVALID_USER_STATUS_TRANSITION" | "SELF_ACCOUNT_LOCK_NOT_ALLOWED" | "SELF_ROLE_DOWNGRADE_NOT_ALLOWED" | "SELF_PASSWORD_RESET_NOT_ALLOWED" | "LAST_ADMIN_PROTECTION" | "ROLE_SOD_VIOLATION" | "DESK_ASSIGNMENT_REQUIRED" | "INVALID_ROLE_OR_DESK" | "ROLE_NOT_FOUND" | "ROLE_ALREADY_EXISTS" | "ROLE_IN_USE" | "SYSTEM_ROLE_PROTECTED" | "PERMISSION_SOD_VIOLATION" | "UNKNOWN_PERMISSION_CODE" | "ROLE_INACTIVE" | "FORBIDDEN_ACCESS" | "FORBIDDEN_DESK_SCOPE" | "MAKER_CHECKER_VIOLATION" | "RESOURCE_NOT_FOUND" | "IDEMPOTENCY_CONFLICT" | "IDEMPOTENCY_IN_PROGRESS" | "CONCURRENT_MODIFICATION" | "INVALID_STATE_TRANSITION" | "BUSINESS_RULE_VIOLATION" | "LIMIT_EXCEEDED" | "LIMIT_SERVICE_UNAVAILABLE" | "INTERNAL_SERVER_ERROR";
+            errorCode: "VALIDATION_ERROR" | "AUTH_INVALID_CREDENTIALS" | "AUTH_TOKEN_EXPIRED" | "AUTH_TOKEN_REUSE_DETECTED" | "AUTH_ACCOUNT_LOCKED" | "AUTH_PASSWORD_CHANGE_REQUIRED" | "AUTH_TEMP_PASSWORD_EXPIRED" | "PASSWORD_POLICY_VIOLATION" | "USER_NOT_FOUND" | "USER_ALREADY_EXISTS" | "USER_ALREADY_LOCKED" | "USER_NOT_LOCKED" | "INVALID_USER_STATUS_TRANSITION" | "SELF_ACCOUNT_LOCK_NOT_ALLOWED" | "SELF_ROLE_DOWNGRADE_NOT_ALLOWED" | "SELF_PASSWORD_RESET_NOT_ALLOWED" | "LAST_ADMIN_PROTECTION" | "ROLE_SOD_VIOLATION" | "DESK_ASSIGNMENT_REQUIRED" | "INVALID_ROLE_OR_DESK" | "ROLE_NOT_FOUND" | "ROLE_ALREADY_EXISTS" | "ROLE_IN_USE" | "SYSTEM_ROLE_PROTECTED" | "PERMISSION_SOD_VIOLATION" | "UNKNOWN_PERMISSION_CODE" | "ROLE_INACTIVE" | "FORBIDDEN_ACCESS" | "FORBIDDEN_DESK_SCOPE" | "MAKER_CHECKER_VIOLATION" | "RESOURCE_NOT_FOUND" | "IDEMPOTENCY_CONFLICT" | "IDEMPOTENCY_IN_PROGRESS" | "CONCURRENT_MODIFICATION" | "INVALID_STATE_TRANSITION" | "BUSINESS_RULE_VIOLATION" | "LIMIT_EXCEEDED" | "LIMIT_SERVICE_UNAVAILABLE" | "METHOD_NOT_ALLOWED" | "UNSUPPORTED_MEDIA_TYPE" | "INTERNAL_SERVER_ERROR";
             /** @example 4bf92f3577b34da6a3ce929d0e0e4736 */
             traceId: string;
             errors?: components["schemas"]["FieldValidationError"][];
@@ -1276,6 +1276,10 @@ export interface components {
             /** Format: uuid */
             cancelledBy?: string | null;
             cancellationReason?: string | null;
+            /** Format: uuid */
+            updatedBy?: string | null;
+            /** Format: date-time */
+            updatedAtUtc?: string | null;
             legs: components["schemas"]["FxDealLegResponse"][];
             contractualCashflows: components["schemas"]["ContractualCashflowResponse"][];
             tradeEvents: components["schemas"]["TradeEventResponse"][];

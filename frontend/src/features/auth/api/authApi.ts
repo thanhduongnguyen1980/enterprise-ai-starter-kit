@@ -43,7 +43,6 @@ export function logoutApi(): Promise<void> {
 export function logoutAllApi(): Promise<void> {
   return apiFetch<void>('/api/v1/auth/logout-all', {
     method: 'POST',
-    skipAuthRefresh: true,
   });
 }
 
@@ -63,6 +62,5 @@ export function changePasswordApi(payload: ChangePasswordRequest): Promise<void>
   return apiFetch<void>('/api/v1/auth/change-password', {
     method: 'POST',
     body: payload,
-    skipAuthRefresh: true,
   });
 }

@@ -87,7 +87,7 @@ public class UserAccessGuard {
     }
 
     public Set<RoleEntity> resolveRolesOrThrow(Set<String> roleCodes) {
-        List<RoleEntity> found = roleRepository.findByCodeIn(roleCodes);
+        List<RoleEntity> found = roleRepository.findForUpdateByCodeIn(roleCodes);
         if (found.size() != roleCodes.size()) {
             Set<String> foundCodes = found.stream().map(RoleEntity::getCode).collect(Collectors.toSet());
             List<String> missing = roleCodes.stream().filter(c -> !foundCodes.contains(c)).toList();

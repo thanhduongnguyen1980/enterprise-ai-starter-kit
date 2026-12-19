@@ -1,6 +1,8 @@
 package com.enterprise.tfx.fxdeal.application;
 
 import com.enterprise.tfx.fxdeal.domain.FxDealEntity;
+import com.fasterxml.jackson.annotation.JsonFormat;
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.UUID;
@@ -22,9 +24,12 @@ public record FxDealSummaryResponse(
         String direction,
         String baseCurrency,
         String quoteCurrency,
-        String baseAmount,
-        String dealRate,
-        String quoteAmount,
+        @JsonFormat(shape = JsonFormat.Shape.STRING)
+        BigDecimal baseAmount,
+        @JsonFormat(shape = JsonFormat.Shape.STRING)
+        BigDecimal dealRate,
+        @JsonFormat(shape = JsonFormat.Shape.STRING)
+        BigDecimal quoteAmount,
         LocalDate tradeDate,
         LocalDate valueDate,
         UUID createdBy,
@@ -51,9 +56,9 @@ public record FxDealSummaryResponse(
                 entity.getDirection().name(),
                 entity.getBaseCurrency(),
                 entity.getQuoteCurrency(),
-                FxDecimalFormatter.formatAmount(entity.getBaseAmount(), entity.getBaseCurrency()),
-                FxDecimalFormatter.formatRate(entity.getDealRate()),
-                FxDecimalFormatter.formatAmount(entity.getQuoteAmount(), entity.getQuoteCurrency()),
+                FxDecimalFormatter.normalizeAmount(entity.getBaseAmount(), entity.getBaseCurrency()),
+                FxDecimalFormatter.normalizeRate(entity.getDealRate()),
+                FxDecimalFormatter.normalizeAmount(entity.getQuoteAmount(), entity.getQuoteCurrency()),
                 entity.getTradeDate(),
                 entity.getValueDate(),
                 entity.getCreatedBy(),

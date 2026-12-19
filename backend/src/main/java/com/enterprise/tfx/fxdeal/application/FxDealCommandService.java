@@ -482,24 +482,48 @@ public class FxDealCommandService {
         stateMachine.requireCanApprove(deal.getStatus());
         enforceOptimisticLock(deal, expectedVersion);
 
-        if (deal.getCreatedBy().equals(actor.userId())) {
+        if (deal.getCreatedBy().equals(actor.userId())
+                || (deal.getUpdatedBy() != null && deal.getUpdatedBy().equals(actor.userId()))) {
             publishDeniedAudit(actor, "FX_DEAL_SELF_APPROVAL_DENIED", dealId, Map.of(
                     "dealRef", deal.getDealRef(),
-                    "reason", "Maker cannot approve their own FX Spot deal (BR-SOD-01)"
+                    "reason", "Maker or last modifier cannot approve their own FX Spot deal (BR-SOD-01)"
             ));
             throw new FxDealException(
                     DomainErrorCategory.FORBIDDEN,
                     FxDealErrorCode.MAKER_CHECKER_VIOLATION,
-                    "4-eyes Maker-Checker violation: creator cannot approve their own FX Spot deal."
+                    "4-eyes Maker-Checker violation: creator or last modifier cannot approve their own FX Spot deal."
             );
         }
 
-        LimitCheckResult consumeResult = preTradeLimitPort.consume(deal.getDealId());
-        LimitCheckStatus limitStatus = mapAndEnforceLimitDecision(consumeResult);
+        // Re-validate active reference data and desk alignment before booking
+        BookSpec book = referenceDataQueryService.getActiveBookSpec(deal.getBookId());
+        if (!deal.getDeskId().equals(book.deskId())) {
+            throw new FxDealException(
+                    DomainErrorCategory.UNPROCESSABLE_ENTITY,
+                    FxDealErrorCode.BUSINESS_RULE_VIOLATION,
+                    "Deal desk no longer matches the active book desk."
+            );
+        }
+        referenceDataQueryService.getActiveCounterpartySpec(deal.getCounterpartyId());
+        CurrencyPairSpec pair = referenceDataQueryService.getActiveCurrencyPairSpec(deal.getCurrencyPair());
+        referenceDataQueryService.validateSpotValueDate(
+                pair.baseCurrency(), pair.quoteCurrency(), deal.getTradeDate(), deal.getValueDate()
+        );
+        fxCalculator.normalizeAndValidateDealRate(
+                deal.getDealRate(), pair.rateScale(), pair.marketReferenceRate(), pair.maxToleranceBps()
+        );
+
+        LimitCheckStatus limitStatus = deal.getLimitCheckStatus();
+        if (limitStatus == LimitCheckStatus.RESERVED) {
+            LimitCheckResult consumeResult = preTradeLimitPort.consume(deal.getDealId());
+            limitStatus = mapAndEnforceLimitDecision(consumeResult);
+        }
 
         Instant now = clock.instant();
         String traceId = currentTraceId();
         deal.markApproved(actor.userId(), limitStatus, now);
+        // Maker-Swap fix: set updatedBy to checker (actor.userId())
+        deal.touchUpdatedBy(actor.userId(), now);
         FxDealEntity saved = dealRepository.saveAndFlush(deal);
 
         List<ContractualCashflowEntity> cashflows = buildAndSaveCashflows(saved, now);
@@ -531,21 +555,25 @@ public class FxDealCommandService {
         stateMachine.requireCanReject(deal.getStatus());
         enforceOptimisticLock(deal, expectedVersion);
 
-        if (deal.getCreatedBy().equals(actor.userId())) {
+        if (deal.getCreatedBy().equals(actor.userId())
+                || (deal.getUpdatedBy() != null && deal.getUpdatedBy().equals(actor.userId()))) {
             publishDeniedAudit(actor, "FX_DEAL_SELF_REJECT_DENIED", dealId, Map.of(
                     "dealRef", deal.getDealRef(),
-                    "reason", "Maker cannot reject their own PENDING_APPROVAL deal under 4-eyes"
+                    "reason", "Maker or last modifier cannot reject their own PENDING_APPROVAL deal under 4-eyes"
             ));
             throw new FxDealException(
                     DomainErrorCategory.FORBIDDEN,
                     FxDealErrorCode.MAKER_CHECKER_VIOLATION,
-                    "4-eyes Maker-Checker violation: creator cannot reject their own deal; use cancel instead."
+                    "4-eyes Maker-Checker violation: creator or last modifier cannot reject their own deal; use cancel instead."
             );
         }
 
         String normalizedReason = normalizeRequiredReason(reason);
-        LimitCheckResult releaseResult = preTradeLimitPort.release(deal.getDealId());
-        LimitCheckStatus limitStatus = mapAndEnforceLimitDecision(releaseResult);
+        LimitCheckStatus limitStatus = deal.getLimitCheckStatus();
+        if (limitStatus == LimitCheckStatus.RESERVED) {
+            LimitCheckResult releaseResult = preTradeLimitPort.release(deal.getDealId());
+            limitStatus = mapAndEnforceLimitDecision(releaseResult);
+        }
 
         Instant now = clock.instant();
         String traceId = currentTraceId();
@@ -593,7 +621,8 @@ public class FxDealCommandService {
 
         String normalizedReason = normalizeRequiredReason(reason);
         LimitCheckStatus limitStatus = deal.getLimitCheckStatus();
-        if (previousStatus == TradeLifecycleStatus.PENDING_APPROVAL || previousStatus == TradeLifecycleStatus.BOOKED) {
+        if ((previousStatus == TradeLifecycleStatus.PENDING_APPROVAL || previousStatus == TradeLifecycleStatus.BOOKED)
+                && (limitStatus == LimitCheckStatus.RESERVED || limitStatus == LimitCheckStatus.CONSUMED)) {
             LimitCheckResult releaseResult = preTradeLimitPort.release(deal.getDealId());
             limitStatus = mapAndEnforceLimitDecision(releaseResult);
         }
@@ -658,7 +687,7 @@ public class FxDealCommandService {
     private LimitCheckStatus mapAndEnforceLimitDecision(LimitCheckResult result) {
         return switch (result.decision()) {
             case SKIPPED_MVP -> LimitCheckStatus.SKIPPED_MVP;
-            case RESERVED -> LimitCheckStatus.RESERVED;
+            case RESERVED, WARNING -> LimitCheckStatus.RESERVED;
             case CONSUMED -> LimitCheckStatus.CONSUMED;
             case RELEASED -> LimitCheckStatus.RELEASED;
             case EXCEEDED -> throw new FxDealException(

@@ -7,7 +7,6 @@ export interface ListAuditEventsParams {
   resourceType?: string;
   resourceId?: string;
   actorId?: string;
-  action?: string;
   page?: number;
   size?: number;
 }

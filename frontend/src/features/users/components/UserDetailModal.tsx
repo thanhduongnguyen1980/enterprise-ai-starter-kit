@@ -33,6 +33,12 @@ export interface UserDetailModalProps {
   roles: RoleSummary[];
   desks: DeskDetail[];
   canAdmin: boolean;
+  canUpdateUser: boolean;
+  canAssignRoles: boolean;
+  canLockUser: boolean;
+  canResetPassword: boolean;
+  canViewAudit: boolean;
+  canViewSessions?: boolean;
   canRevokeSessions: boolean;
   currentUserId: string;
   onMutated: () => void;
@@ -52,6 +58,12 @@ export function UserDetailModal({
   roles,
   desks,
   canAdmin,
+  canUpdateUser,
+  canAssignRoles,
+  canLockUser,
+  canResetPassword,
+  canViewAudit,
+  canViewSessions = false,
   canRevokeSessions,
   currentUserId,
   onMutated,
@@ -59,8 +71,17 @@ export function UserDetailModal({
   onClose,
 }: UserDetailModalProps) {
   const styles = useStyles();
+  const canManageSecurity = canLockUser || canResetPassword;
+  const canManageProfile = canUpdateUser || canAssignRoles;
+  const canMutateAny = canAdmin || canManageProfile || canManageSecurity || canRevokeSessions;
   const [activeTab, setActiveTab] = useState<UserDetailTab>(
-    initialTab === 'security' && !canAdmin ? 'overview' : initialTab,
+    initialTab === 'security' && !canManageSecurity
+      ? 'overview'
+      : initialTab === 'sessions' && !canViewSessions
+        ? 'overview'
+        : initialTab === 'audit' && !canViewAudit
+          ? 'overview'
+          : initialTab,
   );
   const [busy, setBusy] = useState(false);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
@@ -80,17 +101,23 @@ export function UserDetailModal({
   }, [onMutated, reload]);
 
   const tabs: Array<{ id: UserDetailTab; label: string; icon: ReactNode }> = [
-    { id: 'overview', label: canAdmin ? 'Profile & Desks' : 'Overview', icon: <Person20Regular /> },
+    { id: 'overview', label: canManageProfile ? 'Profile & Desks' : 'Overview', icon: <Person20Regular /> },
     { id: 'roles', label: 'Roles & Authorities', icon: <ShieldKeyhole20Regular /> },
-    ...(canAdmin
+    ...(canManageSecurity
       ? [{ id: 'security' as const, label: 'Lock & Password', icon: <LockClosed20Regular /> }]
       : []),
-    {
-      id: 'sessions',
-      label: `Sessions (${detail?.activeSessionCount ?? 0})`,
-      icon: <Desktop20Regular />,
-    },
-    { id: 'audit', label: 'Audit History', icon: <History20Regular /> },
+    ...(canViewSessions
+      ? [
+          {
+            id: 'sessions' as const,
+            label: `Sessions (${detail?.activeSessionCount ?? 0})`,
+            icon: <Desktop20Regular />,
+          },
+        ]
+      : []),
+    ...(canViewAudit
+      ? [{ id: 'audit' as const, label: 'Audit History', icon: <History20Regular /> }]
+      : []),
   ];
 
   const badges = (
@@ -101,7 +128,7 @@ export function UserDetailModal({
         <StatusBadge tone="warning">Brute-Force Lockout</StatusBadge>
       )}
       {detail?.mustChangePassword && <StatusBadge tone="warning">Must Change Password</StatusBadge>}
-      {!canAdmin && (
+      {!canMutateAny && (
         <Tag size="small" appearance="outline">
           Read-Only Audit Mode
         </Tag>
@@ -172,7 +199,7 @@ export function UserDetailModal({
             <UserProfileTab
               detail={detail}
               desks={desks}
-              canAdmin={canAdmin}
+              canAdmin={canManageProfile}
               busy={busy}
               onBusyChange={setBusy}
               onError={setError}
@@ -186,7 +213,7 @@ export function UserDetailModal({
               detail={detail}
               roles={roles}
               desks={desks}
-              canAdmin={canAdmin}
+              hasAuthority={(authority: string) => authority === 'USER_ROLE_ASSIGN' && canAssignRoles}
               busy={busy}
               onBusyChange={setBusy}
               onError={setError}
@@ -195,10 +222,12 @@ export function UserDetailModal({
             />
           )}
 
-          {activeTab === 'security' && canAdmin && (
+          {activeTab === 'security' && canManageSecurity && (
             <UserSecurityTab
               detail={detail}
               currentUserId={currentUserId}
+              canLockUser={canLockUser}
+              canResetPassword={canResetPassword}
               busy={busy}
               onBusyChange={setBusy}
               onError={setError}
@@ -209,7 +238,7 @@ export function UserDetailModal({
             />
           )}
 
-          {activeTab === 'sessions' && (
+          {activeTab === 'sessions' && canViewSessions && (
             <UserSessionsTab
               userId={userId}
               canRevokeSessions={canRevokeSessions}
@@ -220,7 +249,7 @@ export function UserDetailModal({
             />
           )}
 
-          {activeTab === 'audit' && (
+          {activeTab === 'audit' && canViewAudit && (
             <AuditEventsTable resourceType="USER" resourceId={userId} pageSize={15} />
           )}
         </div>

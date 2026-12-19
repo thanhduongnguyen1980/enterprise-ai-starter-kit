@@ -5,6 +5,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.enterprise.tfx.auth.domain.SessionStatus;
 import com.enterprise.tfx.auth.domain.UserStatus;
 import com.enterprise.tfx.auth.infrastructure.DeskRepository;
+import com.enterprise.tfx.limit.infrastructure.CounterpartyLimitRepository;
+import com.enterprise.tfx.limit.infrastructure.LimitBreachEventRepository;
+import com.enterprise.tfx.limit.infrastructure.LimitUtilizationRepository;
 import com.enterprise.tfx.auth.infrastructure.PermissionRepository;
 import com.enterprise.tfx.auth.infrastructure.RoleRepository;
 import com.enterprise.tfx.auth.infrastructure.UserRepository;
@@ -62,7 +65,10 @@ class RepositoryJpqlContractTest {
                 FxDealRepository.class,
                 FxDealLegRepository.class,
                 ContractualCashflowRepository.class,
-                TradeEventRepository.class
+                TradeEventRepository.class,
+                CounterpartyLimitRepository.class,
+                LimitUtilizationRepository.class,
+                LimitBreachEventRepository.class
         );
 
         int inspectedQueries = 0;

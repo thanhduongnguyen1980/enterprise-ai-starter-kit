@@ -1,6 +1,7 @@
 package com.enterprise.tfx.referencedata.application;
 
 import com.enterprise.tfx.referencedata.domain.BookEntity;
+import com.fasterxml.jackson.annotation.JsonFormat;
 import java.math.BigDecimal;
 import java.util.UUID;
 
@@ -12,12 +13,12 @@ public record BookResponse(
         String name,
         String baseCurrency,
         boolean stpEnabled,
-        String stpMaxAmountVnd,
+        @JsonFormat(shape = JsonFormat.Shape.STRING)
+        BigDecimal stpMaxAmountVnd,
         String status,
         long version
 ) {
     public static BookResponse from(BookEntity entity) {
-        BigDecimal maxVnd = entity.getStpMaxAmountVnd();
         return new BookResponse(
                 entity.getBookId(),
                 entity.getDeskId(),
@@ -26,13 +27,13 @@ public record BookResponse(
                 entity.getName(),
                 entity.getBaseCurrency(),
                 entity.isStpEnabled(),
-                formatAmount(maxVnd),
+                normalizeAmount(entity.getStpMaxAmountVnd()),
                 entity.getStatus().name(),
                 entity.getVersion() == null ? 0L : entity.getVersion()
         );
     }
 
-    private static String formatAmount(BigDecimal value) {
+    private static BigDecimal normalizeAmount(BigDecimal value) {
         if (value == null) {
             return null;
         }
@@ -40,6 +41,6 @@ public record BookResponse(
         if (normalized.scale() < 0) {
             normalized = normalized.setScale(0);
         }
-        return normalized.toPlainString();
+        return normalized;
     }
 }

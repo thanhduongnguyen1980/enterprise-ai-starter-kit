@@ -47,6 +47,7 @@ export const FRONT_OFFICE_ROLES: ReadonlySet<string> = new Set(['FO_TRADER', 'FO
 const VALID_USER_STATUSES: ReadonlySet<string> = new Set<UserStatus>(['ACTIVE', 'LOCKED', 'DISABLED']);
 const VALID_SORT_FIELDS: ReadonlySet<string> = new Set<UserSortField>([
   'createdAtUtc',
+  'updatedAtUtc',
   'username',
   'fullName',
   'status',

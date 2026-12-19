@@ -23,7 +23,7 @@ export interface RouterContextValue {
 const RouterContext = createContext<RouterContextValue | null>(null);
 
 export function sanitizeInternalPath(path: string | null | undefined): string {
-  if (!path || !path.startsWith('/') || path.startsWith('//')) {
+  if (!path || !path.startsWith('/') || path.startsWith('//') || path.startsWith('/\\')) {
     return '/';
   }
   return path;

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  OWASP Dependency Check Suppression File
+  Used to suppress false positives in the vulnerability scan.
+  Only add suppressions for verified false positives with justification.
+-->
+<suppressions>
+  <!-- Example suppression template:
+  <suppress>
+    <notes><![CDATA[
+      Justification: <explanation why this is a false positive>
+      CVE: <CVE-ID>
+    ]]></notes>
+    <gav regex="true">groupId:artifactId:version</gav>
+    <cpe>cpe:/a:vendor:product:version</cpe>
+  </suppress>
+  -->
+</suppressions>

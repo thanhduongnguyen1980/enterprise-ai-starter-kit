@@ -1,10 +1,14 @@
 package com.enterprise.tfx.fxdeal.api;
 
 import com.enterprise.tfx.fxdeal.domain.FxDirection;
+import com.fasterxml.jackson.annotation.JsonFormat;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.UUID;
 
@@ -22,13 +26,17 @@ public record CreateFxDealRequest(
         @NotNull(message = "direction is required")
         FxDirection direction,
 
-        @NotBlank(message = "baseAmount is required")
-        @Pattern(regexp = "^[0-9]+(\\.[0-9]{1,4})?$", message = "baseAmount must be a non-negative decimal string with up to 4 decimals")
-        String baseAmount,
+        @JsonFormat(shape = JsonFormat.Shape.STRING)
+        @NotNull(message = "baseAmount is required")
+        @DecimalMin(value = "0.0", inclusive = false, message = "baseAmount must be positive (> 0)")
+        @Digits(integer = 15, fraction = 4, message = "baseAmount must have at most 15 integer digits and 4 fractional digits")
+        BigDecimal baseAmount,
 
-        @NotBlank(message = "dealRate is required")
-        @Pattern(regexp = "^[0-9]+(\\.[0-9]{1,6})?$", message = "dealRate must be a positive decimal string with up to 6 decimals")
-        String dealRate,
+        @JsonFormat(shape = JsonFormat.Shape.STRING)
+        @NotNull(message = "dealRate is required")
+        @DecimalMin(value = "0.0", inclusive = false, message = "dealRate must be positive (> 0)")
+        @Digits(integer = 13, fraction = 6, message = "dealRate must have at most 13 integer digits and 6 fractional digits")
+        BigDecimal dealRate,
 
         @NotNull(message = "valueDate is required")
         LocalDate valueDate,

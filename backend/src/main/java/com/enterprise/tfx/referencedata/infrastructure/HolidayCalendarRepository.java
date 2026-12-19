@@ -10,7 +10,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-public interface HolidayCalendarRepository extends JpaRepository<HolidayCalendarEntity, UUID> {
+public interface HolidayCalendarRepository extends JpaRepository<HolidayCalendarEntity, UUID>, HolidayCalendarRepositoryCustom {
 
     boolean existsByCurrencyCodeAndHolidayDate(String currencyCode, LocalDate holidayDate);
 
@@ -19,26 +19,6 @@ public interface HolidayCalendarRepository extends JpaRepository<HolidayCalendar
             LocalDate holidayDate,
             UUID holidayId
     );
-
-    @Query("""
-            SELECT h
-            FROM HolidayCalendarEntity h
-            WHERE (:currencyCode IS NULL OR h.currencyCode = :currencyCode)
-              AND (:fromDate IS NULL OR h.holidayDate >= :fromDate)
-              AND (:toDate IS NULL OR h.holidayDate <= :toDate)
-              AND (:status IS NULL OR h.status = :status)
-            ORDER BY h.holidayDate ASC, h.currencyCode ASC
-            """)
-    List<HolidayCalendarEntity> searchHolidays(
-            @Param("currencyCode") String currencyCode,
-            @Param("fromDate") LocalDate fromDate,
-            @Param("toDate") LocalDate toDate,
-            @Param("status") ReferenceDataStatus status
-    );
-
-    default List<HolidayCalendarEntity> searchHolidays(String currencyCode, LocalDate fromDate, LocalDate toDate) {
-        return searchHolidays(currencyCode, fromDate, toDate, ReferenceDataStatus.ACTIVE);
-    }
 
     @Query("""
             SELECT h.holidayDate

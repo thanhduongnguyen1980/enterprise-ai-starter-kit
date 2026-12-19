@@ -15,19 +15,24 @@ import org.springframework.data.repository.query.Param;
 
 public interface RoleRepository extends JpaRepository<RoleEntity, UUID> {
 
-    @EntityGraph(attributePaths = {"permissions"})
+    @EntityGraph(attributePaths = {"rolePermissions"})
     Optional<RoleEntity> findByCode(String code);
 
-    @EntityGraph(attributePaths = {"permissions"})
+    @EntityGraph(attributePaths = {"rolePermissions"})
     List<RoleEntity> findByCodeIn(Collection<String> codes);
 
-    @EntityGraph(attributePaths = {"permissions"})
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @EntityGraph(attributePaths = {"rolePermissions"})
+    @Query("SELECT r FROM RoleEntity r WHERE r.code IN :codes ORDER BY r.code ASC")
+    List<RoleEntity> findForUpdateByCodeIn(@Param("codes") Collection<String> codes);
+
+    @EntityGraph(attributePaths = {"rolePermissions"})
     List<RoleEntity> findAllByOrderByCodeAsc();
 
-    @EntityGraph(attributePaths = {"permissions"})
+    @EntityGraph(attributePaths = {"rolePermissions"})
     List<RoleEntity> findByStatusOrderByCodeAsc(RoleStatus status);
 
-    @EntityGraph(attributePaths = {"permissions"})
+    @EntityGraph(attributePaths = {"rolePermissions"})
     Optional<RoleEntity> findWithPermissionsByRoleId(UUID roleId);
 
     boolean existsByCodeIgnoreCase(String code);
@@ -37,7 +42,7 @@ public interface RoleRepository extends JpaRepository<RoleEntity, UUID> {
     Optional<RoleEntity> findForUpdateByCode(@Param("code") String code);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @EntityGraph(attributePaths = {"permissions"})
+    @EntityGraph(attributePaths = {"rolePermissions"})
     @Query("SELECT r FROM RoleEntity r WHERE r.roleId = :roleId")
     Optional<RoleEntity> findForUpdateByRoleId(@Param("roleId") UUID roleId);
 

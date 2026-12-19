@@ -56,6 +56,7 @@ public final class StpPolicyEvaluator {
             );
         }
 
+        // Compare conservative CEILING-rounded VND exposure against the exact configured threshold (never round threshold UP).
         if (vndExposure.compareTo(bookStpMaxAmountVnd) <= 0) {
             return new EvaluationResult(
                     ApprovalMode.STP_AUTO,
@@ -82,18 +83,18 @@ public final class StpPolicyEvaluator {
             Optional<BigDecimal> quoteToVndRate
     ) {
         if ("VND".equals(quoteCurrency)) {
-            return quoteAmount.setScale(0, RoundingMode.HALF_UP);
+            return quoteAmount.setScale(0, RoundingMode.CEILING);
         }
         if ("VND".equals(baseCurrency)) {
-            return baseAmount.setScale(0, RoundingMode.HALF_UP);
+            return baseAmount.setScale(0, RoundingMode.CEILING);
         }
         if (baseToVndRate != null && baseToVndRate.isPresent()
                 && baseToVndRate.get().compareTo(BigDecimal.ZERO) > 0) {
-            return baseAmount.multiply(baseToVndRate.get()).setScale(0, RoundingMode.HALF_UP);
+            return baseAmount.multiply(baseToVndRate.get()).setScale(0, RoundingMode.CEILING);
         }
         if (quoteToVndRate != null && quoteToVndRate.isPresent()
                 && quoteToVndRate.get().compareTo(BigDecimal.ZERO) > 0) {
-            return quoteAmount.multiply(quoteToVndRate.get()).setScale(0, RoundingMode.HALF_UP);
+            return quoteAmount.multiply(quoteToVndRate.get()).setScale(0, RoundingMode.CEILING);
         }
         return null;
     }

@@ -91,12 +91,19 @@ class AuthServiceTest {
                 authProperties,
                 fixedClock
         );
+        
+        // Default mock for pessimistic read - delegates to regular find
+        when(userRepository.findWithRolesAndDesksByUserIdPessimisticRead(any()))
+                .thenAnswer(inv -> userRepository.findWithRolesAndDesksByUserId(inv.getArgument(0)));
+        when(userRepository.findWithRolesAndDesksByUserIdPessimisticWrite(any()))
+                .thenAnswer(inv -> userRepository.findWithRolesAndDesksByUserId(inv.getArgument(0)));
     }
 
     @Test
     void loginSuccessIssuesRs256AccessJwtStoresHashedRefreshTokenAndAuditsInTransactionWithoutSecrets() {
         UserEntity user = createSyntheticTrader();
         when(userRepository.findByUsernameIgnoreCase("trader_hcm01")).thenReturn(Optional.of(user));
+        when(userRepository.findWithRolesAndDesksByUserIdPessimisticRead(user.getUserId())).thenReturn(Optional.of(user));
 
         AuthTokenResult result = authService.login("Trader_HCM01", SYNTHETIC_PASSWORD, clientContext);
 
@@ -136,6 +143,7 @@ class AuthServiceTest {
     void fiveConsecutiveFailedLoginsLockAccountForFifteenMinutesAndRejectSixthAttempt() {
         UserEntity user = createSyntheticTrader();
         when(userRepository.findByUsernameIgnoreCase("trader_hcm01")).thenReturn(Optional.of(user));
+        when(userRepository.findWithRolesAndDesksByUserIdPessimisticRead(user.getUserId())).thenReturn(Optional.of(user));
 
         for (int attempt = 1; attempt <= 4; attempt++) {
             assertThatThrownBy(() -> authService.login("trader_hcm01", "WrongPassword#1", clientContext))
@@ -200,6 +208,7 @@ class AuthServiceTest {
 
         when(userSessionRepository.findForUpdateByRefreshTokenHash(r1Hash)).thenReturn(Optional.of(activeSession));
         when(userRepository.findWithRolesAndDesksByUserId(user.getUserId())).thenReturn(Optional.of(user));
+        when(userRepository.findWithRolesAndDesksByUserIdPessimisticRead(user.getUserId())).thenReturn(Optional.of(user));
 
         // First refresh rotates R1 -> R2
         AuthTokenResult rotated = authService.refresh(r1, clientContext);
@@ -256,6 +265,7 @@ class AuthServiceTest {
         UserEntity adminLocked = createSyntheticTrader();
         adminLocked.adminLock(UUID.randomUUID(), "Security investigation", FIXED_NOW.minus(Duration.ofHours(1)));
         when(userRepository.findByUsernameIgnoreCase("trader_hcm01")).thenReturn(Optional.of(adminLocked));
+        when(userRepository.findWithRolesAndDesksByUserIdPessimisticRead(adminLocked.getUserId())).thenReturn(Optional.of(adminLocked));
 
         assertThatThrownBy(() -> authService.login("trader_hcm01", SYNTHETIC_PASSWORD, clientContext))
                 .isInstanceOf(AccountLockedException.class)
@@ -269,6 +279,7 @@ class AuthServiceTest {
                 FIXED_NOW.minus(Duration.ofHours(25))
         );
         when(userRepository.findByUsernameIgnoreCase("trader_hcm01")).thenReturn(Optional.of(expiredTempUser));
+        when(userRepository.findWithRolesAndDesksByUserIdPessimisticRead(expiredTempUser.getUserId())).thenReturn(Optional.of(expiredTempUser));
 
         assertThatThrownBy(() -> authService.login("trader_hcm01", SYNTHETIC_PASSWORD, clientContext))
                 .isInstanceOf(TempPasswordExpiredException.class);
@@ -294,6 +305,7 @@ class AuthServiceTest {
                 "Browser"
         );
         when(userRepository.findWithRolesAndDesksByUserId(user.getUserId())).thenReturn(Optional.of(user));
+        when(userRepository.findWithRolesAndDesksByUserIdPessimisticRead(user.getUserId())).thenReturn(Optional.of(user));
         when(userSessionRepository.findByUserIdAndStatusOrderByIssuedAtUtcDesc(user.getUserId(), SessionStatus.ACTIVE))
                 .thenReturn(List.of(activeSession));
 
@@ -329,6 +341,7 @@ class AuthServiceTest {
     void changePasswordRejectsWrongCurrentPasswordWeakNewPasswordAndReusedPassword() {
         UserEntity user = createSyntheticTrader();
         when(userRepository.findWithRolesAndDesksByUserId(user.getUserId())).thenReturn(Optional.of(user));
+        when(userRepository.findWithRolesAndDesksByUserIdPessimisticRead(user.getUserId())).thenReturn(Optional.of(user));
         AuthenticatedUser principal = new AuthenticatedUser(
                 user.getUserId(), user.getUsername(), Set.of("FO_TRADER"), Set.of("FX_DEAL_READ"), Set.of(), UUID.randomUUID()
         );

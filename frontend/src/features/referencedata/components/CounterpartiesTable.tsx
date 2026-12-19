@@ -210,7 +210,7 @@ export function CounterpartiesTable({
                   variant="secondary"
                   size="small"
                   disabled={pageData.page <= 0 || loading}
-                  onClick={() => void onSearch(queryInput, pageData.page - 1)}
+                  onClick={() => void onSearch(initialQuery, pageData.page - 1)}
                 >
                   Previous
                 </Button>
@@ -218,7 +218,7 @@ export function CounterpartiesTable({
                   variant="secondary"
                   size="small"
                   disabled={pageData.page + 1 >= pageData.totalPages || loading}
-                  onClick={() => void onSearch(queryInput, pageData.page + 1)}
+                  onClick={() => void onSearch(initialQuery, pageData.page + 1)}
                 >
                   Next
                 </Button>

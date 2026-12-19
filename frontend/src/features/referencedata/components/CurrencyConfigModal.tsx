@@ -55,7 +55,8 @@ export function CurrencyConfigModal({ currency, onSaved, onClose }: CurrencyConf
       return;
     }
 
-    const scale = Number(decimalScale);
+    const scaleRaw = decimalScale.trim();
+    const scale = scaleRaw === '' ? Number.NaN : Number(scaleRaw);
     if (!Number.isInteger(scale) || scale < 0 || scale > 4) {
       setError(
         createClientValidationProblem('Invalid decimal scale.', instancePath, [

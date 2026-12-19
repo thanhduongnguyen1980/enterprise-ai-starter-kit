@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { toProblemDetail, type ProblemDetailPayload } from '../../../lib/problemDetailMapper';
 import type { PermissionItem, RoleDetail, RoleSummary } from '../types';
 import { getRoleApi, listDynamicRolesApi, listPermissionsApi } from './rolesApi';
@@ -12,22 +12,32 @@ export function useRoles() {
   const [detailLoading, setDetailLoading] = useState(false);
   const [error, setError] = useState<ProblemDetailPayload | null>(null);
 
+  const detailRequestSeqRef = useRef(0);
+
   const loadRoleDetail = useCallback(async (roleId: string) => {
+    const requestSeq = detailRequestSeqRef.current + 1;
+    detailRequestSeqRef.current = requestSeq;
     setDetailLoading(true);
     try {
       const detail = await getRoleApi(roleId);
-      setSelectedRole(detail);
+      if (detailRequestSeqRef.current === requestSeq) {
+        setSelectedRole(detail);
+      }
     } catch (err) {
-      setError(
-        toProblemDetail(
-          err,
-          'Role Load Failed',
-          'Could not load selected role details.',
-          `/api/v1/roles/${roleId}`,
-        ),
-      );
+      if (detailRequestSeqRef.current === requestSeq) {
+        setError(
+          toProblemDetail(
+            err,
+            'Role Load Failed',
+            'Could not load selected role details.',
+            `/api/v1/roles/${roleId}`,
+          ),
+        );
+      }
     } finally {
-      setDetailLoading(false);
+      if (detailRequestSeqRef.current === requestSeq) {
+        setDetailLoading(false);
+      }
     }
   }, []);
 

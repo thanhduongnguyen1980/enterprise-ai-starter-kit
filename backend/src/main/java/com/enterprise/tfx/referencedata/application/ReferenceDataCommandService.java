@@ -484,21 +484,27 @@ public class ReferenceDataCommandService {
         try {
             return ReferenceDataStatus.valueOf(rawStatus.trim().toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException ex) {
-            throw businessViolation("Invalid status value: " + rawStatus);
+            throw businessViolation("Invalid status value. Allowed values: ACTIVE, INACTIVE.");
         }
     }
 
     private static String normalizePartyType(String partyType) {
         String normalized = partyType == null ? "" : partyType.trim().toUpperCase(Locale.ROOT);
         if (!VALID_PARTY_TYPES.contains(normalized)) {
-            throw businessViolation("Invalid counterparty partyType: " + partyType);
+            throw businessViolation("Invalid counterparty partyType value.");
         }
         return normalized;
     }
 
     private static void validateMarketRefRate(BigDecimal marketReferenceRate) {
-        if (marketReferenceRate != null && marketReferenceRate.compareTo(BigDecimal.ZERO) <= 0) {
+        if (marketReferenceRate == null) {
+            return;
+        }
+        if (marketReferenceRate.compareTo(BigDecimal.ZERO) <= 0) {
             throw businessViolation("marketReferenceRate must be strictly positive when provided.");
+        }
+        if (marketReferenceRate.abs().compareTo(new BigDecimal("9999999999999.999999")) > 0) {
+            throw businessViolation("marketReferenceRate exceeds maximum allowed value for NUMERIC(19,6).");
         }
     }
 

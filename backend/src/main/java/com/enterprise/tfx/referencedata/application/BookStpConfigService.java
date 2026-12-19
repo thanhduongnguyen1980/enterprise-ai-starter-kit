@@ -115,7 +115,7 @@ public class BookStpConfigService {
         outboxPayload.put("deskId", desk.deskId().toString());
         outboxPayload.put("deskCode", desk.code());
         outboxPayload.put("stpEnabled", saved.isStpEnabled());
-        outboxPayload.put("stpMaxAmountVnd", response.stpMaxAmountVnd());
+        outboxPayload.put("stpMaxAmountVnd", response.stpMaxAmountVnd() == null ? null : response.stpMaxAmountVnd().toPlainString());
         outboxPayload.put("version", response.version());
         outboxPayload.put("updatedBy", actor.userId().toString());
         outboxPayload.put("updatedAtUtc", now.toString());

@@ -101,7 +101,7 @@ class ReferenceDataControllerTest {
                 new CurrencyResponse("USD", "US Dollar", 2, "US", "ACTIVE", 0L)
         ));
         when(queryService.listCurrencyPairs(false)).thenReturn(List.of(
-                new CurrencyPairResponse(UUID.randomUUID(), "USD/VND", "USD", "VND", 2, 6, "25400.000000", 200, "ACTIVE", 0L)
+                new CurrencyPairResponse(UUID.randomUUID(), "USD/VND", "USD", "VND", 2, 6, new BigDecimal("25400.000000"), 200, "ACTIVE", 0L)
         ));
         when(queryService.listCounterparties(null, 0, 20, false)).thenReturn(new PageResponse<>(
                 List.of(new CounterpartyResponse(UUID.randomUUID(), "CPTY_VCB", "Vietcombank", "BFTVVNVX", "BANK", "AA", "ACTIVE", 0L)),
@@ -159,7 +159,7 @@ class ReferenceDataControllerTest {
         when(bookStpConfigService.updateBookStpConfig(
                 any(), eq(BOOK_ID), eq(true), eq(new BigDecimal("5000000000")), eq(0L)
         )).thenReturn(new BookResponse(
-                BOOK_ID, DESK_HCM, "FX_HCM", "HCM_SPOT_01", "HCM Spot", "VND", true, "5000000000", "ACTIVE", 1L
+                BOOK_ID, DESK_HCM, "FX_HCM", "HCM_SPOT_01", "HCM Spot", "VND", true, new BigDecimal("5000000000"), "ACTIVE", 1L
         ));
 
         mockMvc.perform(patch("/api/v1/reference-data/books/" + BOOK_ID + "/stp-config")
@@ -223,7 +223,7 @@ class ReferenceDataControllerTest {
         when(commandService.createCurrencyPair(
                 any(), eq("GBP"), eq("USD"), eq(2), eq(6), eq(new BigDecimal("1.275000")), eq(200), eq("ACTIVE")
         )).thenReturn(new CurrencyPairResponse(
-                pairId, "GBP/USD", "GBP", "USD", 2, 6, "1.275000", 200, "ACTIVE", 0L
+                pairId, "GBP/USD", "GBP", "USD", 2, 6, new BigDecimal("1.275000"), 200, "ACTIVE", 0L
         ));
 
         mockMvc.perform(post("/api/v1/reference-data/currency-pairs")

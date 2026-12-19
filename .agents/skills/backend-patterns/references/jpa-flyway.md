@@ -6,7 +6,7 @@
 - Use constructor injection only (`private final` fields). Never use field `@Autowired`.
 
 ## 2. Money & Time Precision
-- **Money / Rates / Quantities:** `BigDecimal` ONLY with explicit scale and `RoundingMode` (never `double`/`float`, never `new BigDecimal(double)`).
+- **Money / Rates / Quantities:** `BigDecimal` ONLY with explicit scale and `RoundingMode` (never `double`/`float`, never `new BigDecimal(double)`). Java Request/Response DTOs use `BigDecimal` with `@JsonFormat(shape = JsonFormat.Shape.STRING)`, `spring.jackson.generator.write-bigdecimal-as-plain: true`, `@DecimalMin(inclusive = false)` (when strictly positive), and `@Digits(integer = P - S, fraction = S)` matching DB `NUMERIC(P, S)` (`docs/standards/api-and-db-standards.md` §1). Avoid `MathContext` inside `BigDecimal.multiply(...)` before final `setScale(...)`.
 - **Time:** Inject `java.time.Clock` (UTC) and persist `Instant` / `OffsetDateTime` in UTC. Never call `LocalDateTime.now()` for persisted business timestamps.
 
 ## 3. Transactions, Concurrency & Hibernate 6 Entities

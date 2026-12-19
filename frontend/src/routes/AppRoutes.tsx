@@ -5,7 +5,7 @@ import { ChangePasswordForm } from '../features/auth/components/ChangePasswordFo
 import { LoginForm } from '../features/auth/components/LoginForm';
 import { SessionPanel } from '../features/auth/components/SessionPanel';
 import { useAuth } from '../features/auth/context/AuthProvider';
-import { useNavigationPermissions } from '../hooks/useNavigationPermissions';
+import { useNavigationPermissions } from './useNavigationPermissions';
 import { FxDealsPanel } from '../features/fxdeals/components/FxDealsPanel';
 import { ReferenceDataPanel } from '../features/referencedata/components/ReferenceDataPanel';
 import { RoleManagementPanel } from '../features/roles/components/RoleManagementPanel';
@@ -75,6 +75,12 @@ function AuthenticatedWorkspace() {
           onSignOut={handleLogout}
         />
       );
+    }
+
+    // Sessions panel at root path - own sessions allowed, cross-user sessions require SESSION_GLOBAL_READ
+    if (pathname === '/') {
+      // SessionPanel handles its own authorization internally for cross-user access
+      return <SessionPanel />;
     }
 
     if (pathname === '/fx-deals') {

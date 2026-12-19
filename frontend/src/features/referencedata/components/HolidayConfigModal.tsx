@@ -124,7 +124,7 @@ export function HolidayConfigModal({
       }
       subtitle={
         <p className="text-xs text-ink-muted">
-          Settlement holiday calendar entry used by BusinessDayCalculator for FX Spot value dates.
+          Settlement holiday calendar entry used for FX Spot value date calculations.
         </p>
       }
       closeDisabled={submitting}

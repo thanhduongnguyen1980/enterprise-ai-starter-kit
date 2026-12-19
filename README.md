@@ -1,29 +1,31 @@
 # Treasury FX Engine (`TFX`) — Enterprise Monorepo
 
-> **Architecture:** Modular Monolith (`com.enterprise.tfx`) + Feature-Based React 18 SPA, governed by Contract-First OpenAPI 3.1 (`docs/architecture/openapi/tfx-v1.yaml`), 7 approved ADRs (`ADR-0001..0007`), and 3-tier AI Agent governance (`AGENTS.md`).
+> **Architecture:** Modular Monolith (`com.enterprise.tfx`) + Feature-Based React 18 SPA, governed by Contract-First OpenAPI 3.1 (`docs/architecture/openapi/tfx-v1.yaml`), 8 approved ADRs (`ADR-0001..0008`), and 3-tier AI Agent governance (`AGENTS.md`).
 
 ## 1. Monorepo Structure
 
 ```text
 .
-├── AGENTS.md                       # Tier 1 Engineering Constitution (<= 65 lines)
+├── AGENTS.md                       # Tier 1 Engineering Constitution (<= 60 lines)
 ├── project-profile.yaml            # Active stack, compliance (ISO/IEC 27001 + NHNN), domain settings
 ├── pom.xml                         # Root Maven aggregator (backend -> frontend sequential build)
 ├── backend/                        # Java 17 / Spring Boot 3.4.5 / PostgreSQL + Flyway
 │   ├── AGENTS.md                   # Tier 2 Backend Playbook (4-layer DAG, security, testing)
 │   └── src/main/java/com/enterprise/tfx/
-│       ├── common/                 # Pure technical infra (RFC 7807, JWT/Security, W3C tracing, MaskingUtils)
+│       ├── common/                 # Pure technical infra (RFC 7807, JWT/Security, W3C tracing, MaskingUtils, Idempotency/Outbox)
 │       ├── auth/                   # Authentication, Sessions, User Management & Dynamic RBAC (api/application/domain/infrastructure)
 │       ├── audit/                  # Append-only Audit Trail persistence & query API (flat module)
-│       └── limit/                  # Pre-trade Limit Port + NoOp MVP adapter (flat module, Wave 2B hook)
+│       ├── limit/                  # Pre-trade Counterparty Limit Engine (port + domain + infrastructure, Wave 2B)
+│       ├── referencedata/          # Currencies, Pairs, Counterparties, Books/STP, Holidays (4 layers)
+│       └── fxdeal/                 # FX Spot Deal Lifecycle, Maker-Checker/STP, Cashflows (4 layers)
 ├── frontend/                       # React 18 / TypeScript 5 / Fluent 2 + Tailwind CSS v4 / Vite 6 / Vitest
 │   ├── AGENTS.md                   # Tier 2 Frontend Playbook (feature-based structure, RFC 7807, a11y)
 │   └── src/
-│       ├── api/                    # Shared HTTP client (RAM JWT, 401 refresh) & generated OpenAPI types
+│       ├── api/                    # Shared HTTP client (RAM JWT, 401 refresh, auth-epoch guard) & generated OpenAPI types
 │       ├── components/ui/          # Reusable Fluent 2 UI primitives (Button, CommandBar, Input, Modal, PageHeader, StatusBadge, ErrorBanner, ErrorBoundary)
-│       ├── features/               # Vertical features: auth/, users/, roles/, audit/
+│       ├── features/               # Vertical features: auth/, users/, roles/, audit/, referencedata/, fxdeals/
 │       ├── lib/                    # Pure utilities (problemDetailMapper, formatMoney, formatUtcDate)
-│       ├── routes/                 # App Shell (AppLayout, AppRoutes, ProtectedRoute, RouterContext)
+│       ├── routes/                 # App Shell (AppLayout, AppRoutes, ProtectedRoute, RouterContext, useNavigationPermissions)
 │       └── ui-playground/          # DEV-only Fluent 2 + Tailwind v4 living UI reference (/ui-playground)
 ├── docs/                           # Single Source of Truth (domain, architecture, security, standards, operations)
 ├── .agents/                        # Role playbooks (ba, architect, dev, qa-test), skills, cross-review workflow
