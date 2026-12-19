@@ -24,13 +24,16 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * Built-in Authentication Option A token & session lifecycle use cases (ADR-0002):
@@ -57,6 +60,7 @@ public class AuthService {
     private final AuthAuditLogger auditLogger;
     private final AuthSettings authSettings;
     private final Clock clock;
+    private final TransactionTemplate loginTxTemplate;
 
     public AuthService(
             UserRepository userRepository,
@@ -67,7 +71,8 @@ public class AuthService {
             OpaqueTokenGenerator opaqueTokenGenerator,
             AuthAuditLogger auditLogger,
             AuthSettings authSettings,
-            Clock clock
+            Clock clock,
+            PlatformTransactionManager transactionManager
     ) {
         this.userRepository = userRepository;
         this.userSessionRepository = userSessionRepository;
@@ -78,16 +83,16 @@ public class AuthService {
         this.auditLogger = auditLogger;
         this.authSettings = authSettings;
         this.clock = clock;
+        this.loginTxTemplate = new TransactionTemplate(transactionManager);
     }
 
-    @Transactional(noRollbackFor = {InvalidCredentialsException.class, AccountLockedException.class})
     public AuthTokenResult login(String rawUsername, String rawPassword, ClientContext clientContext) {
         Instant now = Instant.now(clock);
         String normalizedUsername = rawUsername == null ? "" : rawUsername.trim().toLowerCase(Locale.ROOT);
         Optional<UserEntity> userOpt = userRepository.findByUsernameIgnoreCase(normalizedUsername);
 
         if (userOpt.isEmpty()) {
-            // Equalize BCrypt verification work to prevent username enumeration via timing differences.
+            // Equalize BCrypt verification work outside any DB lock or transaction.
             passwordEncoder.matches(rawPassword == null ? "" : rawPassword, TIMING_GUARD_HASH);
             auditLogger.publishIndependent(
                     now, "ANONYMOUS", "ANONYMOUS", "LOGIN_FAILED", "AUTH_USER", "UNKNOWN",
@@ -97,81 +102,143 @@ public class AuthService {
             throw new InvalidCredentialsException(GENERIC_INVALID_CREDENTIALS_MSG);
         }
 
-        UserEntity user = userOpt.get();
-        
-        // Reload user with PESSIMISTIC_WRITE lock to serialize concurrent login failure counters and prevent lost updates
-        user = userRepository.findWithRolesAndDesksByUserIdPessimisticWrite(user.getUserId())
-                .orElseThrow(() -> new InvalidCredentialsException(GENERIC_INVALID_CREDENTIALS_MSG));
-        
-        if (user.isDisabled()) {
-            auditLogger.publishIndependent(
-                    now, user, "LOGIN_FAILED", "AUTH_USER", user.getUserId().toString(),
-                    AuditOutcome.DENIED, clientContext, Map.of("reason", "ACCOUNT_DISABLED")
-            );
-            throw new InvalidCredentialsException(GENERIC_INVALID_CREDENTIALS_MSG);
-        }
+        UserEntity candidate = userOpt.get();
+        UUID candidateUserId = candidate.getUserId();
+        String candidatePasswordHash = candidate.getPasswordHash();
+        boolean checkPasswordOutsideLock =
+                !candidate.isDisabled() && !candidate.isPermanentlyLocked() && !candidate.isLockedAt(now);
+        boolean passwordMatches = checkPasswordOutsideLock
+                && rawPassword != null
+                && passwordEncoder.matches(rawPassword, candidatePasswordHash);
 
-        if (user.isPermanentlyLocked()) {
-            auditLogger.publishIndependent(
-                    now, user, "LOGIN_LOCKED", "AUTH_USER", user.getUserId().toString(),
-                    AuditOutcome.DENIED, clientContext, Map.of("reason", "ACCOUNT_ADMIN_LOCKED")
-            );
-            throw new AccountLockedException(ACCOUNT_ADMIN_LOCKED_MSG);
-        }
-
-        if (user.isLockedAt(now)) {
-            auditLogger.publishIndependent(
-                    now, user, "LOGIN_LOCKED", "AUTH_USER", user.getUserId().toString(),
-                    AuditOutcome.DENIED, clientContext, Map.of("reason", "ACCOUNT_ALREADY_LOCKED")
-            );
-            throw new AccountLockedException(ACCOUNT_LOCKED_MSG);
-        }
-
-        if (rawPassword == null || !passwordEncoder.matches(rawPassword, user.getPasswordHash())) {
-            boolean newlyLocked = user.recordFailedLogin(
-                    now, authSettings.maxFailedLoginAttempts(), authSettings.lockoutDuration()
-            );
-            userRepository.save(user);
-
-            if (newlyLocked) {
-                auditLogger.publishIndependent(
-                        now, user, "LOGIN_LOCKED", "AUTH_USER", user.getUserId().toString(),
-                        AuditOutcome.DENIED, clientContext,
-                        Map.of("reason", "MAX_FAILED_ATTEMPTS_EXCEEDED", "failedAttempts", user.getFailedLoginAttempts())
+        // Hold PESSIMISTIC_WRITE only for the short state transition; emit independent audits after tx release
+        // so HikariCP never holds two connections simultaneously (prevents pool exhaustion under concurrent failures).
+        LoginAttemptOutcome outcome = loginTxTemplate.execute(status -> {
+            Optional<UserEntity> lockedOpt = userRepository.findWithRolesAndDesksByUserIdPessimisticWrite(candidateUserId);
+            if (lockedOpt.isEmpty()) {
+                return LoginAttemptOutcome.failure(
+                        "ANONYMOUS", "ANONYMOUS", "LOGIN_FAILED", "UNKNOWN",
+                        AuditOutcome.FAILED, Map.of("reason", "INVALID_CREDENTIALS",
+                                "usernameMasked", MaskingUtils.maskIdentifier(normalizedUsername)),
+                        new InvalidCredentialsException(GENERIC_INVALID_CREDENTIALS_MSG)
                 );
-                throw new AccountLockedException(ACCOUNT_LOCKED_MSG);
             }
 
-            auditLogger.publishIndependent(
-                    now, user, "LOGIN_FAILED", "AUTH_USER", user.getUserId().toString(),
-                    AuditOutcome.FAILED, clientContext,
-                    Map.of("reason", "INVALID_CREDENTIALS", "failedAttempts", user.getFailedLoginAttempts())
+            UserEntity user = lockedOpt.get();
+            String userIdStr = user.getUserId().toString();
+            String primaryRole = user.primaryRoleOrDefault();
+
+            if (user.isDisabled()) {
+                return LoginAttemptOutcome.failure(
+                        userIdStr, primaryRole, "LOGIN_FAILED", userIdStr,
+                        AuditOutcome.DENIED, Map.of("reason", "ACCOUNT_DISABLED"),
+                        new InvalidCredentialsException(GENERIC_INVALID_CREDENTIALS_MSG)
+                );
+            }
+
+            if (user.isPermanentlyLocked()) {
+                return LoginAttemptOutcome.failure(
+                        userIdStr, primaryRole, "LOGIN_LOCKED", userIdStr,
+                        AuditOutcome.DENIED, Map.of("reason", "ACCOUNT_ADMIN_LOCKED"),
+                        new AccountLockedException(ACCOUNT_ADMIN_LOCKED_MSG)
+                );
+            }
+
+            if (user.isLockedAt(now)) {
+                return LoginAttemptOutcome.failure(
+                        userIdStr, primaryRole, "LOGIN_LOCKED", userIdStr,
+                        AuditOutcome.DENIED, Map.of("reason", "ACCOUNT_ALREADY_LOCKED"),
+                        new AccountLockedException(ACCOUNT_LOCKED_MSG)
+                );
+            }
+
+            boolean hashUnchanged = Objects.equals(candidatePasswordHash, user.getPasswordHash());
+            if (!checkPasswordOutsideLock || !hashUnchanged || !passwordMatches) {
+                boolean newlyLocked = user.recordFailedLogin(
+                        now, authSettings.maxFailedLoginAttempts(), authSettings.lockoutDuration()
+                );
+                userRepository.save(user);
+
+                if (newlyLocked) {
+                    return LoginAttemptOutcome.failure(
+                            userIdStr, primaryRole, "LOGIN_LOCKED", userIdStr,
+                            AuditOutcome.DENIED,
+                            Map.of("reason", "MAX_FAILED_ATTEMPTS_EXCEEDED", "failedAttempts", user.getFailedLoginAttempts()),
+                            new AccountLockedException(ACCOUNT_LOCKED_MSG)
+                    );
+                }
+
+                return LoginAttemptOutcome.failure(
+                        userIdStr, primaryRole, "LOGIN_FAILED", userIdStr,
+                        AuditOutcome.FAILED,
+                        Map.of("reason", "INVALID_CREDENTIALS", "failedAttempts", user.getFailedLoginAttempts()),
+                        new InvalidCredentialsException(GENERIC_INVALID_CREDENTIALS_MSG)
+                );
+            }
+
+            if (user.isTemporaryPasswordExpiredAt(now)) {
+                return LoginAttemptOutcome.failure(
+                        userIdStr, primaryRole, "LOGIN_FAILED", userIdStr,
+                        AuditOutcome.DENIED, Map.of("reason", "TEMP_PASSWORD_EXPIRED"),
+                        new TempPasswordExpiredException(
+                                "Temporary password has expired. Please contact an administrator to reset your password."
+                        )
+                );
+            }
+
+            user.recordSuccessfulLogin(now);
+            userRepository.save(user);
+
+            UUID familyId = UUID.randomUUID();
+            AuthTokenResult result = issueSessionAndTokens(user, familyId, now, clientContext);
+
+            auditLogger.publish(
+                    now, user, "LOGIN_SUCCESS", "AUTH_SESSION", userIdStr,
+                    AuditOutcome.SUCCESS, clientContext, Map.of("familyId", familyId.toString())
             );
-            throw new InvalidCredentialsException(GENERIC_INVALID_CREDENTIALS_MSG);
+            log.info("authLoginSuccess userId={} traceId={}", user.getUserId(), clientContext.traceId());
+            return LoginAttemptOutcome.success(result);
+        });
+
+        if (outcome == null) {
+            throw new IllegalStateException("Login transaction returned no outcome.");
+        }
+        if (outcome.exception() != null) {
+            auditLogger.publishIndependent(
+                    now, outcome.actorId(), outcome.actorRole(), outcome.auditAction(),
+                    "AUTH_USER", outcome.resourceId(), outcome.auditOutcome(),
+                    clientContext, outcome.auditMetadata()
+            );
+            throw outcome.exception();
+        }
+        return outcome.tokenResult();
+    }
+
+    private record LoginAttemptOutcome(
+            AuthTokenResult tokenResult,
+            String actorId,
+            String actorRole,
+            String auditAction,
+            String resourceId,
+            AuditOutcome auditOutcome,
+            Map<String, Object> auditMetadata,
+            RuntimeException exception
+    ) {
+        static LoginAttemptOutcome success(AuthTokenResult result) {
+            return new LoginAttemptOutcome(result, null, null, null, null, null, null, null);
         }
 
-        if (user.isTemporaryPasswordExpiredAt(now)) {
-            auditLogger.publishIndependent(
-                    now, user, "LOGIN_FAILED", "AUTH_USER", user.getUserId().toString(),
-                    AuditOutcome.DENIED, clientContext, Map.of("reason", "TEMP_PASSWORD_EXPIRED")
-            );
-            throw new TempPasswordExpiredException(
-                    "Temporary password has expired. Please contact an administrator to reset your password."
-            );
+        static LoginAttemptOutcome failure(
+                String actorId,
+                String actorRole,
+                String auditAction,
+                String resourceId,
+                AuditOutcome auditOutcome,
+                Map<String, Object> auditMetadata,
+                RuntimeException exception
+        ) {
+            return new LoginAttemptOutcome(null, actorId, actorRole, auditAction, resourceId, auditOutcome, auditMetadata, exception);
         }
-
-        user.recordSuccessfulLogin(now);
-        userRepository.save(user);
-
-        UUID familyId = UUID.randomUUID();
-        AuthTokenResult result = issueSessionAndTokens(user, familyId, now, clientContext);
-
-        auditLogger.publish(
-                now, user, "LOGIN_SUCCESS", "AUTH_SESSION", user.getUserId().toString(),
-                AuditOutcome.SUCCESS, clientContext, Map.of("familyId", familyId.toString())
-        );
-        log.info("authLoginSuccess userId={} traceId={}", user.getUserId(), clientContext.traceId());
-        return result;
     }
 
     @Transactional(noRollbackFor = {InvalidTokenException.class, TokenReuseDetectedException.class, AccountLockedException.class})

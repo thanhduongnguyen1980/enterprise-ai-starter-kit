@@ -1,7 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   apiFetch,
+  bumpAuthEpochFromProvider,
+  getAuthEpoch,
   registerAccessTokenRefresher,
+  registerAuthEpochListener,
   setInMemoryAccessToken,
 } from '../client';
 import { ApiProblemError } from '../../lib/problemDetailMapper';
@@ -160,5 +163,18 @@ describe('apiFetch', () => {
         title: 'Backend Request Timed Out',
       },
     });
+  });
+
+  it('increments authEpoch and notifies listeners on bumpAuthEpochFromProvider', () => {
+    const before = getAuthEpoch();
+    const listener = vi.fn();
+    const unsubscribe = registerAuthEpochListener(listener);
+    try {
+      bumpAuthEpochFromProvider();
+      expect(getAuthEpoch()).toBe(before + 1);
+      expect(listener).toHaveBeenCalledTimes(1);
+    } finally {
+      unsubscribe();
+    }
   });
 });

@@ -67,7 +67,6 @@ class ArchitectureBoundaryTest {
                 MAIN_JAVA_ROOT.resolve("limit"),
                 List.of(
                         "com.enterprise.tfx.auth.",
-                        "com.enterprise.tfx.audit.",
                         "com.enterprise.tfx.fxdeal.",
                         "com.enterprise.tfx.referencedata.api.",
                         "com.enterprise.tfx.referencedata.domain.",
@@ -75,13 +74,39 @@ class ArchitectureBoundaryTest {
                 )
         );
         assertThat(violations)
-                .as("limit.* may only depend on common.* and referencedata.application public query port")
+                .as("limit.* may only depend on common.*, audit public contracts, and referencedata.application public query port")
                 .isEmpty();
+
         assertThat(findForbiddenImports(
                 MAIN_JAVA_ROOT.resolve("limit/domain"),
-                List.of("com.enterprise.tfx.limit.infrastructure.")
-        )).as("limit.domain must not depend on limit.infrastructure")
-                .isEmpty();
+                List.of(
+                        "com.enterprise.tfx.limit.api.",
+                        "com.enterprise.tfx.limit.application.",
+                        "com.enterprise.tfx.limit.infrastructure.",
+                        "com.enterprise.tfx.audit.",
+                        "org.springframework.http.",
+                        "org.springframework.web."
+                )
+        )).as("limit.domain must remain HTTP-free and inner-layer pure").isEmpty();
+
+        assertThat(findForbiddenImports(
+                MAIN_JAVA_ROOT.resolve("limit/api"),
+                List.of("com.enterprise.tfx.limit.infrastructure.", "jakarta.persistence.", "com.enterprise.tfx.audit.")
+        )).as("limit.api must not import infrastructure, JPA, or audit").isEmpty();
+
+        assertThat(findForbiddenImports(
+                MAIN_JAVA_ROOT.resolve("limit/application"),
+                List.of("com.enterprise.tfx.limit.api.")
+        )).as("limit.application must not import api").isEmpty();
+
+        assertThat(findForbiddenImports(
+                MAIN_JAVA_ROOT.resolve("limit/infrastructure"),
+                List.of(
+                        "com.enterprise.tfx.limit.api.",
+                        "com.enterprise.tfx.limit.application.",
+                        "com.enterprise.tfx.audit."
+                )
+        )).as("limit.infrastructure must not depend back on api/application or audit").isEmpty();
     }
 
     @Test

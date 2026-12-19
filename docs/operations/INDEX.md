@@ -16,7 +16,7 @@
   - `TFX_DB_URL` — PostgreSQL JDBC URL with `sslmode=require&channelBinding=require` (camelCase `channelBinding` required by pgjdbc).
   - `TFX_DB_USERNAME` — Database role (never commit credentials).
   - `TFX_DB_PASSWORD` — Injected strictly via `.env` locally or Secret Manager in CI/Production.
-  - `TFX_FLYWAY_URL` / `TFX_FLYWAY_USERNAME` / `TFX_FLYWAY_PASSWORD` — Direct endpoint & owner role for Flyway migrations (`V1..V11`).
+  - `TFX_FLYWAY_URL` / `TFX_FLYWAY_USERNAME` / `TFX_FLYWAY_PASSWORD` — Direct endpoint & owner role for Flyway migrations (`V1..V13`).
 - **Backend Technical Guardrails (`backend/pom.xml`, `application.yml`):**
   - Spring Boot `3.4.5` on Java `17`, Maven Surefire configured with `-Xmx1g -javaagent:${net.bytebuddy:byte-buddy-agent:jar}` (JEP 451 compliant, prevents Windows sandbox dynamic-attach pipe hangs).
   - `spring.mvc.problemdetails.enabled: false` + `@Order(Ordered.HIGHEST_PRECEDENCE)` on `GlobalExceptionHandler` so all errors emit canonical RFC 7807 payloads with `errorCode` and `traceId`.

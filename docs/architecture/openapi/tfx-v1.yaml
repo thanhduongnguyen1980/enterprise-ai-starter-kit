@@ -26,6 +26,8 @@ tags:
     description: FX Spot deal capture, Maker-Checker 4-eyes / configurable STP workflow, and contractual cashflows
   - name: Audit
     description: Immutable append-only audit trail query
+  - name: Limits
+    description: Pre-trade counterparty credit limit configuration, live utilization, and immutable breach audit trail (Wave 2B)
 
 paths:
   /api/v1/auth/login:
@@ -1553,6 +1555,203 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+
+  /api/v1/limits:
+    get:
+      tags: [Limits]
+      operationId: listCounterpartyLimits
+      summary: List counterparty credit limits with live utilization snapshot (LIMIT_READ required)
+      parameters:
+        - name: counterpartyId
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: status
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/LimitStatus'
+        - name: tier
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 5
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/SizeParam'
+      responses:
+        '200':
+          description: Paginated counterparty credit limits
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CounterpartyLimitPageResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+    post:
+      tags: [Limits]
+      operationId: createCounterpartyLimit
+      summary: Create a counterparty credit limit tier (LIMIT_UPDATE required)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateCounterpartyLimitRequest'
+      responses:
+        '201':
+          description: Counterparty limit created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CounterpartyLimitResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+
+  /api/v1/limits/utilizations:
+    get:
+      tags: [Limits]
+      operationId: listLimitUtilizations
+      summary: List deal-level counterparty limit utilizations (LIMIT_READ required)
+      parameters:
+        - name: counterpartyId
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: status
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/LimitUtilizationStatus'
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/SizeParam'
+      responses:
+        '200':
+          description: Paginated limit utilizations
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LimitUtilizationPageResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/limits/breach-events:
+    get:
+      tags: [Limits]
+      operationId: listLimitBreachEvents
+      summary: List immutable counterparty limit breach audit events (LIMIT_READ required)
+      parameters:
+        - name: counterpartyId
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: breachType
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/LimitBreachType'
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/SizeParam'
+      responses:
+        '200':
+          description: Paginated immutable limit breach events
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LimitBreachEventPageResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/limits/{limitId}:
+    get:
+      tags: [Limits]
+      operationId: getCounterpartyLimit
+      summary: Get counterparty credit limit details with live utilization (LIMIT_READ required)
+      parameters:
+        - name: limitId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Counterparty credit limit detail
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CounterpartyLimitResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    patch:
+      tags: [Limits]
+      operationId: updateCounterpartyLimit
+      summary: Update or deactivate a counterparty credit limit (LIMIT_UPDATE required)
+      parameters:
+        - name: limitId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateCounterpartyLimitRequest'
+      responses:
+        '200':
+          description: Counterparty limit updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CounterpartyLimitResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
 
 components:
   securitySchemes:
@@ -3099,6 +3298,270 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/AuditEventResponse'
+        page:
+          type: integer
+        size:
+          type: integer
+        totalElements:
+          type: integer
+          format: int64
+        totalPages:
+          type: integer
+
+    LimitStatus:
+      type: string
+      enum: [ACTIVE, INACTIVE]
+
+    LimitUtilizationStatus:
+      type: string
+      enum: [RESERVED, CONSUMED, RELEASED]
+
+    LimitBreachType:
+      type: string
+      enum: [EXCEEDED, WARNING, OVERRIDE, UNAVAILABLE]
+
+    CounterpartyLimitResponse:
+      type: object
+      required:
+        - limitId
+        - counterpartyId
+        - tier
+        - limitCurrency
+        - limitAmountVnd
+        - warningThresholdPct
+        - status
+        - reservedAmountVnd
+        - consumedAmountVnd
+        - availableAmountVnd
+        - utilizationPct
+        - version
+        - createdAtUtc
+        - updatedAtUtc
+      properties:
+        limitId:
+          type: string
+          format: uuid
+        counterpartyId:
+          type: string
+          format: uuid
+        counterpartyCode:
+          type: [string, "null"]
+        counterpartyLegalName:
+          type: [string, "null"]
+        tier:
+          type: integer
+          minimum: 1
+          maximum: 5
+        limitCurrency:
+          type: string
+          minLength: 3
+          maxLength: 3
+        limitAmountVnd:
+          $ref: '#/components/schemas/MonetaryAmount'
+        warningThresholdPct:
+          type: string
+          pattern: '^(?:[5-8][0-9]|9[0-9])(?:\.[0-9]{1,2})?$'
+          examples: ["80.00"]
+        status:
+          $ref: '#/components/schemas/LimitStatus'
+        reservedAmountVnd:
+          $ref: '#/components/schemas/MonetaryAmount'
+        consumedAmountVnd:
+          $ref: '#/components/schemas/MonetaryAmount'
+        availableAmountVnd:
+          $ref: '#/components/schemas/MonetaryAmount'
+        utilizationPct:
+          type: string
+          examples: ["25.50"]
+        version:
+          type: integer
+          format: int64
+        createdAtUtc:
+          type: string
+          format: date-time
+        updatedAtUtc:
+          type: string
+          format: date-time
+
+    CounterpartyLimitPageResponse:
+      type: object
+      required: [items, page, size, totalElements, totalPages]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CounterpartyLimitResponse'
+        page:
+          type: integer
+        size:
+          type: integer
+        totalElements:
+          type: integer
+          format: int64
+        totalPages:
+          type: integer
+
+    CreateCounterpartyLimitRequest:
+      type: object
+      required: [counterpartyId, tier, limitCurrency, limitAmountVnd, warningThresholdPct, reason]
+      properties:
+        counterpartyId:
+          type: string
+          format: uuid
+        tier:
+          type: integer
+          minimum: 1
+          maximum: 5
+        limitCurrency:
+          type: string
+          pattern: '^VND$'
+        limitAmountVnd:
+          $ref: '#/components/schemas/MonetaryAmount'
+        warningThresholdPct:
+          type: string
+          pattern: '^(?:[5-8][0-9]|9[0-9])(?:\.[0-9]{1,2})?$'
+          examples: ["80.00"]
+        status:
+          $ref: '#/components/schemas/LimitStatus'
+        reason:
+          type: string
+          minLength: 3
+          maxLength: 500
+
+    UpdateCounterpartyLimitRequest:
+      type: object
+      required: [limitAmountVnd, warningThresholdPct, status, expectedVersion, reason]
+      properties:
+        limitAmountVnd:
+          $ref: '#/components/schemas/MonetaryAmount'
+        warningThresholdPct:
+          type: string
+          pattern: '^(?:[5-8][0-9]|9[0-9])(?:\.[0-9]{1,2})?$'
+          examples: ["80.00"]
+        status:
+          $ref: '#/components/schemas/LimitStatus'
+        expectedVersion:
+          type: integer
+          format: int64
+          minimum: 0
+        reason:
+          type: string
+          minLength: 3
+          maxLength: 500
+
+    LimitUtilizationResponse:
+      type: object
+      required:
+        - utilizationId
+        - counterpartyId
+        - dealId
+        - reservedAmountVnd
+        - consumedAmountVnd
+        - status
+        - version
+        - createdAtUtc
+        - updatedAtUtc
+      properties:
+        utilizationId:
+          type: string
+          format: uuid
+        counterpartyId:
+          type: string
+          format: uuid
+        counterpartyCode:
+          type: [string, "null"]
+        counterpartyLegalName:
+          type: [string, "null"]
+        dealId:
+          type: string
+          format: uuid
+        reservedAmountVnd:
+          $ref: '#/components/schemas/MonetaryAmount'
+        consumedAmountVnd:
+          $ref: '#/components/schemas/MonetaryAmount'
+        status:
+          $ref: '#/components/schemas/LimitUtilizationStatus'
+        version:
+          type: integer
+          format: int64
+        createdAtUtc:
+          type: string
+          format: date-time
+        updatedAtUtc:
+          type: string
+          format: date-time
+
+    LimitUtilizationPageResponse:
+      type: object
+      required: [items, page, size, totalElements, totalPages]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/LimitUtilizationResponse'
+        page:
+          type: integer
+        size:
+          type: integer
+        totalElements:
+          type: integer
+          format: int64
+        totalPages:
+          type: integer
+
+    LimitBreachEventResponse:
+      type: object
+      required:
+        - breachId
+        - counterpartyId
+        - dealId
+        - breachType
+        - requestedAmountVnd
+        - availableLimitVnd
+        - currentUtilizationVnd
+        - limitAmountVnd
+        - occurredAtUtc
+      properties:
+        breachId:
+          type: string
+          format: uuid
+        counterpartyId:
+          type: string
+          format: uuid
+        counterpartyCode:
+          type: [string, "null"]
+        counterpartyLegalName:
+          type: [string, "null"]
+        dealId:
+          type: string
+          format: uuid
+        breachType:
+          $ref: '#/components/schemas/LimitBreachType'
+        requestedAmountVnd:
+          $ref: '#/components/schemas/MonetaryAmount'
+        availableLimitVnd:
+          $ref: '#/components/schemas/MonetaryAmount'
+        currentUtilizationVnd:
+          $ref: '#/components/schemas/MonetaryAmount'
+        limitAmountVnd:
+          $ref: '#/components/schemas/MonetaryAmount'
+        overrideUserId:
+          type: [string, "null"]
+          format: uuid
+        overrideReason:
+          type: [string, "null"]
+        occurredAtUtc:
+          type: string
+          format: date-time
+
+    LimitBreachEventPageResponse:
+      type: object
+      required: [items, page, size, totalElements, totalPages]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/LimitBreachEventResponse'
         page:
           type: integer
         size:

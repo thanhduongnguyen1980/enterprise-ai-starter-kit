@@ -47,7 +47,11 @@ public final class PermissionCatalog {
     public static final String FX_DEAL_CANCEL = "FX_DEAL_CANCEL";
     public static final String FX_DEAL_CANCEL_BOOKED = "FX_DEAL_CANCEL_BOOKED";
 
-    /** All 26 active permissions required in the database catalog under Model 1 (Phases 1-3). */
+    // LIMIT (Wave 2B Counterparty Credit Limit Management)
+    public static final String LIMIT_READ = "LIMIT_READ";
+    public static final String LIMIT_UPDATE = "LIMIT_UPDATE";
+
+    /** All 28 active permissions required in the database catalog under Model 1 (Phases 1-3 + Wave 2B). */
     public static final Set<String> ACTIVE_MVP_PERMISSIONS = Set.of(
             USER_READ, USER_CREATE, USER_UPDATE, USER_LOCK, USER_PASSWORD_RESET, USER_ROLE_ASSIGN,
             ROLE_READ, ROLE_CREATE, ROLE_UPDATE, ROLE_DELETE, ROLE_PERMISSION_UPDATE,
@@ -55,7 +59,8 @@ public final class PermissionCatalog {
             SESSION_GLOBAL_READ, SESSION_REVOKE,
             REF_DATA_READ, REF_DATA_CREATE, REF_DATA_UPDATE, BOOK_STP_UPDATE,
             FX_DEAL_READ, FX_DEAL_GLOBAL_READ, FX_DEAL_CREATE, FX_DEAL_UPDATE,
-            FX_DEAL_SUBMIT, FX_DEAL_APPROVE, FX_DEAL_CANCEL, FX_DEAL_CANCEL_BOOKED
+            FX_DEAL_SUBMIT, FX_DEAL_APPROVE, FX_DEAL_CANCEL, FX_DEAL_CANCEL_BOOKED,
+            LIMIT_READ, LIMIT_UPDATE
     );
 
     /** Non-removable governance floor on SYSTEM_ADMIN (LOCKED_CORE_ADMIN) preventing administrative lockout. */
@@ -113,7 +118,8 @@ public final class PermissionCatalog {
             ROLE_CREATE, ROLE_UPDATE, ROLE_DELETE, ROLE_PERMISSION_UPDATE, ROLE_CHANGE_APPROVE,
             SESSION_REVOKE,
             REF_DATA_CREATE, REF_DATA_UPDATE, BOOK_STP_UPDATE,
-            FX_DEAL_CREATE, FX_DEAL_UPDATE, FX_DEAL_SUBMIT, FX_DEAL_APPROVE, FX_DEAL_CANCEL, FX_DEAL_CANCEL_BOOKED
+            FX_DEAL_CREATE, FX_DEAL_UPDATE, FX_DEAL_SUBMIT, FX_DEAL_APPROVE, FX_DEAL_CANCEL, FX_DEAL_CANCEL_BOOKED,
+            LIMIT_UPDATE
     );
 
     /** SOD-07: Permissions requiring at least one ACTIVE desk assignment on the user. */

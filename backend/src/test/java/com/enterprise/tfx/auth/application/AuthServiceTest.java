@@ -45,6 +45,10 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.TransactionStatus;
+import org.springframework.transaction.support.SimpleTransactionStatus;
 
 class AuthServiceTest {
 
@@ -80,6 +84,20 @@ class AuthServiceTest {
                 auditLogger,
                 fixedClock
         );
+        PlatformTransactionManager noOpTxManager = new PlatformTransactionManager() {
+            @Override
+            public TransactionStatus getTransaction(TransactionDefinition definition) {
+                return new SimpleTransactionStatus();
+            }
+
+            @Override
+            public void commit(TransactionStatus status) {
+            }
+
+            @Override
+            public void rollback(TransactionStatus status) {
+            }
+        };
         authService = new AuthService(
                 userRepository,
                 userSessionRepository,
@@ -89,7 +107,8 @@ class AuthServiceTest {
                 opaqueTokenGenerator,
                 auditLogger,
                 authProperties,
-                fixedClock
+                fixedClock,
+                noOpTxManager
         );
         
         // Default mock for pessimistic read - delegates to regular find
