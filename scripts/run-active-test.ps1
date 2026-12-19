@@ -45,7 +45,10 @@ try {
 
     $ready = $false
     for ($i = 0; $i -lt 45; $i++) {
-        if ($be.HasExited) { throw "Backend dung som (exit=$($be.ExitCode))." }
+        if ($be.HasExited) {
+            $be.WaitForExit()
+            throw "Backend dung som (exit=$($be.ExitCode))."
+        }
         try {
             if ((Invoke-WebRequest 'http://localhost:8080/actuator/health/readiness' -UseBasicParsing -TimeoutSec 2).StatusCode -eq 200) {
                 $ready = $true
