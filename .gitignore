@@ -35,3 +35,6 @@ backend/.github/
 .project
 .DS_Store
 Thumbs.db
+
+#my temp
+.aaa/
