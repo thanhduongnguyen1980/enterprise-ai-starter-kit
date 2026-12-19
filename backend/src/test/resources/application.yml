@@ -46,6 +46,8 @@ tfx:
   features:
     limit-check:
       enabled: true
+  scheduling:
+    enabled: false
   security:
     cors:
       allowed-origins: http://localhost:5173

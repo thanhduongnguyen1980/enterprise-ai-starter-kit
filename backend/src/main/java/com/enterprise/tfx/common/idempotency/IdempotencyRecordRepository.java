@@ -59,4 +59,23 @@ public interface IdempotencyRecordRepository extends JpaRepository<IdempotencyRe
             WHERE r.expiresAtUtc <= :cutoffUtc
             """)
     int deleteExpiredRecords(@Param("cutoffUtc") Instant cutoffUtc);
+
+    @Modifying
+    @Query(
+            value = """
+                    DELETE FROM idempotency_records
+                    WHERE idempotency_id IN (
+                        SELECT idempotency_id
+                        FROM idempotency_records
+                        WHERE expires_at_utc <= :cutoffUtc
+                        ORDER BY expires_at_utc ASC
+                        LIMIT :batchSize
+                    )
+                    """,
+            nativeQuery = true
+    )
+    int deleteExpiredRecordsBatch(
+            @Param("cutoffUtc") Instant cutoffUtc,
+            @Param("batchSize") int batchSize
+    );
 }

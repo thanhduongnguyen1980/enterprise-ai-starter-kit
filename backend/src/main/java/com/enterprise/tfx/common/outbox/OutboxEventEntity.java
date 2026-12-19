@@ -124,6 +124,12 @@ public class OutboxEventEntity implements Persistable<UUID> {
         this.updatedAtUtc = now;
     }
 
+    public void markArchived(Instant now) {
+        this.status = OutboxStatus.ARCHIVED_MVP;
+        this.lastError = null;
+        this.updatedAtUtc = now;
+    }
+
     public void markRetryFailed(String errorSummary, Instant nextAvailableAtUtc, Instant now, boolean terminal) {
         this.retryCount++;
         this.lastError = errorSummary != null && errorSummary.length() > 500
