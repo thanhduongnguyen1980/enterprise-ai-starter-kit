@@ -2,6 +2,7 @@ package com.enterprise.tfx.referencedata.infrastructure;
 
 import com.enterprise.tfx.referencedata.domain.CounterpartyEntity;
 import com.enterprise.tfx.referencedata.domain.ReferenceDataStatus;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
@@ -33,7 +34,11 @@ public interface CounterpartyRepository extends JpaRepository<CounterpartyEntity
                     ? findAllByOrderByCodeAsc(pageable)
                     : findByStatusOrderByCodeAsc(ReferenceDataStatus.ACTIVE, pageable);
         }
-        String pattern = "%" + query.trim().toLowerCase() + "%";
+        String escaped = query.trim().toLowerCase(Locale.ROOT)
+                .replace("\\", "\\\\")
+                .replace("%", "\\%")
+                .replace("_", "\\_");
+        String pattern = "%" + escaped + "%";
         return searchByOptionalStatusAndPattern(status, pattern, pageable);
     }
 }

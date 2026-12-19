@@ -11,7 +11,7 @@
 |---|---|---|---|---|---|---|
 | **`common`** | Internal (`security -> api -> observability`, `config`, `idempotency`, `outbox`) | **FORBIDDEN** | **FORBIDDEN** | **FORBIDDEN** | **FORBIDDEN** | **FORBIDDEN** |
 | **`audit`** | **ALLOWED** (`common.api`, `common.observability`) | Self (flat) | **FORBIDDEN** | **FORBIDDEN** *(main & test)* | **FORBIDDEN** | **FORBIDDEN** |
-| **`limit`** | **ALLOWED** *(if needed)* | **FORBIDDEN** | Self (flat) | **FORBIDDEN** | **FORBIDDEN** | **FORBIDDEN** |
+| **`limit`** | **ALLOWED** *(common)* | **FORBIDDEN** | Self (port + `domain/` + `infrastructure/`) | **FORBIDDEN** | **ALLOWED** *(public `ReferenceDataQueryService` ONLY via `ReferenceDataAdapter`)* | **FORBIDDEN** |
 | **`auth`** | **ALLOWED** (`common.*`, implements `DeskLookupPort`) | **ALLOWED** *(public `AuditEventPublisher`, `AuditEventRecord` ONLY)* | **FORBIDDEN** | Self (4 layers) | **FORBIDDEN** | **FORBIDDEN** |
 | **`referencedata`** | **ALLOWED** (`common.*`, `DeskLookupPort`, `DeskScopeGuard`, `OutboxEventWriter`) | **ALLOWED** *(public `AuditEventPublisher` ONLY)* | **FORBIDDEN** | **FORBIDDEN** *(use `CurrentUserProvider` / `DeskLookupPort`)* | Self (4 layers) | **FORBIDDEN** |
 | **`fxdeal`** | **ALLOWED** (`common.*`, `IdempotencyService`, `OutboxEventWriter`, `DeskScopeGuard`) | **ALLOWED** *(public `AuditEventPublisher` ONLY)* | **ALLOWED** *(public `PreTradeLimitPort` ONLY)* | **FORBIDDEN** *(use `CurrentUserProvider`)* | **ALLOWED** *(public `ReferenceDataQueryService` & spec records ONLY)* | Self (4 layers) |
@@ -45,4 +45,4 @@
 | **`features/audit/`** | **ALLOWED** | **ALLOWED** | **ALLOWED** | **FORBIDDEN** | **FORBIDDEN** | **FORBIDDEN** | **FORBIDDEN** | Self |
 | **`ui-playground/`** *(DEV-only)* | **FORBIDDEN** | **ALLOWED** | **ALLOWED** | **FORBIDDEN** | **FORBIDDEN** | **FORBIDDEN** | **FORBIDDEN** | **FORBIDDEN** |
 
-> **DEV-Only Playground Guard:** `routes/AppRoutes.tsx` may lazy-load `ui-playground/PlaygroundShell` **strictly** behind `import.meta.env.DEV` so production builds tree-shake `ui-playground/` and `@fluentui/react-components` to zero bytes. Production modules (`api/`, `components/ui/`, `lib/`, `features/*`) MUST NEVER import `ui-playground/`.
+> **DEV-Only Playground Guard:** `routes/AppRoutes.tsx` may lazy-load `ui-playground/PlaygroundShell` **strictly** behind `import.meta.env.DEV` so production builds tree-shake `ui-playground/` to zero bytes (`@fluentui/react-components` itself is a **production** dependency used across `components/ui/` and `features/`). Production modules (`api/`, `components/ui/`, `lib/`, `features/*`) MUST NEVER import `ui-playground/`.

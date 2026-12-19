@@ -70,8 +70,8 @@ public class CounterpartyRepositoryImpl implements CounterpartyRepositoryCustom 
         }
 
         if (pattern != null && !pattern.isBlank()) {
-            Predicate codeLike = cb.like(cb.lower(root.get("code")), pattern);
-            Predicate nameLike = cb.like(cb.lower(root.get("legalName")), pattern);
+            Predicate codeLike = cb.like(cb.lower(root.get("code")), pattern, '\\');
+            Predicate nameLike = cb.like(cb.lower(root.get("legalName")), pattern, '\\');
             predicates.add(cb.or(codeLike, nameLike));
         }
 

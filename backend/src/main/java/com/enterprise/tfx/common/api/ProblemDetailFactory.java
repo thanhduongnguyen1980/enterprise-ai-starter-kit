@@ -22,7 +22,11 @@ public class ProblemDetailFactory {
         problem.setType(URI.create(errorCode.typeUri()));
         problem.setTitle(errorCode.defaultTitle());
         if (request != null && request.getRequestURI() != null) {
-            problem.setInstance(URI.create(request.getRequestURI()));
+            try {
+                problem.setInstance(URI.create(request.getRequestURI()));
+            } catch (IllegalArgumentException ignored) {
+                problem.setInstance(URI.create("/invalid-uri"));
+            }
         }
         problem.setProperty("errorCode", errorCode.code());
         problem.setProperty("traceId", TraceCorrelationFilter.resolveCurrentTraceId(request));

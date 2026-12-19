@@ -5,6 +5,7 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.util.Locale;
 import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -28,7 +29,7 @@ public class TraceCorrelationFilter extends OncePerRequestFilter {
     public static final String REQUEST_TRACE_ID_ATTR = "tfx.traceId";
 
     private static final Pattern W3C_TRACEPARENT = Pattern.compile(
-            "^[0-9a-f]{2}-([0-9a-f]{32})-[0-9a-f]{16}-[0-9a-f]{2}$"
+            "^(?!ff)[0-9a-f]{2}-([0-9a-f]{32})-[0-9a-f]{16}-[0-9a-f]{2}$"
     );
 
     @Override
@@ -76,7 +77,7 @@ public class TraceCorrelationFilter extends OncePerRequestFilter {
         if (traceparent == null || traceparent.isBlank()) {
             return null;
         }
-        Matcher matcher = W3C_TRACEPARENT.matcher(traceparent.trim().toLowerCase());
+        Matcher matcher = W3C_TRACEPARENT.matcher(traceparent.trim().toLowerCase(Locale.ROOT));
         if (matcher.matches()) {
             String candidate = matcher.group(1);
             if (!"00000000000000000000000000000000".equals(candidate)) {

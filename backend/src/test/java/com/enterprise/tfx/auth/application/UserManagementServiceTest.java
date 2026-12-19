@@ -175,7 +175,7 @@ class UserManagementServiceTest {
 
     @Test
     void createUserGeneratesTempPasswordHashesWithBcryptEnforcesMustChangeAndAuditsMaskedEmailWithoutSecrets() {
-        when(roleRepository.findByCodeIn(Set.of("FO_TRADER"))).thenReturn(List.of(traderRole));
+        when(roleRepository.findForUpdateByCodeIn(Set.of("FO_TRADER"))).thenReturn(List.of(traderRole));
         when(deskRepository.findAllById(Set.of(DESK_HCM_ID))).thenReturn(List.of(deskHcm));
         when(userRepository.existsByUsernameIgnoreCase("new_trader01")).thenReturn(false);
         when(userRepository.existsByEmailIgnoreCase("new.trader01@tfx.local")).thenReturn(false);
@@ -222,7 +222,7 @@ class UserManagementServiceTest {
     @Test
     void createUserRejectsDuplicatesConcurrentInsertRaceAndSodViolationsWithIndependentAudit() {
         // SoD conflict: FO_TRADER + MO_RISK (SOD-05: FO writers + FX_DEAL_GLOBAL_READ)
-        when(roleRepository.findByCodeIn(Set.of("FO_TRADER", "MO_RISK"))).thenReturn(List.of(traderRole, moRiskRole));
+        when(roleRepository.findForUpdateByCodeIn(Set.of("FO_TRADER", "MO_RISK"))).thenReturn(List.of(traderRole, moRiskRole));
         when(deskRepository.findAllById(Set.of(DESK_HCM_ID))).thenReturn(List.of(deskHcm));
         assertThatThrownBy(() -> service.createUser(
                 systemAdmin, "conflict01", "Conflict User", "conflict@tfx.local",
@@ -233,7 +233,7 @@ class UserManagementServiceTest {
                 .isEqualTo(RoleManagementErrorCode.PERMISSION_SOD_VIOLATION);
 
         // Concurrent DB unique violation -> 409 USER_ALREADY_EXISTS
-        when(roleRepository.findByCodeIn(Set.of("FO_TRADER"))).thenReturn(List.of(traderRole));
+        when(roleRepository.findForUpdateByCodeIn(Set.of("FO_TRADER"))).thenReturn(List.of(traderRole));
         when(deskRepository.findAllById(Set.of(DESK_HCM_ID))).thenReturn(List.of(deskHcm));
         when(userRepository.existsByUsernameIgnoreCase("race_user")).thenReturn(false);
         when(userRepository.existsByEmailIgnoreCase("race@tfx.local")).thenReturn(false);
@@ -312,7 +312,7 @@ class UserManagementServiceTest {
         UUID otherAdminId = UUID.randomUUID();
         UserEntity otherAdmin = createAdminEntity(otherAdminId, "admin02");
         when(userRepository.findWithRolesAndDesksByUserId(otherAdminId)).thenReturn(Optional.of(otherAdmin));
-        when(roleRepository.findByCodeIn(Set.of("MO_RISK"))).thenReturn(List.of(moRiskRole));
+        when(roleRepository.findForUpdateByCodeIn(Set.of("MO_RISK"))).thenReturn(List.of(moRiskRole));
         when(roleRepository.findForUpdateByCode("SYSTEM_ADMIN")).thenReturn(Optional.of(adminRole));
         when(userRepository.countActiveUsersByRoleCode("SYSTEM_ADMIN")).thenReturn(1L);
 
@@ -328,7 +328,7 @@ class UserManagementServiceTest {
         UserEntity trader = createTraderEntity(TARGET_ID, "trader_hcm01");
         UserSessionEntity activeSession = activeSessionFor(TARGET_ID);
         when(userRepository.findWithRolesAndDesksByUserId(TARGET_ID)).thenReturn(Optional.of(trader));
-        when(roleRepository.findByCodeIn(Set.of("FO_SUPERVISOR"))).thenReturn(List.of(supervisorRole));
+        when(roleRepository.findForUpdateByCodeIn(Set.of("FO_SUPERVISOR"))).thenReturn(List.of(supervisorRole));
         when(userSessionRepository.findByUserIdAndStatusOrderByIssuedAtUtcDesc(TARGET_ID, SessionStatus.ACTIVE))
                 .thenReturn(List.of(activeSession));
 
@@ -474,7 +474,7 @@ class UserManagementServiceTest {
         UserEntity trader = createTraderEntity(TARGET_ID, "trader_hcm01");
         setEntityVersion(trader, 0L);
         when(userRepository.findWithRolesAndDesksByUserId(TARGET_ID)).thenReturn(Optional.of(trader));
-        when(roleRepository.findByCodeIn(Set.of("FO_SUPERVISOR"))).thenReturn(List.of(supervisorRole));
+        when(roleRepository.findForUpdateByCodeIn(Set.of("FO_SUPERVISOR"))).thenReturn(List.of(supervisorRole));
         when(userSessionRepository.findByUserIdAndStatusOrderByIssuedAtUtcDesc(TARGET_ID, SessionStatus.ACTIVE))
                 .thenReturn(List.of());
         when(userRepository.saveAndFlush(any(UserEntity.class))).thenAnswer(inv -> {

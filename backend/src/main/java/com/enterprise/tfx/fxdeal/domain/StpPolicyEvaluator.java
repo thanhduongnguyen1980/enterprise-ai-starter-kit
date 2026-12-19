@@ -56,7 +56,8 @@ public final class StpPolicyEvaluator {
             );
         }
 
-        if (vndExposure.setScale(0, RoundingMode.CEILING).compareTo(bookStpMaxAmountVnd.setScale(0, RoundingMode.CEILING)) <= 0) {
+        // Compare conservative CEILING-rounded VND exposure against the exact configured threshold (never round threshold UP).
+        if (vndExposure.compareTo(bookStpMaxAmountVnd) <= 0) {
             return new EvaluationResult(
                     ApprovalMode.STP_AUTO,
                     vndExposure,

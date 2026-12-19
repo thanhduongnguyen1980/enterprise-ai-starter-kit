@@ -5,7 +5,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.thenAnswer;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -95,6 +94,8 @@ class AuthServiceTest {
         
         // Default mock for pessimistic read - delegates to regular find
         when(userRepository.findWithRolesAndDesksByUserIdPessimisticRead(any()))
+                .thenAnswer(inv -> userRepository.findWithRolesAndDesksByUserId(inv.getArgument(0)));
+        when(userRepository.findWithRolesAndDesksByUserIdPessimisticWrite(any()))
                 .thenAnswer(inv -> userRepository.findWithRolesAndDesksByUserId(inv.getArgument(0)));
     }
 

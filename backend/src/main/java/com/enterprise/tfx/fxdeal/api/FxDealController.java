@@ -16,7 +16,6 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Pattern;
-import java.math.BigDecimal;
 import java.net.URI;
 import java.time.LocalDate;
 import java.util.UUID;
@@ -68,8 +67,8 @@ public class FxDealController {
                 request.counterpartyId(),
                 request.currencyPair(),
                 request.direction(),
-                new BigDecimal(request.baseAmount()),
-                new BigDecimal(request.dealRate()),
+                request.baseAmount(),
+                request.dealRate(),
                 request.valueDate(),
                 request.remarks()
         );
@@ -89,7 +88,7 @@ public class FxDealController {
             @RequestParam(required = false) UUID bookId,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate tradeDateFrom,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate tradeDateTo,
-            @RequestParam(defaultValue = "0") @Min(0) int page,
+            @RequestParam(defaultValue = "0") @Min(0) @Max(10000) int page,
             @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size
     ) {
         AuthenticatedUser actor = currentUserProvider.requireCurrentUser();
@@ -118,8 +117,8 @@ public class FxDealController {
                 request.counterpartyId(),
                 request.currencyPair(),
                 request.direction(),
-                new BigDecimal(request.baseAmount()),
-                new BigDecimal(request.dealRate()),
+                request.baseAmount(),
+                request.dealRate(),
                 request.valueDate(),
                 request.remarks(),
                 request.expectedVersion()

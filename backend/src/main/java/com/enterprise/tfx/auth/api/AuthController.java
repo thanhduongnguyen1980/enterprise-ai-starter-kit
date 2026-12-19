@@ -61,7 +61,10 @@ public class AuthController {
                 buildClientContext(servletRequest)
         );
         cookieHelper.attachRefreshCookie(servletResponse, result.rawRefreshToken());
-        return ResponseEntity.ok(LoginResponse.from(result));
+        return ResponseEntity.ok()
+                .header(org.springframework.http.HttpHeaders.CACHE_CONTROL, "no-store")
+                .header(org.springframework.http.HttpHeaders.PRAGMA, "no-cache")
+                .body(LoginResponse.from(result));
     }
 
     @PostMapping("/refresh")
@@ -80,7 +83,10 @@ public class AuthController {
         try {
             AuthTokenResult result = authService.refresh(rawRefreshToken, buildClientContext(servletRequest));
             cookieHelper.attachRefreshCookie(servletResponse, result.rawRefreshToken());
-            return ResponseEntity.ok(LoginResponse.from(result));
+            return ResponseEntity.ok()
+                    .header(org.springframework.http.HttpHeaders.CACHE_CONTROL, "no-store")
+                    .header(org.springframework.http.HttpHeaders.PRAGMA, "no-cache")
+                    .body(LoginResponse.from(result));
         } catch (TokenReuseDetectedException | InvalidTokenException ex) {
             cookieHelper.clearRefreshCookie(servletResponse);
             throw ex;

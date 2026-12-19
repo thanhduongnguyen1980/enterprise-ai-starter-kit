@@ -15,7 +15,8 @@ public final class MaskingUtils {
 
     private static final String REDACTED = "[REDACTED]";
     private static final Set<String> RESTRICTED_KEY_FRAGMENTS = Set.of(
-            "password", "passwd", "secret", "token", "authorization", "cookie", "apikey", "privatekey"
+            "password", "passwd", "secret", "token", "authorization", "cookie", "apikey", "privatekey",
+            "pin", "cvv", "otp", "totp", "bearer", "credential", "sessionid", "refresh", "jti", "salt"
     );
     private static final Set<String> PERSON_NAME_KEYS = Set.of(
             "fullname", "customername", "displayname", "firstname", "lastname", "givenname", "familyname", "surname"
@@ -110,6 +111,16 @@ public final class MaskingUtils {
                     Map<String, Object> nestedStringMap = new LinkedHashMap<>();
                     nestedMap.forEach((k, v) -> nestedStringMap.put(String.valueOf(k), v));
                     sanitizedItems.add(redactMap(nestedStringMap));
+                } else if (item instanceof String strItem) {
+                    if (isEmailKey(key)) {
+                        sanitizedItems.add(maskEmail(strItem));
+                    } else if (isPersonNameKey(key)) {
+                        sanitizedItems.add(maskPersonName(strItem));
+                    } else if (isConfidentialIdentifierKey(key)) {
+                        sanitizedItems.add(maskIdentifier(strItem));
+                    } else {
+                        sanitizedItems.add(strItem);
+                    }
                 } else {
                     sanitizedItems.add(item);
                 }

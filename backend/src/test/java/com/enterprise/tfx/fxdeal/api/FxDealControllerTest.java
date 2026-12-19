@@ -27,6 +27,7 @@ import com.enterprise.tfx.fxdeal.application.FxDealCommandService;
 import com.enterprise.tfx.fxdeal.application.FxDealDetailResponse;
 import com.enterprise.tfx.fxdeal.application.FxDealQueryService;
 import com.enterprise.tfx.fxdeal.application.FxDealSummaryResponse;
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
@@ -103,7 +104,7 @@ class FxDealControllerTest {
         FxDealSummaryResponse summary = new FxDealSummaryResponse(
                 DEAL_ID, "FXS-20261217-000001", "FX_SPOT", 0L, "DRAFT", "MAKER_CHECKER", "NOT_CHECKED",
                 "NOT_INITIATED", "NOT_GENERATED", "FX_HCM", "HCM_SPOT_01", "CPTY_VCB", "USD/VND",
-                "BUY", "USD", "VND", "1000000.00", "25000.000000", "25000000000",
+                "BUY", "USD", "VND", new BigDecimal("1000000.00"), new BigDecimal("25000.000000"), new BigDecimal("25000000000"),
                 LocalDate.of(2026, 12, 17), LocalDate.of(2026, 12, 21), UUID.randomUUID(), NOW
         );
         when(queryService.searchDeals(any(), any(), eq(0), eq(20)))
@@ -111,7 +112,10 @@ class FxDealControllerTest {
 
         mockMvc.perform(get("/api/v1/fx-deals").header(HttpHeaders.AUTHORIZATION, "Bearer " + traderToken))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.items[0].dealRef").value("FXS-20261217-000001"));
+                .andExpect(jsonPath("$.items[0].dealRef").value("FXS-20261217-000001"))
+                .andExpect(jsonPath("$.items[0].baseAmount").isString())
+                .andExpect(jsonPath("$.items[0].baseAmount").value("1000000.00"))
+                .andExpect(jsonPath("$.items[0].dealRate").value("25000.000000"));
 
         // Missing Idempotency-Key -> 400 VALIDATION_ERROR
         String validCreateJson = """
@@ -137,7 +141,7 @@ class FxDealControllerTest {
         FxDealDetailResponse detail = new FxDealDetailResponse(
                 DEAL_ID, "FXS-20261217-000001", "FX_SPOT", 0L, 1, "DRAFT", "MAKER_CHECKER", "NOT_CHECKED",
                 "NOT_INITIATED", "NOT_GENERATED", "FX_HCM", "HCM_SPOT_01", "CPTY_VCB", "USD/VND",
-                "BUY", "USD", "VND", "1000000.00", "25000.000000", "25000000000", "25400.000000",
+                "BUY", "USD", "VND", new BigDecimal("1000000.00"), new BigDecimal("25000.000000"), new BigDecimal("25000000000"), new BigDecimal("25400.000000"),
                 LocalDate.of(2026, 12, 17), LocalDate.of(2026, 12, 21), null,
                 UUID.randomUUID(), NOW, null, null, null, null, null, null, null,
                 UUID.randomUUID(), NOW,

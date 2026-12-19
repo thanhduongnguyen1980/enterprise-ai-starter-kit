@@ -73,7 +73,7 @@ public class UserManagementController {
             @RequestParam(required = false) UUID deskId,
             @RequestParam(defaultValue = "createdAtUtc") String sortBy,
             @RequestParam(defaultValue = "DESC") String sortDir,
-            @RequestParam(defaultValue = "0") @Min(0) int page,
+            @RequestParam(defaultValue = "0") @Min(0) @Max(10000) int page,
             @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size
     ) {
         AuthenticatedUser currentUser = currentUserProvider.requireCurrentUser();
@@ -244,7 +244,7 @@ public class UserManagementController {
         throw new DomainException(
                 DomainErrorCategory.BAD_REQUEST,
                 CommonErrorCode.VALIDATION_ERROR,
-                "Unsupported sortDir value: " + rawSortDir,
+                "Unsupported sortDir value. Allowed values: ASC, DESC.",
                 List.of(new FieldValidationError("sortDir", "must be ASC or DESC"))
         );
     }

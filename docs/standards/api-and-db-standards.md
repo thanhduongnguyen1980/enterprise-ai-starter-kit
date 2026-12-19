@@ -2,7 +2,13 @@
 
 ## 1. OpenAPI 3.1 Contract-First Conventions
 - **Contract-First:** Define and review OpenAPI 3.1 YAML under `docs/architecture/openapi/` before coding endpoints or regenerating frontend clients.
-- **Naming & Formats:** URI prefix `/api/v1/<plural-kebab-resource>` (e.g., `/api/v1/fx-deals`). Use `camelCase` JSON fields, ISO-8601 UTC timestamps (`2026-12-14T08:30:00Z`), and JSON **strings** (e.g., `"12500.50"`) for high-precision monetary amounts to avoid IEEE-754 float precision loss.
+- **Naming & Formats:** URI prefix `/api/v1/<plural-kebab-resource>` (e.g., `/api/v1/fx-deals`). Use `camelCase` JSON fields, ISO-8601 UTC timestamps (`2026-12-14T08:30:00Z`), and JSON **strings** (e.g., `"12500.50"`) for high-precision monetary amounts and rates to avoid IEEE-754 float precision loss.
+- **`BigDecimal` End-to-End Standard (DB ↔ Service ↔ DTO ↔ JSON):**
+  - Java Request/Response DTOs MUST use `BigDecimal` (never `String`, `Double`, or `Float`).
+  - Serialize/deserialize as plain JSON strings using `@JsonFormat(shape = JsonFormat.Shape.STRING)` and `spring.jackson.generator.write-bigdecimal-as-plain: true` (plus `JsonGenerator.Feature.WRITE_BIGDECIMAL_AS_PLAIN` on any custom `ObjectMapper` such as `RequestPayloadHasher`) to prevent scientific notation (`"1E-7"`).
+  - Match Bean Validation exactly to DB `NUMERIC(P, S)` (`integer = P - S`, `fraction = S`): `@NotNull` (if DB `NOT NULL`), `@DecimalMin(value = "0.0", inclusive = false)` (for strictly positive amounts/rates), `@Digits(integer = 15, fraction = 4)` for `NUMERIC(19,4)`, and `@Digits(integer = 13, fraction = 6)` for `NUMERIC(19,6)`.
+  - API schema definitions live in OpenAPI 3.1 `docs/architecture/openapi/tfx-v1.yaml` (`type: string`, bounded `pattern`, Contract-First — no `springdoc` runtime dependency).
+  - Never pass `MathContext` to `BigDecimal.multiply(...)` before final `setScale(..., RoundingMode)` (avoids double rounding); never round thresholds UP (`RoundingMode.CEILING`).
 - **Canonical Pagination Envelope (Collection Responses):**
 ```json
 {

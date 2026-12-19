@@ -14,7 +14,7 @@ import {
 import { createCurrencyPair, updateCurrencyPair } from '../api/referenceDataApi';
 import type { CurrencyItem, CurrencyPairItem } from '../types';
 
-const RATE_REGEX = /^[0-9]+(\.[0-9]{1,6})?$/;
+const RATE_REGEX = /^[0-9]{1,13}(\.[0-9]{1,6})?$/;
 
 export interface CurrencyPairConfigModalProps {
   pair: CurrencyPairItem | null;
@@ -67,7 +67,8 @@ export function CurrencyPairConfigModal({
       return;
     }
 
-    const lag = Number(spotLagDays);
+    const lagRaw = spotLagDays.trim();
+    const lag = lagRaw === '' ? Number.NaN : Number(lagRaw);
     if (!Number.isInteger(lag) || lag < 0 || lag > 5) {
       setError(
         createClientValidationProblem('Invalid spot lag days.', instancePath, [
@@ -77,7 +78,8 @@ export function CurrencyPairConfigModal({
       return;
     }
 
-    const scale = Number(rateScale);
+    const scaleRaw = rateScale.trim();
+    const scale = scaleRaw === '' ? Number.NaN : Number(scaleRaw);
     if (!Number.isInteger(scale) || scale < 0 || scale > 6) {
       setError(
         createClientValidationProblem('Invalid rate scale.', instancePath, [
@@ -88,19 +90,21 @@ export function CurrencyPairConfigModal({
     }
 
     const trimmedRate = marketReferenceRate.trim();
-    if (trimmedRate.length > 0 && (!RATE_REGEX.test(trimmedRate) || Number(trimmedRate) <= 0)) {
+    const isPositiveRate = RATE_REGEX.test(trimmedRate) && /[1-9]/.test(trimmedRate);
+    if (trimmedRate.length > 0 && !isPositiveRate) {
       setError(
         createClientValidationProblem('Invalid market reference rate.', instancePath, [
           {
             field: 'marketReferenceRate',
-            message: 'Enter a positive decimal with up to 6 decimals or leave blank.',
+            message: 'Enter a positive decimal (max 13 integer digits, 6 decimals) or leave blank.',
           },
         ]),
       );
       return;
     }
 
-    const tolerance = Number(maxToleranceBps);
+    const toleranceRaw = maxToleranceBps.trim();
+    const tolerance = toleranceRaw === '' ? Number.NaN : Number(toleranceRaw);
     if (!Number.isInteger(tolerance) || tolerance < 1 || tolerance > 10000) {
       setError(
         createClientValidationProblem('Invalid tolerance (bps).', instancePath, [

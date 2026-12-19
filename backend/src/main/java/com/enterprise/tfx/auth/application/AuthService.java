@@ -99,8 +99,8 @@ public class AuthService {
 
         UserEntity user = userOpt.get();
         
-        // Reload user with PESSIMISTIC_READ lock to ensure consistent role resolution
-        user = userRepository.findWithRolesAndDesksByUserIdPessimisticRead(user.getUserId())
+        // Reload user with PESSIMISTIC_WRITE lock to serialize concurrent login failure counters and prevent lost updates
+        user = userRepository.findWithRolesAndDesksByUserIdPessimisticWrite(user.getUserId())
                 .orElseThrow(() -> new InvalidCredentialsException(GENERIC_INVALID_CREDENTIALS_MSG));
         
         if (user.isDisabled()) {
@@ -174,7 +174,7 @@ public class AuthService {
         return result;
     }
 
-    @Transactional(noRollbackFor = {InvalidTokenException.class, TokenReuseDetectedException.class})
+    @Transactional(noRollbackFor = {InvalidTokenException.class, TokenReuseDetectedException.class, AccountLockedException.class})
     public AuthTokenResult refresh(String rawRefreshToken, ClientContext clientContext) {
         Instant now = Instant.now(clock);
         if (rawRefreshToken == null || rawRefreshToken.isBlank()) {

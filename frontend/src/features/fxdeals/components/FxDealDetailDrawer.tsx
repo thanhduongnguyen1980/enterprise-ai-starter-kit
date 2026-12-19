@@ -21,7 +21,7 @@ import {
   Prohibited20Regular,
   Send20Regular,
 } from '@fluentui/react-icons';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Button } from '../../../components/ui/Button';
 import { ErrorBanner } from '../../../components/ui/ErrorBanner';
 import { useFlatTableStyles } from '../../../components/ui/flatTableStyles';
@@ -71,28 +71,26 @@ export function FxDealDetailDrawer({
   const [reasonText, setReasonText] = useState('');
   const [error, setError] = useState<ProblemDetailPayload | null>(null);
 
-  // FEAT-011: Idempotency-Key persistence per action
-  const [idempotencyKeys, setIdempotencyKeys] = useState<Record<string, string>>({});
+  // Synchronous ref-backed Idempotency-Key storage per action+payload fingerprint (prevents rapid-retry races).
+  const idempotencyKeysRef = useRef<Record<string, { key: string; fingerprint: string }>>({});
 
-  function getIdempotencyKey(action: string): string {
-    if (!idempotencyKeys[action]) {
-      const newKey = generateIdempotencyKey();
-      setIdempotencyKeys((prev) => ({ ...prev, [action]: newKey }));
-      return newKey;
+  function getIdempotencyKey(action: string, fingerprint: string): string {
+    const existing = idempotencyKeysRef.current[action];
+    if (!existing || existing.fingerprint !== fingerprint) {
+      const created = { key: generateIdempotencyKey(), fingerprint };
+      idempotencyKeysRef.current[action] = created;
+      return created.key;
     }
-    return idempotencyKeys[action];
+    return existing.key;
   }
 
   function clearIdempotencyKey(action: string) {
-    setIdempotencyKeys((prev) => {
-      const next = { ...prev };
-      delete next[action];
-      return next;
-    });
+    delete idempotencyKeysRef.current[action];
   }
 
   useEffect(() => {
     const controller = new AbortController();
+    idempotencyKeysRef.current = {};
     setLoading(true);
     setError(null);
     setReasonMode(null);
@@ -141,7 +139,7 @@ export function FxDealDetailDrawer({
       const updated = await submitFxDeal(
         deal.dealId,
         { expectedVersion: deal.version, reason: null },
-        getIdempotencyKey('submit'),
+        getIdempotencyKey('submit', `${deal.dealId}:${deal.version}`),
       );
       setDeal(updated);
       clearIdempotencyKey('submit');
@@ -173,7 +171,7 @@ export function FxDealDetailDrawer({
       const updated = await approveFxDeal(
         deal.dealId,
         { expectedVersion: deal.version, reason: null },
-        getIdempotencyKey('approve'),
+        getIdempotencyKey('approve', `${deal.dealId}:${deal.version}`),
       );
       setDeal(updated);
       clearIdempotencyKey('approve');
@@ -214,12 +212,12 @@ export function FxDealDetailDrawer({
           ? await rejectFxDeal(
               deal.dealId,
               { expectedVersion: deal.version, reason: trimmed },
-              getIdempotencyKey('reject'),
+              getIdempotencyKey('reject', `${deal.dealId}:${deal.version}:${trimmed}`),
             )
           : await cancelFxDeal(
               deal.dealId,
               { expectedVersion: deal.version, reason: trimmed },
-              getIdempotencyKey('cancel'),
+              getIdempotencyKey('cancel', `${deal.dealId}:${deal.version}:${trimmed}`),
             );
       setDeal(updated);
       clearIdempotencyKey(reasonMode);
@@ -397,6 +395,7 @@ export function FxDealDetailDrawer({
                           : 'Cancellation Reason (Required)'
                       }
                       value={reasonText}
+                      maxLength={500}
                       disabled={busyAction !== null}
                       placeholder="Provide audit reason (min 3 characters)..."
                       onChange={(e) => setReasonText(e.target.value)}

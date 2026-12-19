@@ -54,6 +54,7 @@ export function RoleManagementPanel() {
   const canUpdate = hasAuthority('ROLE_UPDATE');
   const canDelete = hasAuthority('ROLE_DELETE');
   const canUpdatePermissions = hasAuthority('ROLE_PERMISSION_UPDATE');
+  const canViewAudit = hasAuthority('AUDIT_READ');
 
   const {
     roles,
@@ -245,11 +246,11 @@ export function RoleManagementPanel() {
                     <Tab value="permissions">
                       Permission Matrix ({selectedRole.authorities.length})
                     </Tab>
-                    <Tab value="audit">Audit History</Tab>
+                    {canViewAudit && <Tab value="audit">Audit History</Tab>}
                   </TabList>
                 </div>
 
-                {activeTab === 'permissions' ? (
+                {activeTab === 'permissions' || !canViewAudit ? (
                   <RolePermissionMatrix
                     role={selectedRole}
                     permissions={permissions}
@@ -258,7 +259,11 @@ export function RoleManagementPanel() {
                     onSaved={handlePermissionsSaved}
                   />
                 ) : (
-                  <AuditEventsTable resourceType="ROLE" resourceId={selectedRole.roleId} />
+                  <AuditEventsTable
+                    resourceType="ROLE"
+                    resourceId={selectedRole.roleId}
+                    emptyMessage="No administrative audit events recorded for this role yet."
+                  />
                 )}
               </div>
             )}

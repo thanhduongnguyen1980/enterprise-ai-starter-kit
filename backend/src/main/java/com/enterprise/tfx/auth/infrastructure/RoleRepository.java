@@ -21,6 +21,11 @@ public interface RoleRepository extends JpaRepository<RoleEntity, UUID> {
     @EntityGraph(attributePaths = {"rolePermissions"})
     List<RoleEntity> findByCodeIn(Collection<String> codes);
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @EntityGraph(attributePaths = {"rolePermissions"})
+    @Query("SELECT r FROM RoleEntity r WHERE r.code IN :codes ORDER BY r.code ASC")
+    List<RoleEntity> findForUpdateByCodeIn(@Param("codes") Collection<String> codes);
+
     @EntityGraph(attributePaths = {"rolePermissions"})
     List<RoleEntity> findAllByOrderByCodeAsc();
 

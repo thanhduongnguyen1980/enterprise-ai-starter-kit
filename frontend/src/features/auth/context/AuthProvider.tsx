@@ -7,7 +7,12 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { registerAccessTokenRefresher, setInMemoryAccessToken } from '../../../api/client';
+import {
+  bumpAuthEpochFromProvider,
+  getAuthEpoch,
+  registerAccessTokenRefresher,
+  setInMemoryAccessToken,
+} from '../../../api/client';
 import { ApiProblemError, isBackendTimeoutOrUnavailable } from '../../../lib/problemDetailMapper';
 import {
   changePasswordApi,
@@ -113,6 +118,8 @@ export function AuthProvider({
   const [sessionNotice, setSessionNotice] = useState<string | null>(null);
 
   const clearAuthState = useCallback((notice: string | null = null) => {
+    bumpAuthEpochFromProvider();
+    activeRefreshRequest = null;
     setSessionHint(false);
     setInMemoryAccessToken(null);
     setUser(null);
@@ -121,8 +128,12 @@ export function AuthProvider({
   }, []);
 
   const performSilentRefresh = useCallback(async (): Promise<string | null> => {
+    const epochAtStart = getAuthEpoch();
     try {
       const response = await singleFlightRefresh();
+      if (getAuthEpoch() !== epochAtStart) {
+        return null;
+      }
       setSessionHint(true);
       setInMemoryAccessToken(response.accessToken);
       setUser(response.user);
@@ -130,6 +141,9 @@ export function AuthProvider({
       setSessionNotice(null);
       return response.accessToken;
     } catch (error) {
+      if (getAuthEpoch() !== epochAtStart) {
+        return null;
+      }
       clearAuthState(resolveSessionFailureNotice(error, 'Your session has expired. Please sign in again.'));
       return null;
     }
@@ -148,9 +162,10 @@ export function AuthProvider({
     }
 
     let cancelled = false;
+    const epochAtStart = getAuthEpoch();
     void singleFlightRefresh()
       .then((response) => {
-        if (cancelled) {
+        if (cancelled || getAuthEpoch() !== epochAtStart) {
           return;
         }
         setSessionHint(true);
@@ -159,7 +174,7 @@ export function AuthProvider({
         setStatus('authenticated');
       })
       .catch((error: unknown) => {
-        if (cancelled) {
+        if (cancelled || getAuthEpoch() !== epochAtStart) {
           return;
         }
         clearAuthState(resolveSessionFailureNotice(error, null));
@@ -172,6 +187,8 @@ export function AuthProvider({
 
   const login = useCallback(async (credentials: LoginRequest): Promise<LoginResponse> => {
     const response = await loginApi(credentials);
+    bumpAuthEpochFromProvider();
+    activeRefreshRequest = null;
     setSessionHint(true);
     setInMemoryAccessToken(response.accessToken);
     setUser(response.user);

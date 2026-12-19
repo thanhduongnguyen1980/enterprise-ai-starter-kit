@@ -58,7 +58,7 @@ jobs:
           project: 'tfx-backend'
           path: 'backend'
           format: 'JSON'
-          out: 'target/dependency-check-report.json'
+          out: 'backend/target/dependency-check-report.json'
           args: >
             --failOnCVSS 7
             --suppressionFile backend/suppression.xml

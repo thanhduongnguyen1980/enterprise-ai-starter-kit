@@ -130,7 +130,7 @@ class PermissionCatalogIntegrityValidator implements ApplicationRunner {
                     }
                     Class<?> clazz = ClassUtils.forName(className, classLoader);
                     scanClassForPreAuthorize(clazz, codes);
-                } catch (Throwable ignored) {
+                } catch (ClassNotFoundException | LinkageError ignored) {
                     // Ignore classes with optional test-only dependencies not on runtime classpath
                 }
             }

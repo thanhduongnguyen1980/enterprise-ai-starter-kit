@@ -3,7 +3,6 @@ package com.enterprise.tfx.fxdeal.domain;
 import com.enterprise.tfx.common.api.DomainErrorCategory;
 import com.enterprise.tfx.common.api.FieldValidationError;
 import java.math.BigDecimal;
-import java.math.MathContext;
 import java.math.RoundingMode;
 import java.util.List;
 
@@ -14,11 +13,9 @@ import java.util.List;
 public final class FxCalculator {
 
     private static final BigDecimal BASIS_POINTS_DIVISOR = BigDecimal.valueOf(10_000L);
-    // NUMERIC(19,4) caps: max 15 digits before decimal, 4 after
-    private static final BigDecimal MAX_AMOUNT_19_4 = BigDecimal.valueOf(999_999_999_999_999L).setScale(4); // 999 trillion
-    private static final BigDecimal MAX_RATE_19_6 = BigDecimal.valueOf(999_999_999_999_999L).setScale(6); // 999 trillion
-    // MathContext for intermediate calculations: 19 digits precision, HALF_UP rounding
-    private static final MathContext MATH_CONTEXT_19 = new MathContext(19, RoundingMode.HALF_UP);
+    // Exact DB caps: NUMERIC(19,4) => 15 integer + 4 fractional; NUMERIC(19,6) => 13 integer + 6 fractional.
+    private static final BigDecimal MAX_AMOUNT_19_4 = new BigDecimal("999999999999999.9999");
+    private static final BigDecimal MAX_RATE_19_6 = new BigDecimal("9999999999999.999999");
 
     public BigDecimal normalizeAndValidateBaseAmount(BigDecimal rawAmount, int baseDecimalScale) {
         if (rawAmount == null || rawAmount.compareTo(BigDecimal.ZERO) <= 0) {
@@ -81,21 +78,21 @@ public final class FxCalculator {
         }
         BigDecimal normalized = rawRate.setScale(rateScale, RoundingMode.HALF_UP);
 
-        // Cap to NUMERIC(19,6) for rates
+        // Cap to NUMERIC(19,6) for rates (max 13 integer digits, 6 fractional digits)
         if (normalized.abs().compareTo(MAX_RATE_19_6) > 0) {
             throw new FxDealException(
                     DomainErrorCategory.UNPROCESSABLE_ENTITY,
                     FxDealErrorCode.BUSINESS_RULE_VIOLATION,
                     "Deal rate exceeds maximum allowed value for NUMERIC(19,6).",
-                    List.of(new FieldValidationError("dealRate", "exceeds maximum 999,999,999,999,999.999999"))
+                    List.of(new FieldValidationError("dealRate", "exceeds maximum 9,999,999,999,999.999999"))
             );
         }
 
         if (marketReferenceRate != null && marketReferenceRate.compareTo(BigDecimal.ZERO) > 0) {
             // Exact cross-multiplied tolerance check: |dealRate - ref| * 10_000 <= ref * maxToleranceBps
             BigDecimal absDiff = normalized.subtract(marketReferenceRate).abs();
-            BigDecimal lhs = absDiff.multiply(BASIS_POINTS_DIVISOR, MATH_CONTEXT_19);
-            BigDecimal rhs = marketReferenceRate.multiply(BigDecimal.valueOf(maxToleranceBps), MATH_CONTEXT_19);
+            BigDecimal lhs = absDiff.multiply(BASIS_POINTS_DIVISOR);
+            BigDecimal rhs = marketReferenceRate.multiply(BigDecimal.valueOf(maxToleranceBps));
             if (lhs.compareTo(rhs) > 0) {
                 throw new FxDealException(
                         DomainErrorCategory.UNPROCESSABLE_ENTITY,
@@ -116,8 +113,8 @@ public final class FxCalculator {
         if (baseAmount == null || dealRate == null) {
             throw new IllegalArgumentException("baseAmount and dealRate must not be null");
         }
-        // Use MathContext for intermediate multiplication to limit precision to 19 digits
-        BigDecimal quoteAmount = baseAmount.multiply(dealRate, MATH_CONTEXT_19)
+        // Exact multiplication avoids intermediate double-rounding before final scale rounding.
+        BigDecimal quoteAmount = baseAmount.multiply(dealRate)
                 .setScale(quoteDecimalScale, RoundingMode.HALF_UP);
         if (quoteAmount.compareTo(BigDecimal.ZERO) <= 0) {
             throw new FxDealException(

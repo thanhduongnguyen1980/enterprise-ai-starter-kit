@@ -12,9 +12,6 @@ export function listAuditEventsApi(params: ListAuditEventsParams = {}): Promise<
   if (params.actorId?.trim()) {
     search.set('actorId', params.actorId.trim());
   }
-  if (params.action?.trim()) {
-    search.set('action', params.action.trim());
-  }
   if (params.page !== undefined) {
     search.set('page', String(params.page));
   }

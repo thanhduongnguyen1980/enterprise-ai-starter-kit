@@ -247,11 +247,6 @@ export function UserSecurityTab({
                 </div>
               </form>
             )}
-            {!canLockOrUnlock && (
-              <StatusBanner tone="warning" role="note" className="mt-3 text-xs">
-                Insufficient authority to lock or unlock this account.
-              </StatusBanner>
-            )}
           </div>
         ) : (
           <StatusBanner tone="warning" role="note" className="mt-3 text-xs">
@@ -274,7 +269,11 @@ export function UserSecurityTab({
             Administrators cannot admin-reset their own password. Use the Change Password action in
             the workspace navigation instead.
           </StatusBanner>
-        ) : isDisabled || isPermanentlyLocked ? (
+        ) : isDisabled ? (
+          <StatusBanner tone="warning" role="note" className="mt-3 text-xs">
+            Re-enable this disabled account before resetting its password.
+          </StatusBanner>
+        ) : isPermanentlyLocked ? (
           <StatusBanner tone="warning" role="note" className="mt-3 text-xs">
             Unlock this administratively locked account before resetting its password.
           </StatusBanner>

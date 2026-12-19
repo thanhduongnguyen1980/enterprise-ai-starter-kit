@@ -62,13 +62,25 @@ class ArchitectureBoundaryTest {
     }
 
     @Test
-    void limitModuleNeverDependsOnAuthOrAudit() throws IOException {
+    void limitModuleNeverDependsOnAuthAuditFxDealOrRefDataInternals() throws IOException {
         List<String> violations = findForbiddenImports(
                 MAIN_JAVA_ROOT.resolve("limit"),
-                List.of("com.enterprise.tfx.auth.", "com.enterprise.tfx.audit.")
+                List.of(
+                        "com.enterprise.tfx.auth.",
+                        "com.enterprise.tfx.audit.",
+                        "com.enterprise.tfx.fxdeal.",
+                        "com.enterprise.tfx.referencedata.api.",
+                        "com.enterprise.tfx.referencedata.domain.",
+                        "com.enterprise.tfx.referencedata.infrastructure."
+                )
         );
         assertThat(violations)
-                .as("limit.* must remain independent of auth/audit")
+                .as("limit.* may only depend on common.* and referencedata.application public query port")
+                .isEmpty();
+        assertThat(findForbiddenImports(
+                MAIN_JAVA_ROOT.resolve("limit/domain"),
+                List.of("com.enterprise.tfx.limit.infrastructure.")
+        )).as("limit.domain must not depend on limit.infrastructure")
                 .isEmpty();
     }
 

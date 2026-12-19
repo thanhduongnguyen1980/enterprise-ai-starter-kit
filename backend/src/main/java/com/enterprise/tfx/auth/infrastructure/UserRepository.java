@@ -27,6 +27,11 @@ public interface UserRepository extends JpaRepository<UserEntity, UUID> {
     Optional<UserEntity> findWithRolesAndDesksByUserIdPessimisticRead(@Param("userId") UUID userId);
 
     @EntityGraph(attributePaths = {"roles", "roles.rolePermissions", "desks"})
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT u FROM UserEntity u WHERE u.userId = :userId")
+    Optional<UserEntity> findWithRolesAndDesksByUserIdPessimisticWrite(@Param("userId") UUID userId);
+
+    @EntityGraph(attributePaths = {"roles", "roles.rolePermissions", "desks"})
     List<UserEntity> findWithRolesAndDesksByUserIdIn(Collection<UUID> userIds);
 
     @EntityGraph(attributePaths = {"roles", "roles.rolePermissions", "desks"})

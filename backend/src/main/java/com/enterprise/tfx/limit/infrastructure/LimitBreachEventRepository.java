@@ -1,10 +1,11 @@
 package com.enterprise.tfx.limit.infrastructure;
 
 import com.enterprise.tfx.limit.domain.LimitBreachEventEntity;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
-import java.util.List;
 import java.util.UUID;
 
 /**
@@ -14,7 +15,7 @@ import java.util.UUID;
 public interface LimitBreachEventRepository extends JpaRepository<LimitBreachEventEntity, UUID> {
 
     /**
-     * Find breach events for a counterparty ordered by occurrence time (newest first).
+     * Find breach events for a counterparty ordered by occurrence time (newest first, paginated).
      */
-    List<LimitBreachEventEntity> findByCounterpartyIdOrderByOccurredAtUtcDesc(UUID counterpartyId);
+    Page<LimitBreachEventEntity> findByCounterpartyIdOrderByOccurredAtUtcDesc(UUID counterpartyId, Pageable pageable);
 }

@@ -48,8 +48,17 @@ export function useFxDeals() {
       setBooks(bookList);
       setCurrencyPairs(pairList);
       setCounterparties(cptyPage.items);
-    } catch {
-      // Non-fatal for blotter table; surfaced when user opens capture modal or retries reload.
+    } catch (err) {
+      // Non-fatal for blotter table; surface the normalized error if none is currently displayed.
+      setError((prev) =>
+        prev ??
+        toProblemDetail(
+          err,
+          'Reference Data Lookup Warning',
+          'Could not load reference data lookups for deal capture.',
+          '/api/v1/reference-data',
+        ),
+      );
     } finally {
       setRefLoading(false);
     }

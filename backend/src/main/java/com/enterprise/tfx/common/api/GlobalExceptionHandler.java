@@ -7,7 +7,11 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
+import org.springframework.dao.CannotAcquireLockException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.OptimisticLockingFailureException;
+import org.springframework.dao.PessimisticLockingFailureException;
+import jakarta.persistence.OptimisticLockException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
@@ -124,6 +128,7 @@ public class GlobalExceptionHandler {
             MethodArgumentTypeMismatchException.class
     })
     public ResponseEntity<ProblemDetail> handleMalformedRequest(Exception ex, HttpServletRequest request) {
+        log.warn("Malformed request uri={} exceptionType={}", request.getRequestURI(), ex.getClass().getSimpleName());
         return respond(
                 HttpStatus.BAD_REQUEST,
                 CommonErrorCode.VALIDATION_ERROR,
@@ -133,15 +138,45 @@ public class GlobalExceptionHandler {
         );
     }
 
-    @ExceptionHandler(OptimisticLockingFailureException.class)
+    @ExceptionHandler({OptimisticLockingFailureException.class, OptimisticLockException.class})
     public ResponseEntity<ProblemDetail> handleOptimisticLock(
-            OptimisticLockingFailureException ex,
+            Exception ex,
             HttpServletRequest request
     ) {
         return respond(
                 HttpStatus.CONFLICT,
                 CommonErrorCode.CONCURRENT_MODIFICATION,
                 "The resource was modified by another request. Reload and retry.",
+                request,
+                List.of()
+        );
+    }
+
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<ProblemDetail> handleDataIntegrityViolation(
+            DataIntegrityViolationException ex,
+            HttpServletRequest request
+    ) {
+        log.warn("Data integrity violation uri={} cause={}", request.getRequestURI(), ex.getMostSpecificCause().getClass().getSimpleName());
+        return respond(
+                HttpStatus.CONFLICT,
+                CommonErrorCode.CONCURRENT_MODIFICATION,
+                "The request conflicts with an existing record or database constraint.",
+                request,
+                List.of()
+        );
+    }
+
+    @ExceptionHandler({PessimisticLockingFailureException.class, CannotAcquireLockException.class})
+    public ResponseEntity<ProblemDetail> handleLockFailure(
+            Exception ex,
+            HttpServletRequest request
+    ) {
+        log.warn("Lock acquisition failure uri={} exceptionType={}", request.getRequestURI(), ex.getClass().getSimpleName());
+        return respond(
+                HttpStatus.SERVICE_UNAVAILABLE,
+                CommonErrorCode.INTERNAL_SERVER_ERROR,
+                "The resource is temporarily locked by another operation. Please retry.",
                 request,
                 List.of()
         );

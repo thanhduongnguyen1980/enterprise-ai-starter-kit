@@ -85,7 +85,7 @@ public class FxDealSearchRepository {
             predicates.add(cb.equal(root.get("status"), status));
         }
         if (currencyPair != null && !currencyPair.isBlank()) {
-            predicates.add(cb.equal(root.get("currencyPair"), currencyPair.trim().toUpperCase()));
+            predicates.add(cb.equal(root.get("currencyPair"), currencyPair.trim().toUpperCase(java.util.Locale.ROOT)));
         }
         if (counterpartyId != null) {
             predicates.add(cb.equal(root.get("counterpartyId"), counterpartyId));

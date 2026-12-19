@@ -1,6 +1,7 @@
 package com.enterprise.tfx.fxdeal.application;
 
 import com.enterprise.tfx.fxdeal.domain.FxDealLegEntity;
+import com.fasterxml.jackson.annotation.JsonFormat;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
@@ -9,7 +10,8 @@ public record FxDealLegResponse(
         String legRole,
         String payReceive,
         String currency,
-        String amount,
+        @JsonFormat(shape = JsonFormat.Shape.STRING)
+        BigDecimal amount,
         LocalDate valueDate
 ) {
     public static FxDealLegResponse from(FxDealLegEntity entity) {
@@ -18,7 +20,7 @@ public record FxDealLegResponse(
                 entity.getLegRole(),
                 entity.getPayReceive().name(),
                 entity.getCurrency(),
-                FxDecimalFormatter.formatAmount(entity.getAmount(), entity.getCurrency()),
+                FxDecimalFormatter.normalizeAmount(entity.getAmount(), entity.getCurrency()),
                 entity.getValueDate()
         );
     }

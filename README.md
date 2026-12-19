@@ -6,7 +6,7 @@
 
 ```text
 .
-├── AGENTS.md                       # Tier 1 Engineering Constitution (<= 65 lines)
+├── AGENTS.md                       # Tier 1 Engineering Constitution (<= 60 lines)
 ├── project-profile.yaml            # Active stack, compliance (ISO/IEC 27001 + NHNN), domain settings
 ├── pom.xml                         # Root Maven aggregator (backend -> frontend sequential build)
 ├── backend/                        # Java 17 / Spring Boot 3.4.5 / PostgreSQL + Flyway
@@ -15,7 +15,9 @@
 │       ├── common/                 # Pure technical infra (RFC 7807, JWT/Security, W3C tracing, MaskingUtils, Idempotency/Outbox)
 │       ├── auth/                   # Authentication, Sessions, User Management & Dynamic RBAC (api/application/domain/infrastructure)
 │       ├── audit/                  # Append-only Audit Trail persistence & query API (flat module)
-│       └── limit/                  # Pre-trade Limit Port + NoOp MVP adapter (flat module, Wave 2B hook)
+│       ├── limit/                  # Pre-trade Counterparty Limit Engine (port + domain + infrastructure, Wave 2B)
+│       ├── referencedata/          # Currencies, Pairs, Counterparties, Books/STP, Holidays (4 layers)
+│       └── fxdeal/                 # FX Spot Deal Lifecycle, Maker-Checker/STP, Cashflows (4 layers)
 ├── frontend/                       # React 18 / TypeScript 5 / Fluent 2 + Tailwind CSS v4 / Vite 6 / Vitest
 │   ├── AGENTS.md                   # Tier 2 Frontend Playbook (feature-based structure, RFC 7807, a11y)
 │   └── src/

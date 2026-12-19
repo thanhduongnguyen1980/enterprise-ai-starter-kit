@@ -138,19 +138,31 @@ export function useReferenceData(options: UseReferenceDataOptions = {}) {
     });
   }, []);
 
-  const upsertCounterparty = useCallback((saved: CounterpartyItem) => {
-    setCounterpartiesPage((prev) => {
-      const exists = prev.items.some((c) => c.counterpartyId === saved.counterpartyId);
-      const items = exists
-        ? prev.items.map((c) => (c.counterpartyId === saved.counterpartyId ? saved : c))
-        : [saved, ...prev.items];
-      return {
-        ...prev,
-        items,
-        totalElements: exists ? prev.totalElements : prev.totalElements + 1,
-      };
-    });
-  }, []);
+  const upsertCounterparty = useCallback(
+    (saved: CounterpartyItem) => {
+      setCounterpartiesPage((prev) => {
+        const exists = prev.items.some((c) => c.counterpartyId === saved.counterpartyId);
+        if (exists) {
+          return {
+            ...prev,
+            items: prev.items.map((c) => (c.counterpartyId === saved.counterpartyId ? saved : c)),
+          };
+        }
+        const trimmedQuery = cptyQuery.trim().toLowerCase();
+        const matchesQuery =
+          !trimmedQuery ||
+          saved.code.toLowerCase().includes(trimmedQuery) ||
+          saved.legalName.toLowerCase().includes(trimmedQuery);
+        const shouldPrepend = prev.page === 0 && matchesQuery;
+        return {
+          ...prev,
+          items: shouldPrepend ? [saved, ...prev.items] : prev.items,
+          totalElements: matchesQuery ? prev.totalElements + 1 : prev.totalElements,
+        };
+      });
+    },
+    [cptyQuery],
+  );
 
   const upsertHoliday = useCallback((saved: HolidayItem) => {
     setHolidays((prev) => {
@@ -166,6 +178,10 @@ export function useReferenceData(options: UseReferenceDataOptions = {}) {
     });
   }, []);
 
+  const reload = useCallback(async () => {
+    await Promise.all([loadCoreData(), searchCounterparties(cptyQuery, counterpartiesPage.page)]);
+  }, [loadCoreData, searchCounterparties, cptyQuery, counterpartiesPage.page]);
+
   return {
     currencies,
     currencyPairs,
@@ -177,7 +193,7 @@ export function useReferenceData(options: UseReferenceDataOptions = {}) {
     cptyLoading,
     error,
     setError,
-    reload: loadCoreData,
+    reload,
     searchCounterparties,
     replaceBook,
     upsertCurrency,
