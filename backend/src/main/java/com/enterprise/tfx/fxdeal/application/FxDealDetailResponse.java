@@ -43,6 +43,8 @@ public record FxDealDetailResponse(
         String rejectionReason,
         UUID cancelledBy,
         String cancellationReason,
+        UUID updatedBy,
+        Instant updatedAtUtc,
         List<FxDealLegResponse> legs,
         List<ContractualCashflowResponse> contractualCashflows,
         List<TradeEventResponse> tradeEvents
@@ -93,6 +95,8 @@ public record FxDealDetailResponse(
                 deal.getRejectionReason(),
                 deal.getCancelledBy(),
                 deal.getCancellationReason(),
+                deal.getUpdatedBy(),
+                deal.getUpdatedAtUtc(),
                 legs.stream().map(FxDealLegResponse::from).toList(),
                 cashflows.stream().map(ContractualCashflowResponse::from).toList(),
                 events.stream().map(TradeEventResponse::from).toList()
