@@ -13,6 +13,7 @@ import {
 } from '@fluentui/react-icons';
 import { useState, type ReactNode } from 'react';
 import { Button } from '../components/ui/Button';
+import { PendingApprovalsBell } from '../features/fxdeals/components/PendingApprovalsBell';
 import { useNavigationPermissions } from './useNavigationPermissions';
 import { useRouter } from './RouterContext';
 
@@ -72,6 +73,7 @@ export function AppLayout({ children, onSignOut }: AppLayoutProps) {
   const styles = useStyles();
   const {
     canReadFxDeals,
+    canApproveFxDeals,
     canReadRefData,
     canReadLimits,
     canReadUsers,
@@ -188,6 +190,12 @@ export function AppLayout({ children, onSignOut }: AppLayoutProps) {
         </div>
 
         <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+          {canApproveFxDeals && !mustChangePassword && (
+            <PendingApprovalsBell
+              enabled={canApproveFxDeals && !mustChangePassword}
+              onNavigatePendingQueue={() => navigate('/fx-deals?status=PENDING_APPROVAL')}
+            />
+          )}
           {user && (
             <div className="hidden text-right sm:block">
               <div className="text-xs font-semibold leading-tight text-ink">

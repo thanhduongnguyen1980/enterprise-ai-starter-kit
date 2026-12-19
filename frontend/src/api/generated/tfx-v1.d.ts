@@ -575,6 +575,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/fx-deals/pending-approvals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get actionable 4-eyes Maker-Checker pending approval count and preview items (strictly caller's DESK, excluding deals created or last modified by caller) */
+        get: operations["getPendingFxDealApprovals"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/fx-deals/{dealId}": {
         parameters: {
             query?: never;
@@ -1361,6 +1378,11 @@ export interface components {
             /** Format: int64 */
             totalElements: number;
             totalPages: number;
+        };
+        PendingApprovalSummaryResponse: {
+            /** Format: int64 */
+            pendingCount: number;
+            items: components["schemas"]["FxDealSummaryResponse"][];
         };
         AuditEventResponse: {
             /** Format: uuid */
@@ -2792,6 +2814,31 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["UnprocessableEntity"];
+        };
+    };
+    getPendingFxDealApprovals: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Pending approval count and top preview items eligible for 4-eyes approval */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PendingApprovalSummaryResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
         };
     };
     getFxDeal: {

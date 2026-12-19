@@ -5,6 +5,7 @@ import type {
   DealReasonActionRequest,
   FxDealDetail,
   FxDealPage,
+  PendingApprovalSummary,
   TradeLifecycleStatus,
   UpdateFxDealRequest,
 } from '../types';
@@ -47,6 +48,16 @@ export function listFxDeals(
 
 export function getFxDeal(dealId: string, signal?: AbortSignal): Promise<FxDealDetail> {
   return apiFetch<FxDealDetail>(`/api/v1/fx-deals/${dealId}`, { signal });
+}
+
+export function getPendingApprovals(
+  limit = 5,
+  signal?: AbortSignal,
+): Promise<PendingApprovalSummary> {
+  const search = new URLSearchParams({ limit: String(limit) });
+  return apiFetch<PendingApprovalSummary>(`/api/v1/fx-deals/pending-approvals?${search.toString()}`, {
+    signal,
+  });
 }
 
 export function createFxDeal(

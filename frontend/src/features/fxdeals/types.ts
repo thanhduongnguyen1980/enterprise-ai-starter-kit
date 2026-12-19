@@ -9,6 +9,7 @@ export type FxDirection = components['schemas']['FxDirection'];
 export type FxDealSummary = components['schemas']['FxDealSummaryResponse'];
 export type FxDealDetail = components['schemas']['FxDealDetailResponse'];
 export type FxDealPage = components['schemas']['FxDealPageResponse'];
+export type PendingApprovalSummary = components['schemas']['PendingApprovalSummaryResponse'];
 export type FxDealLeg = components['schemas']['FxDealLegResponse'];
 export type ContractualCashflow = components['schemas']['ContractualCashflowResponse'];
 export type TradeEventItem = components['schemas']['TradeEventResponse'];

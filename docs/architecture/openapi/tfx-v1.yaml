@@ -1313,6 +1313,34 @@ paths:
         '403':
           $ref: '#/components/responses/Forbidden'
 
+  /api/v1/fx-deals/pending-approvals:
+    get:
+      tags: [FxDeals]
+      operationId: getPendingFxDealApprovals
+      summary: Get actionable 4-eyes Maker-Checker pending approval count and preview items (strictly caller's DESK, excluding deals created or last modified by caller)
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 20
+            default: 5
+      responses:
+        '200':
+          description: Pending approval count and top preview items eligible for 4-eyes approval
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PendingApprovalSummaryResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
   /api/v1/fx-deals/{dealId}:
     get:
       tags: [FxDeals]
@@ -3260,6 +3288,18 @@ components:
           format: int64
         totalPages:
           type: integer
+
+    PendingApprovalSummaryResponse:
+      type: object
+      required: [pendingCount, items]
+      properties:
+        pendingCount:
+          type: integer
+          format: int64
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/FxDealSummaryResponse'
 
     AuditEventResponse:
       type: object

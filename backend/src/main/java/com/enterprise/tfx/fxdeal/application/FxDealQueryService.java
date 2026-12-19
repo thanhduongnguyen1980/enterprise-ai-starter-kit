@@ -12,6 +12,7 @@ import com.enterprise.tfx.fxdeal.domain.ContractualCashflowEntity;
 import com.enterprise.tfx.fxdeal.domain.FxDealEntity;
 import com.enterprise.tfx.fxdeal.domain.FxDealLegEntity;
 import com.enterprise.tfx.fxdeal.domain.TradeEventEntity;
+import com.enterprise.tfx.fxdeal.domain.TradeLifecycleStatus;
 import com.enterprise.tfx.fxdeal.infrastructure.ContractualCashflowRepository;
 import com.enterprise.tfx.fxdeal.infrastructure.FxDealLegRepository;
 import com.enterprise.tfx.fxdeal.infrastructure.FxDealRepository;
@@ -93,6 +94,33 @@ public class FxDealQueryService {
         ).map(FxDealSummaryResponse::from);
 
         return PageResponse.from(result);
+    }
+
+    /**
+     * Returns actionable 4-eyes pending approvals strictly within the caller's assigned desks
+     * (never bypassed by global read authorities), excluding deals created or last modified by caller.
+     */
+    public PendingApprovalSummaryResponse getPendingApprovals(AuthenticatedUser currentUser, int limit) {
+        if (currentUser == null || currentUser.deskIds().isEmpty()) {
+            return new PendingApprovalSummaryResponse(0L, List.of());
+        }
+        Set<UUID> deskIds = currentUser.deskIds();
+        UUID actorId = currentUser.userId();
+        long pendingCount = dealRepository.countEligiblePendingApprovals(
+                TradeLifecycleStatus.PENDING_APPROVAL,
+                deskIds,
+                actorId
+        );
+        if (pendingCount == 0L) {
+            return new PendingApprovalSummaryResponse(0L, List.of());
+        }
+        List<FxDealSummaryResponse> items = dealRepository.findEligiblePendingApprovals(
+                TradeLifecycleStatus.PENDING_APPROVAL,
+                deskIds,
+                actorId,
+                PageRequest.of(0, limit)
+        ).stream().map(FxDealSummaryResponse::from).toList();
+        return new PendingApprovalSummaryResponse(pendingCount, items);
     }
 
     public FxDealDetailResponse getDeal(AuthenticatedUser currentUser, UUID dealId) {

@@ -9,6 +9,7 @@ export function useNavigationPermissions() {
   const { hasAuthority, user, logout, changePassword } = useAuth();
 
   const canReadFxDeals = hasAuthority('FX_DEAL_READ') || hasAuthority('FX_DEAL_GLOBAL_READ');
+  const canApproveFxDeals = hasAuthority('FX_DEAL_APPROVE');
   const canReadRefData = hasAuthority('REF_DATA_READ');
   const canReadLimits = hasAuthority('LIMIT_READ');
   const canReadUsers = hasAuthority('USER_READ');
@@ -17,6 +18,7 @@ export function useNavigationPermissions() {
 
   return {
     canReadFxDeals,
+    canApproveFxDeals,
     canReadRefData,
     canReadLimits,
     canReadUsers,

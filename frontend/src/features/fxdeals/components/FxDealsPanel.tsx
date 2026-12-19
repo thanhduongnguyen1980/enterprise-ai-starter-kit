@@ -22,16 +22,22 @@ import { StatusBanner } from '../../../components/ui/StatusBanner';
 import { formatMoneyString } from '../../../lib/formatMoney';
 import { useAuth } from '../../auth/context/AuthProvider';
 import { useFxDeals } from '../api/useFxDeals';
+import { notifyFxDealsUpdated } from '../api/usePendingApprovals';
 import {
   TRADE_STATUS_OPTIONS,
   isTradeLifecycleStatus,
   tradeStatusTone,
   type FxDealDetail,
+  type TradeLifecycleStatus,
 } from '../types';
 import { FxDealCaptureModal } from './FxDealCaptureModal';
 import { FxDealDetailDrawer } from './FxDealDetailDrawer';
 
-export function FxDealsPanel() {
+export interface FxDealsPanelProps {
+  initialStatus?: TradeLifecycleStatus | 'ALL';
+}
+
+export function FxDealsPanel({ initialStatus }: FxDealsPanelProps = {}) {
   const tableStyles = useFlatTableStyles();
   const { hasAuthority } = useAuth();
   const canCreate = hasAuthority('FX_DEAL_CREATE');
@@ -47,7 +53,7 @@ export function FxDealsPanel() {
     error,
     updateFilters,
     reload,
-  } = useFxDeals();
+  } = useFxDeals({ initialStatus });
 
   const [captureOpen, setCaptureOpen] = useState(false);
   const [editingDeal, setEditingDeal] = useState<FxDealDetail | null>(null);
@@ -68,11 +74,13 @@ export function FxDealsPanel() {
         : `FX Spot deal ${saved.dealRef} captured in DRAFT state.`,
     );
     void reload();
+    notifyFxDealsUpdated();
   }
 
   function handleDealMutated(_updated: FxDealDetail, message: string) {
     setSuccessMessage(message);
     void reload();
+    notifyFxDealsUpdated();
   }
 
   return (

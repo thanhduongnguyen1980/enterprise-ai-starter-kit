@@ -16,9 +16,14 @@ export interface FxBlotterFilters {
   page: number;
 }
 
-export function useFxDeals() {
+export interface UseFxDealsOptions {
+  initialStatus?: TradeLifecycleStatus | 'ALL';
+}
+
+export function useFxDeals(options: UseFxDealsOptions = {}) {
+  const initialStatus = options.initialStatus ?? 'ALL';
   const [filters, setFilters] = useState<FxBlotterFilters>({
-    status: 'ALL',
+    status: initialStatus,
     currencyPair: 'ALL',
     bookId: 'ALL',
     page: 0,
@@ -97,6 +102,17 @@ export function useFxDeals() {
   useEffect(() => {
     void loadDeals(filters);
   }, [filters, loadDeals]);
+
+  useEffect(() => {
+    if (options.initialStatus === undefined) {
+      return;
+    }
+    setFilters((prev) =>
+      prev.status === options.initialStatus
+        ? prev
+        : { ...prev, status: options.initialStatus ?? 'ALL', page: 0 },
+    );
+  }, [options.initialStatus]);
 
   const updateFilters = useCallback((patch: Partial<FxBlotterFilters>) => {
     setFilters((prev) => ({

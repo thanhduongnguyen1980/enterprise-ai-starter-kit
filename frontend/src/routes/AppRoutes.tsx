@@ -7,6 +7,7 @@ import { SessionPanel } from '../features/auth/components/SessionPanel';
 import { useAuth } from '../features/auth/context/AuthProvider';
 import { useNavigationPermissions } from './useNavigationPermissions';
 import { FxDealsPanel } from '../features/fxdeals/components/FxDealsPanel';
+import { isTradeLifecycleStatus } from '../features/fxdeals/types';
 import { LimitsPanel } from '../features/limits/components/LimitsPanel';
 import { ReferenceDataPanel } from '../features/referencedata/components/ReferenceDataPanel';
 import { RoleManagementPanel } from '../features/roles/components/RoleManagementPanel';
@@ -59,7 +60,7 @@ function AuthenticatedWorkspace() {
     changePassword,
     mustChangePassword,
   } = useNavigationPermissions();
-  const { pathname, navigate } = useRouter();
+  const { pathname, search, navigate } = useRouter();
 
   async function handleLogout() {
     await logout();
@@ -91,7 +92,10 @@ function AuthenticatedWorkspace() {
 
     if (pathname === '/fx-deals') {
       if (canReadFxDeals) {
-        return <FxDealsPanel />;
+        const rawStatus = new URLSearchParams(search).get('status');
+        const initialStatus =
+          rawStatus && isTradeLifecycleStatus(rawStatus) ? rawStatus : undefined;
+        return <FxDealsPanel initialStatus={initialStatus} />;
       }
       return (
         <StatusBanner tone="danger" role="alert">

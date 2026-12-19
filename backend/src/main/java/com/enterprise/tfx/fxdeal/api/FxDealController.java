@@ -10,6 +10,7 @@ import com.enterprise.tfx.fxdeal.application.FxDealDetailResponse;
 import com.enterprise.tfx.fxdeal.application.FxDealQueryService;
 import com.enterprise.tfx.fxdeal.application.FxDealSearchCriteria;
 import com.enterprise.tfx.fxdeal.application.FxDealSummaryResponse;
+import com.enterprise.tfx.fxdeal.application.PendingApprovalSummaryResponse;
 import com.enterprise.tfx.fxdeal.application.UpdateFxDealCommand;
 import com.enterprise.tfx.fxdeal.domain.TradeLifecycleStatus;
 import jakarta.validation.Valid;
@@ -96,6 +97,15 @@ public class FxDealController {
                 status, currencyPair, counterpartyId, bookId, tradeDateFrom, tradeDateTo
         );
         return ResponseEntity.ok(queryService.searchDeals(actor, criteria, page, size));
+    }
+
+    @GetMapping("/pending-approvals")
+    @PreAuthorize("hasAuthority('FX_DEAL_APPROVE')")
+    public ResponseEntity<PendingApprovalSummaryResponse> getPendingApprovals(
+            @RequestParam(defaultValue = "5") @Min(1) @Max(20) int limit
+    ) {
+        AuthenticatedUser actor = currentUserProvider.requireCurrentUser();
+        return ResponseEntity.ok(queryService.getPendingApprovals(actor, limit));
     }
 
     @GetMapping("/{dealId}")

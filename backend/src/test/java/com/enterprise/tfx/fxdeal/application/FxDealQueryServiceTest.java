@@ -7,6 +7,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.enterprise.tfx.audit.AuditEventPublisher;
@@ -16,6 +17,7 @@ import com.enterprise.tfx.common.security.AuthenticatedUser;
 import com.enterprise.tfx.common.security.DeskScopeGuard;
 import com.enterprise.tfx.fxdeal.domain.FxDealEntity;
 import com.enterprise.tfx.fxdeal.domain.FxDirection;
+import com.enterprise.tfx.fxdeal.domain.TradeLifecycleStatus;
 import com.enterprise.tfx.fxdeal.infrastructure.ContractualCashflowRepository;
 import com.enterprise.tfx.fxdeal.infrastructure.FxDealLegRepository;
 import com.enterprise.tfx.fxdeal.infrastructure.FxDealRepository;
@@ -33,6 +35,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 
 class FxDealQueryServiceTest {
 
@@ -108,5 +111,49 @@ class FxDealQueryServiceTest {
 
         assertThat(service.searchDeals(traderHn, emptyCriteria, 0, 20).items()).isEmpty();
         assertThat(service.searchDeals(riskOfficer, emptyCriteria, 0, 20).items()).hasSize(1);
+    }
+
+    @Test
+    void returnsActionablePendingApprovalsScopedToCallerDesksExcludingSelf() {
+        AuthenticatedUser noDeskChecker = new AuthenticatedUser(
+                UUID.randomUUID(), "checker_empty", Set.of("CUSTOM_CHECKER"),
+                Set.of("FX_DEAL_APPROVE", "FX_DEAL_GLOBAL_READ"), Set.of()
+        );
+        PendingApprovalSummaryResponse empty = service.getPendingApprovals(noDeskChecker, 5);
+        assertThat(empty.pendingCount()).isZero();
+        assertThat(empty.items()).isEmpty();
+        verifyNoInteractions(dealRepository);
+
+        UUID checkerId = UUID.randomUUID();
+        UUID makerId = UUID.randomUUID();
+        AuthenticatedUser checker = new AuthenticatedUser(
+                checkerId, "sup_hcm01", Set.of("FO_SUPERVISOR"),
+                Set.of("FX_DEAL_READ", "FX_DEAL_APPROVE", "FX_DEAL_GLOBAL_READ"), Set.of(DESK_HCM)
+        );
+        FxDealEntity pendingDeal = new FxDealEntity(
+                UUID.randomUUID(), "FXS-20261220-000042", DESK_HCM, "FX_HCM", UUID.randomUUID(), "HCM_SPOT_01",
+                UUID.randomUUID(), "CPTY_VCB", "USD/VND", FxDirection.BUY, "USD", "VND",
+                new BigDecimal("250000.00"), new BigDecimal("25400.000000"), new BigDecimal("6350000000"),
+                new BigDecimal("25400.000000"), LocalDate.of(2026, 12, 20), LocalDate.of(2026, 12, 22),
+                null, makerId, NOW
+        );
+        when(dealRepository.countEligiblePendingApprovals(
+                TradeLifecycleStatus.PENDING_APPROVAL, Set.of(DESK_HCM), checkerId
+        )).thenReturn(3L);
+        when(dealRepository.findEligiblePendingApprovals(
+                TradeLifecycleStatus.PENDING_APPROVAL, Set.of(DESK_HCM), checkerId, PageRequest.of(0, 5)
+        )).thenReturn(List.of(pendingDeal));
+
+        PendingApprovalSummaryResponse result = service.getPendingApprovals(checker, 5);
+        assertThat(result.pendingCount()).isEqualTo(3L);
+        assertThat(result.items()).hasSize(1);
+        assertThat(result.items().get(0).dealRef()).isEqualTo("FXS-20261220-000042");
+        assertThat(result.items().get(0).createdBy()).isEqualTo(makerId);
+        verify(dealRepository).countEligiblePendingApprovals(
+                TradeLifecycleStatus.PENDING_APPROVAL, Set.of(DESK_HCM), checkerId
+        );
+        verify(dealRepository).findEligiblePendingApprovals(
+                TradeLifecycleStatus.PENDING_APPROVAL, Set.of(DESK_HCM), checkerId, PageRequest.of(0, 5)
+        );
     }
 }

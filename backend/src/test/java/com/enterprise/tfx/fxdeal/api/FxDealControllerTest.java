@@ -27,6 +27,7 @@ import com.enterprise.tfx.fxdeal.application.FxDealCommandService;
 import com.enterprise.tfx.fxdeal.application.FxDealDetailResponse;
 import com.enterprise.tfx.fxdeal.application.FxDealQueryService;
 import com.enterprise.tfx.fxdeal.application.FxDealSummaryResponse;
+import com.enterprise.tfx.fxdeal.application.PendingApprovalSummaryResponse;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -180,6 +181,57 @@ class FxDealControllerTest {
                         .content("{\"expectedVersion\":0}"))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.errorCode").value("FORBIDDEN_ACCESS"));
+    }
+
+    @Test
+    void enforcesAuthzAndValidationForPendingApprovalsEndpoint() throws Exception {
+        mockMvc.perform(get("/api/v1/fx-deals/pending-approvals"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON));
+
+        when(sessionStatusChecker.isSessionActive(SESSION_ID)).thenReturn(true);
+
+        String traderToken = registerToken("trader-pa", "FO_TRADER", Set.of("FX_DEAL_READ", "FX_DEAL_CREATE"), Set.of(DESK_HCM));
+        String supervisorToken = registerToken("sup-pa", "FO_SUPERVISOR", Set.of("FX_DEAL_READ", "FX_DEAL_APPROVE"), Set.of(DESK_HCM));
+        String customCheckerToken = registerToken("custom-pa", "DESK_CHECKER", Set.of("FX_DEAL_APPROVE"), Set.of(DESK_HCM));
+
+        mockMvc.perform(get("/api/v1/fx-deals/pending-approvals")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + traderToken))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.errorCode").value("FORBIDDEN_ACCESS"));
+
+        FxDealSummaryResponse summary = new FxDealSummaryResponse(
+                DEAL_ID, "FXS-20261220-000042", "FX_SPOT", 1L, "PENDING_APPROVAL", "MAKER_CHECKER", "RESERVED",
+                "NOT_INITIATED", "NOT_GENERATED", "FX_HCM", "HCM_SPOT_01", "CPTY_VCB", "USD/VND",
+                "BUY", "USD", "VND", new BigDecimal("250000.00"), new BigDecimal("25400.000000"), new BigDecimal("6350000000"),
+                LocalDate.of(2026, 12, 20), LocalDate.of(2026, 12, 22), UUID.randomUUID(), NOW
+        );
+        when(queryService.getPendingApprovals(any(), eq(5)))
+                .thenReturn(new PendingApprovalSummaryResponse(12L, List.of(summary)));
+
+        mockMvc.perform(get("/api/v1/fx-deals/pending-approvals")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + supervisorToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.pendingCount").value(12))
+                .andExpect(jsonPath("$.items[0].dealRef").value("FXS-20261220-000042"))
+                .andExpect(jsonPath("$.items[0].baseAmount").isString())
+                .andExpect(jsonPath("$.items[0].baseAmount").value("250000.00"));
+
+        // Any custom role holding FX_DEAL_APPROVE also receives 200 (multi-role 4-eyes support)
+        mockMvc.perform(get("/api/v1/fx-deals/pending-approvals")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + customCheckerToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.pendingCount").value(12));
+
+        mockMvc.perform(get("/api/v1/fx-deals/pending-approvals?limit=21")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + supervisorToken))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errorCode").value("VALIDATION_ERROR"));
+
+        mockMvc.perform(get("/api/v1/fx-deals/pending-approvals?limit=0")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + supervisorToken))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errorCode").value("VALIDATION_ERROR"));
     }
 
     private String registerToken(String token, String role, Set<String> authorities, Set<UUID> deskIds) {
