@@ -1,10 +1,17 @@
-name: TFX CI
+name: TFX CI (Reusable)
 
 on:
-  push:
-    branches: [main]
-  pull_request:
-    branches: [main]
+  workflow_call:
+    inputs:
+      run-backend:
+        type: boolean
+        default: false
+      run-frontend:
+        type: boolean
+        default: false
+      run-security:
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -12,9 +19,10 @@ permissions:
 jobs:
   backend:
     name: Backend (Java 17 / Maven)
+    if: inputs.run-backend
     runs-on: ubuntu-latest
     env:
-      MAVEN_OPTS: "-Xmx2g"
+      MAVEN_OPTS: "-Xmx2g -XX:+TieredCompilation -XX:TieredStopAtLevel=1"
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -27,11 +35,18 @@ jobs:
           cache: maven
 
       - name: Compile and run backend tests
-        run: mvn -B -f backend/pom.xml test
+        run: mvn -B -T 1C -f backend/pom.xml test
 
   frontend:
     name: Frontend (Node 20 / React / Vitest / OpenAPI Check)
+    if: inputs.run-frontend
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ./frontend
+    permissions:
+      contents: read
+      security-events: write
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -44,21 +59,40 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
 
       - name: Install dependencies
-        run: npm --prefix frontend ci --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
 
       - name: Verify OpenAPI 3.1 contract generates cleanly without drift
+        working-directory: .
         run: |
           npm --prefix frontend run generate:openapi
           git diff --exit-code -- frontend/src/api/generated/tfx-v1.d.ts
 
+      - name: npm audit (SCA)
+        if: inputs.run-security
+        run: npm audit --audit-level=high
+        continue-on-error: true
+
+      - name: CodeQL Analysis Init (SAST)
+        if: inputs.run-security
+        uses: github/codeql-action/init@v3
+        with:
+          languages: javascript-typescript
+          queries: +security-and-quality
+
       - name: Typecheck
-        run: npm --prefix frontend run typecheck
+        run: npm run typecheck
 
       - name: Lint
-        run: npm --prefix frontend run lint
+        run: npm run lint
 
       - name: Unit tests
-        run: npm --prefix frontend run test
+        run: npm run test
 
       - name: Production build check
-        run: npm --prefix frontend run build
+        run: npm run build
+
+      - name: Perform CodeQL Analysis
+        if: inputs.run-security
+        uses: github/codeql-action/analyze@v3
+        with:
+          category: "/language:javascript-typescript"
