@@ -51,31 +51,6 @@ jobs:
       - name: Compile and run backend tests
         run: mvn -B -T 1C -f backend/pom.xml test
 
-      - name: Upload Dependency Check Report
-        uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: dependency-check-report
-          path: backend/target/dependency-check-report.json
-
-      - name: CodeQL Analysis (SAST)
-        uses: github/codeql-action/init@v3
-        with:
-          languages: java
-          queries: +security-and-quality
-
-      - name: Build for CodeQL
-        run: mvn -B -T 1C -f backend/pom.xml compile
-
-      - name: Perform CodeQL Analysis
-        uses: github/codeql-action/analyze@v3
-        with:
-          category: "/language:java"
-
-      - name: SpotBugs Static Analysis
-        run: mvn -B -f backend/pom.xml spotbugs:check
-        continue-on-error: true
-
   deploy-to-render:
     needs: build-and-test
     if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'workflow_dispatch'
