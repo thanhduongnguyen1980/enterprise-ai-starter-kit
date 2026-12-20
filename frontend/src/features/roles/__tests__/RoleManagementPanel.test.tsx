@@ -238,4 +238,47 @@ describe('RoleManagementPanel', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('NETWORK_ERROR');
   });
+
+  it('supports matrix/grouped toggle, search, filter tabs, and live diff summary', async () => {
+    setInMemoryAccessToken('admin.jwt.token');
+
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+      if (url.endsWith('/api/v1/permissions')) return jsonResponse(PERMISSIONS_CATALOG);
+      if (url.endsWith('/api/v1/roles')) return jsonResponse([CUSTOM_ROLE_SUMMARY]);
+      if (url.endsWith(`/api/v1/roles/${CUSTOM_ROLE_ID}`)) return jsonResponse(CUSTOM_ROLE_DETAIL);
+      return jsonResponse({}, 404);
+    });
+
+    render(
+      <AuthProvider initialUser={ADMIN_USER} skipInitialRefresh>
+        <RoleManagementPanel />
+      </AuthProvider>,
+    );
+
+    // Default Matrix view
+    expect(await screen.findByRole('table', { name: 'Role permission matrix' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Matrix' })).toHaveAttribute('aria-pressed', 'true');
+
+    // Toggle USER_PASSWORD_RESET -> live diff shows +1 added
+    fireEvent.click(screen.getByRole('checkbox', { name: /USER_PASSWORD_RESET/i }));
+    expect(screen.getByText('+1 added')).toBeInTheDocument();
+
+    // Filter to Changed tab -> shows only USER_PASSWORD_RESET
+    fireEvent.click(screen.getByRole('tab', { name: /Changed \(1\)/i }));
+    expect(screen.getByRole('checkbox', { name: /USER_PASSWORD_RESET/i })).toBeInTheDocument();
+    expect(screen.queryByRole('checkbox', { name: /USER_READ/i })).not.toBeInTheDocument();
+
+    // Switch to Grouped accordion view -> shows description
+    fireEvent.click(screen.getByRole('button', { name: 'Grouped' }));
+    expect(screen.getByText('Reset user password')).toBeInTheDocument();
+
+    // Search with no matches -> empty state + Clear filters restores catalog
+    fireEvent.change(screen.getByLabelText('Filter permissions'), {
+      target: { value: 'NONEXISTENT_CODE' },
+    });
+    expect(screen.getByText('No permissions match the current search or filter.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
+    expect(screen.getByRole('checkbox', { name: /USER_READ/i })).toBeInTheDocument();
+  });
 });
