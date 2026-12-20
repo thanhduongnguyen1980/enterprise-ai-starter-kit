@@ -34,9 +34,10 @@ public record AuthProperties(
         cookieName = (cookieName == null || cookieName.isBlank()) ? "tfx_rt" : cookieName;
         cookieSameSite = (cookieSameSite == null || cookieSameSite.isBlank()) ? "Strict" : cookieSameSite;
         cookiePath = (cookiePath == null || cookiePath.isBlank()) ? "/api/v1/auth" : cookiePath;
-        allowedOrigins = allowedOrigins == null || allowedOrigins.isEmpty()
+        List<String> normalizedOrigins = AuthSettings.normalizeAllowedOrigins(allowedOrigins);
+        allowedOrigins = normalizedOrigins.isEmpty()
                 ? List.of("http://localhost:5173")
-                : List.copyOf(allowedOrigins);
+                : normalizedOrigins;
         devSeed = devSeed == null ? new DevSeedProperties(false, "") : devSeed;
     }
 

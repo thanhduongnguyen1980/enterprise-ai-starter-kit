@@ -77,6 +77,14 @@ public class RefreshTokenCookieHelper {
         if (origin == null || origin.isBlank()) {
             return true;
         }
-        return authSettings.allowedOrigins().contains(origin.trim());
+        String normalizedOrigin = AuthSettings.normalizeOrigin(origin);
+        if (normalizedOrigin.isEmpty()) {
+            return true;
+        }
+        return AuthSettings.normalizeAllowedOrigins(authSettings.allowedOrigins()).contains(normalizedOrigin);
+    }
+
+    public String describeAllowedOrigins() {
+        return String.join(",", AuthSettings.normalizeAllowedOrigins(authSettings.allowedOrigins()));
     }
 }
