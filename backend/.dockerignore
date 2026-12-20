@@ -1,10 +1,20 @@
-.git
-.github
-.mvn/wrapper/maven-wrapper.jar
-**/target/
-frontend/
-docs/
-*.md
-.DS_Store
-.env*
-*.log
+# 1. Chặn toàn bộ mặc định (target/, .git, .mvn, IDE, logs, .env ở root...)
+*
+
+# 2. Chỉ mở đúng 2 thành phần backend/Dockerfile cần để build (COPY pom.xml & COPY src)
+!pom.xml
+!src/
+!src/**
+
+# 3. Loại trừ test để việc sửa test không làm mất Docker cache layer trên Render
+src/test
+
+# 4. Chặn file nhạy cảm & file rác lỡ nằm bên trong src/
+**/.env*
+**/application-local.*
+**/*.pem
+**/*.key
+**/*.p12
+**/*.jks
+**/.DS_Store
+**/Thumbs.db
