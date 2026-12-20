@@ -1,26 +1,23 @@
 name: Backend CI/CD (Spring Boot -> Render)
 
 on:
-  push:
-    branches: [ main ]
-    paths:
-      - 'backend/**'
-      - 'docs/architecture/openapi/tfx-v1.yaml'
-      - '.github/workflows/backend-ci-cd.yml'
-  pull_request:
-    branches: [ main ]
-    paths:
-      - 'backend/**'
-      - 'docs/architecture/openapi/tfx-v1.yaml'
-      - '.github/workflows/backend-ci-cd.yml'
+  workflow_call:
+    inputs:
+      deploy:
+        description: 'Trigger Render Deploy Hook after CI passes'
+        required: false
+        default: false
+        type: boolean
   workflow_dispatch:
+    inputs:
+      deploy:
+        description: 'Trigger Render Deploy Hook after CI passes'
+        required: false
+        default: true
+        type: boolean
 
 permissions:
   contents: read
-
-concurrency:
-  group: deploy-backend-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   build-and-test:
@@ -108,7 +105,7 @@ jobs:
     name: Trigger Render Deploy
     needs: build-and-test
     timeout-minutes: 5
-    if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'workflow_dispatch'
+    if: ${{ inputs.deploy == true }}
     runs-on: ubuntu-latest
 
     steps:

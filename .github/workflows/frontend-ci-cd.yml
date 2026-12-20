@@ -1,26 +1,23 @@
 name: Frontend CI/CD (React Vite -> Vercel)
 
 on:
-  push:
-    branches: [ main ]
-    paths:
-      - 'frontend/**'
-      - 'docs/architecture/openapi/tfx-v1.yaml'
-      - '.github/workflows/frontend-ci-cd.yml'
-  pull_request:
-    branches: [ main ]
-    paths:
-      - 'frontend/**'
-      - 'docs/architecture/openapi/tfx-v1.yaml'
-      - '.github/workflows/frontend-ci-cd.yml'
+  workflow_call:
+    inputs:
+      deploy:
+        description: 'Trigger Vercel Deploy Hook after CI passes'
+        required: false
+        default: false
+        type: boolean
   workflow_dispatch:
+    inputs:
+      deploy:
+        description: 'Trigger Vercel Deploy Hook after CI passes'
+        required: false
+        default: true
+        type: boolean
 
 permissions:
   contents: read
-
-concurrency:
-  group: deploy-frontend-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   ci-check:
@@ -84,7 +81,7 @@ jobs:
     name: Trigger Vercel Deploy
     needs: ci-check
     timeout-minutes: 5
-    if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'workflow_dispatch'
+    if: ${{ inputs.deploy == true }}
     runs-on: ubuntu-latest
 
     steps:
