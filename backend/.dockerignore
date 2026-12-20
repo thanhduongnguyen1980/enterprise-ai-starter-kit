@@ -1,5 +1,8 @@
 # 1. Chặn toàn bộ mặc định (target/, .git, .mvn, IDE, logs, .env ở root...)
-*
+target/
+.git/
+.env*
+*.log
 
 # 2. Chỉ mở đúng 2 thành phần backend/Dockerfile cần để build (COPY pom.xml & COPY src)
 !pom.xml
