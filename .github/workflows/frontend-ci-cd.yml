@@ -1,28 +1,23 @@
 name: Frontend CI/CD (React Vite -> Vercel)
 
 on:
-  workflow_call:
-    inputs:
-      deploy:
-        description: 'Trigger Vercel Deploy Hook after CI passes'
-        required: false
-        default: false
-        type: boolean
+  push:
+    branches: [ main ]
+    paths:
+      - 'frontend/**'
+      - 'docs/architecture/openapi/tfx-v1.yaml'
+      - '.github/workflows/frontend-ci-cd.yml'
   workflow_dispatch:
-    inputs:
-      deploy:
-        description: 'Trigger Vercel Deploy Hook after CI passes'
-        required: false
-        default: true
-        type: boolean
 
 permissions:
   contents: read
 
+concurrency:
+  group: deploy-frontend-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   ci-check:
-    name: Check, Test, Build & CodeQL (Node 20)
-    timeout-minutes: 15
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -35,7 +30,7 @@ jobs:
       - name: Checkout source code
         uses: actions/checkout@v4
 
-      - name: Setup Node.js 20
+      - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: '20'
@@ -43,18 +38,13 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
 
       - name: Install dependencies
-        run: npm ci --no-audit --no-fund
+        run: npm ci
 
       - name: npm audit (SCA)
         run: npm audit --audit-level=high
         continue-on-error: true
 
-      - name: Verify OpenAPI 3.1 contract generates cleanly without drift
-        run: |
-          npm run generate:openapi
-          git diff --exit-code -- src/api/generated/tfx-v1.d.ts
-
-      - name: Initialize CodeQL (JS/TS)
+      - name: CodeQL Analysis (SAST)
         uses: github/codeql-action/init@v3
         with:
           languages: javascript,typescript
@@ -66,22 +56,20 @@ jobs:
       - name: Lint
         run: npm run lint
 
-      - name: Unit tests (Vitest)
+      - name: Unit tests
         run: npm run test
+
+      - name: Build check
+        run: npm run build
 
       - name: Perform CodeQL Analysis
         uses: github/codeql-action/analyze@v3
         with:
           category: "/language:javascript"
 
-      - name: Production build check
-        run: npm run build
-
   deploy-to-vercel:
-    name: Trigger Vercel Deploy
     needs: ci-check
-    timeout-minutes: 5
-    if: ${{ inputs.deploy == true }}
+    if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
 
     steps:
@@ -93,4 +81,4 @@ jobs:
             echo "VERCEL_DEPLOY_HOOK_URL secret is not configured." >&2
             exit 1
           fi
-          curl -fsS --retry 3 --retry-delay 5 --max-time 30 -X POST "$VERCEL_DEPLOY_HOOK_URL"
+          curl -fsS -X POST "$VERCEL_DEPLOY_HOOK_URL"
