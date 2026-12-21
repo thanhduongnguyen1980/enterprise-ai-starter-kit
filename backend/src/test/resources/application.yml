@@ -55,7 +55,8 @@ tfx:
     issuer: tfx-backend-test
     audience: tfx-api-test
     access-token-ttl: 15m
-    refresh-token-ttl: 8h
+    refresh-token-ttl: 2h
+    absolute-session-ttl: 8h
     max-failed-login-attempts: 5
     lockout-duration: 15m
     rsa-private-key-pem: ""

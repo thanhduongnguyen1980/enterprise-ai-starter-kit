@@ -15,6 +15,8 @@ public interface AuthSettings {
 
     Duration refreshTokenTtl();
 
+    Duration absoluteSessionTtl();
+
     int maxFailedLoginAttempts();
 
     Duration lockoutDuration();

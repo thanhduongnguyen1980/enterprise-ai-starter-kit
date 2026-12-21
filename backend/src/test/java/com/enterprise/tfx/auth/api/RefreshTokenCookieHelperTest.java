@@ -54,6 +54,11 @@ class RefreshTokenCookieHelperTest {
 
             @Override
             public Duration refreshTokenTtl() {
+                return Duration.ofHours(2);
+            }
+
+            @Override
+            public Duration absoluteSessionTtl() {
                 return Duration.ofHours(8);
             }
 

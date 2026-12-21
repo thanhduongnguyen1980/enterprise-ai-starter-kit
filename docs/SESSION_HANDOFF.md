@@ -3,7 +3,7 @@
 > **Single Session State SSOT** — Keep ≤ 100 lines. Archive obsolete snapshots instead of creating parallel handoff files.
 
 - **Project:** Treasury FX Engine (`TFX`) — Base Package `com.enterprise.tfx` (`project-profile.yaml`)
-- **Last Updated:** `2026-12-20`
+- **Last Updated:** `2026-12-22`
 - **Active Branch:** `feat/audit-remediation` at `c07709b` (merged with `main` at `c07709b`; **not yet pushed** — `origin/main` is at `7e4a0eb`, `origin/feat/audit-remediation` is at `09e21a8`).
 - **Uncommitted Working Tree:**
   - `M backend/src/main/java/com/enterprise/tfx/common/outbox/LoggingOutboxEventPublisher.java` — Replaced `@ConditionalOnMissingBean` with Spring 6.2 **`@Fallback`** to fix live startup crash (`OutboxRelayService` missing `OutboxEventPublisher`).
@@ -11,6 +11,7 @@
   - `M frontend/target/antrun/build-main.xml` — Generated Maven antrun file (already matched by `.gitignore` from `cec7178`, still tracked in git index; do not commit unintended edits).
 
 - **Current Stage (`[CURRENT]`):** Phases 1–4 + **Wave 2B (`V1..V13`, `98f090f`)** + **Wave 3A (`1336fb2`)** + **`@Fallback` Wiring Fix (`b6527c0`)** + **Header Pending Approvals Bell Badge (`uncommitted`)**:
+  - **Auth Session TTL Hardening (`uncommitted`, 0 new deps, 0 new Flyway migrations):** Split infinite sliding refresh (`8h`) into configurable **Idle Timeout (`TFX_AUTH_REFRESH_TOKEN_TTL:2h`)** + **Absolute Session Lifetime (`TFX_AUTH_ABSOLUTE_SESSION_TTL:8h`)** capped per `family_id` via `UserSessionRepository.findFamilyOriginIssuedAtUtc(...)` (reuses `idx_user_sessions_family`), rejecting expired families with `SESSION_ABSOLUTE_EXPIRED` audit event; synced `tfx_session_hint` `Max-Age` to `2h`.
   - **Pending Approvals Bell (`GET /api/v1/fx-deals/pending-approvals`, 0 new deps, 0 new Flyway migrations):** Strict same-desk 4-eyes count & top-5 preview (`createdBy <> actorId` AND `updatedBy <> actorId`), gated on effective authority `FX_DEAL_APPROVE` (multi-role / custom-role ready), OpenAPI `tfx-v1.yaml` → `tfx-v1.d.ts`, Fluent 2 `<PendingApprovalsBell />` (`Popover` + `CounterBadge` cap `99+`, 4 async states, 30s visibility-aware polling + focus refetch + `tfx:fx-deals-updated` invalidation seam), and `/fx-deals?status=PENDING_APPROVAL` pre-filter (`RouterContext` query support).
   - **Live Neon DB Migration Confirmed (`logs/tfx-backend.log`, `2026-12-19T08:33Z`):** Flyway migrated `V11`, `V12`, and **`V13` cleanly (`now at version v13`)** and Hibernate `ddl-auto: validate` passed.
   - **Wave 3A Scheduled Workers (`1336fb2`, 0 new deps, 0 new Flyway migrations):**

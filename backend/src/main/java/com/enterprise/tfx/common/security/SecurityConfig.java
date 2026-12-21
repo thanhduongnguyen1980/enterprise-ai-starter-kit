@@ -73,7 +73,7 @@ public class SecurityConfig {
 
     @Bean
     public CorsConfigurationSource corsConfigurationSource(
-            @Value("${tfx.security.cors.allowed-origins:http://localhost:5173}") String allowedOriginsCsv
+            @Value("${tfx.security.cors.allowed-origins:}") String allowedOriginsCsv
     ) {
         List<String> allowedOrigins = Arrays.stream(allowedOriginsCsv.split(","))
                 .map(String::trim)

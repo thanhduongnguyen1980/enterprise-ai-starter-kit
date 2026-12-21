@@ -49,7 +49,7 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 // Non-sensitive UX hint only (never stores tokens, PII, or secrets; zero Web Storage writes).
 // Prevents blocking first-time visitors on /login waiting for /api/v1/auth/refresh when no session existed.
 const SESSION_HINT_COOKIE = 'tfx_session_hint';
-const SESSION_HINT_MAX_AGE_SECONDS = 8 * 60 * 60;
+const SESSION_HINT_MAX_AGE_SECONDS = 2 * 60 * 60;
 
 export function hasSessionHint(): boolean {
   if (typeof document === 'undefined') {

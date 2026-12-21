@@ -190,7 +190,8 @@ public class AuthService {
             userRepository.save(user);
 
             UUID familyId = UUID.randomUUID();
-            AuthTokenResult result = issueSessionAndTokens(user, familyId, now, clientContext);
+            Instant absoluteExpiresAt = now.plus(authSettings.absoluteSessionTtl());
+            AuthTokenResult result = issueSessionAndTokens(user, familyId, now, absoluteExpiresAt, clientContext);
 
             auditLogger.publish(
                     now, user, "LOGIN_SUCCESS", "AUTH_SESSION", userIdStr,
@@ -286,6 +287,21 @@ public class AuthService {
             throw new InvalidTokenException("Refresh session has expired. Please sign in again.");
         }
 
+        // Hard cap absolute session lifetime by family_id origin (prevents infinite sliding refresh).
+        Instant familyOrigin = userSessionRepository.findFamilyOriginIssuedAtUtc(session.getFamilyId())
+                .orElse(session.getIssuedAtUtc());
+        Instant absoluteExpiresAt = familyOrigin.plus(authSettings.absoluteSessionTtl());
+        if (!now.isBefore(absoluteExpiresAt)) {
+            session.markExpired(now);
+            userSessionRepository.save(session);
+            auditLogger.publishIndependent(
+                    now, session.getUserId().toString(), "AUTHENTICATED", "TOKEN_REFRESH_FAILED",
+                    "AUTH_SESSION", session.getSessionId().toString(),
+                    AuditOutcome.FAILED, clientContext, Map.of("reason", "SESSION_ABSOLUTE_EXPIRED")
+            );
+            throw new InvalidTokenException("Session has reached its maximum lifetime. Please sign in again.");
+        }
+
         UserEntity user = userRepository.findWithRolesAndDesksByUserIdPessimisticRead(session.getUserId())
                 .orElseThrow(() -> new InvalidTokenException("Session owner no longer exists."));
 
@@ -314,7 +330,7 @@ public class AuthService {
         session.markRotated(now);
         userSessionRepository.save(session);
 
-        AuthTokenResult result = issueSessionAndTokens(user, session.getFamilyId(), now, clientContext);
+        AuthTokenResult result = issueSessionAndTokens(user, session.getFamilyId(), now, absoluteExpiresAt, clientContext);
         auditLogger.publish(
                 now, user, "TOKEN_REFRESHED", "AUTH_SESSION", session.getFamilyId().toString(),
                 AuditOutcome.SUCCESS, clientContext, Map.of("previousSessionId", session.getSessionId().toString())
@@ -447,11 +463,15 @@ public class AuthService {
             UserEntity user,
             UUID familyId,
             Instant now,
+            Instant absoluteExpiresAt,
             ClientContext clientContext
     ) {
         UUID sessionId = UUID.randomUUID();
         String rawRefreshToken = opaqueTokenGenerator.generateToken();
         String refreshTokenHash = opaqueTokenGenerator.sha256Hex(rawRefreshToken);
+
+        Instant idleExpiresAt = now.plus(authSettings.refreshTokenTtl());
+        Instant sessionExpiresAt = idleExpiresAt.isBefore(absoluteExpiresAt) ? idleExpiresAt : absoluteExpiresAt;
 
         UserSessionEntity session = new UserSessionEntity(
                 sessionId,
@@ -459,7 +479,7 @@ public class AuthService {
                 user.getUserId(),
                 refreshTokenHash,
                 now,
-                now.plus(authSettings.refreshTokenTtl()),
+                sessionExpiresAt,
                 clientContext.clientIpMasked(),
                 clientContext.userAgentSummary()
         );

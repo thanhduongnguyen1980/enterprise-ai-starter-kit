@@ -138,6 +138,7 @@ class AuthServiceTest {
         verify(userSessionRepository).save(sessionCaptor.capture());
         UserSessionEntity savedSession = sessionCaptor.getValue();
         assertThat(savedSession.getStatus()).isEqualTo(SessionStatus.ACTIVE);
+        assertThat(savedSession.getExpiresAtUtc()).isEqualTo(FIXED_NOW.plus(Duration.ofHours(2)));
         assertThat(savedSession.getRefreshTokenHash())
                 .isEqualTo(opaqueTokenGenerator.sha256Hex(result.rawRefreshToken()))
                 .isNotEqualTo(result.rawRefreshToken());
@@ -277,6 +278,71 @@ class AuthServiceTest {
                 .isInstanceOf(InvalidTokenException.class);
         assertThat(expired.getStatus()).isEqualTo(SessionStatus.EXPIRED);
         verify(auditEventPublisher).publishIndependent(any());
+    }
+
+    @Test
+    void refreshCapsNewSessionExpiryAtFamilyAbsoluteLifetime() {
+        UserEntity user = createSyntheticTrader();
+        UUID familyId = UUID.randomUUID();
+        String rawToken = opaqueTokenGenerator.generateToken();
+        String hash = opaqueTokenGenerator.sha256Hex(rawToken);
+        Instant familyOrigin = FIXED_NOW.minus(Duration.ofHours(7)).minus(Duration.ofMinutes(30));
+
+        UserSessionEntity activeSession = new UserSessionEntity(
+                UUID.randomUUID(),
+                familyId,
+                user.getUserId(),
+                hash,
+                FIXED_NOW.minus(Duration.ofMinutes(30)),
+                FIXED_NOW.plus(Duration.ofMinutes(90)),
+                "10.0.x.x",
+                "Browser"
+        );
+        when(userSessionRepository.findForUpdateByRefreshTokenHash(hash)).thenReturn(Optional.of(activeSession));
+        when(userSessionRepository.findFamilyOriginIssuedAtUtc(familyId)).thenReturn(Optional.of(familyOrigin));
+        when(userRepository.findWithRolesAndDesksByUserId(user.getUserId())).thenReturn(Optional.of(user));
+        when(userRepository.findWithRolesAndDesksByUserIdPessimisticRead(user.getUserId())).thenReturn(Optional.of(user));
+
+        authService.refresh(rawToken, clientContext);
+
+        ArgumentCaptor<UserSessionEntity> captor = ArgumentCaptor.forClass(UserSessionEntity.class);
+        verify(userSessionRepository, org.mockito.Mockito.times(2)).save(captor.capture());
+        UserSessionEntity childSession = captor.getAllValues().get(1);
+        assertThat(childSession.getFamilyId()).isEqualTo(familyId);
+        // Idle TTL is 2h, but family absolute cap (origin + 8h) leaves only 30m
+        assertThat(childSession.getExpiresAtUtc()).isEqualTo(FIXED_NOW.plus(Duration.ofMinutes(30)));
+    }
+
+    @Test
+    void refreshRejectsAndMarksExpiredWhenFamilyAbsoluteLifetimeReached() {
+        UUID familyId = UUID.randomUUID();
+        String rawToken = opaqueTokenGenerator.generateToken();
+        String hash = opaqueTokenGenerator.sha256Hex(rawToken);
+        Instant familyOrigin = FIXED_NOW.minus(Duration.ofHours(8));
+
+        // Individual session is NOT idle-expired yet, but family reached 8h hard cap
+        UserSessionEntity activeSession = new UserSessionEntity(
+                UUID.randomUUID(),
+                familyId,
+                UUID.randomUUID(),
+                hash,
+                FIXED_NOW.minus(Duration.ofMinutes(15)),
+                FIXED_NOW.plus(Duration.ofMinutes(105)),
+                "10.0.x.x",
+                "Browser"
+        );
+        when(userSessionRepository.findForUpdateByRefreshTokenHash(hash)).thenReturn(Optional.of(activeSession));
+        when(userSessionRepository.findFamilyOriginIssuedAtUtc(familyId)).thenReturn(Optional.of(familyOrigin));
+
+        assertThatThrownBy(() -> authService.refresh(rawToken, clientContext))
+                .isInstanceOf(InvalidTokenException.class)
+                .hasMessageContaining("maximum lifetime");
+        assertThat(activeSession.getStatus()).isEqualTo(SessionStatus.EXPIRED);
+
+        ArgumentCaptor<AuditEventRecord> auditCaptor = ArgumentCaptor.forClass(AuditEventRecord.class);
+        verify(auditEventPublisher).publishIndependent(auditCaptor.capture());
+        assertThat(auditCaptor.getValue().action()).isEqualTo("TOKEN_REFRESH_FAILED");
+        assertThat(auditCaptor.getValue().redactedDiff()).containsEntry("reason", "SESSION_ABSOLUTE_EXPIRED");
     }
 
     @Test

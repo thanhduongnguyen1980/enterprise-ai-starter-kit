@@ -106,12 +106,13 @@ tfx:
       max-backoff: ${TFX_OUTBOX_RELAY_MAX_BACKOFF:PT15M}
   security:
     cors:
-      allowed-origins: ${TFX_CORS_ALLOWED_ORIGINS:http://localhost:5173}
+      allowed-origins: ${TFX_CORS_ALLOWED_ORIGINS}
   auth:
     issuer: ${TFX_JWT_ISSUER:tfx-backend}
     audience: ${TFX_JWT_AUDIENCE:tfx-api}
     access-token-ttl: 15m
-    refresh-token-ttl: 8h
+    refresh-token-ttl: ${TFX_AUTH_REFRESH_TOKEN_TTL:2h}
+    absolute-session-ttl: ${TFX_AUTH_ABSOLUTE_SESSION_TTL:8h}
     max-failed-login-attempts: 5
     lockout-duration: 15m
     rsa-private-key-pem: ${TFX_JWT_PRIVATE_KEY_PEM}
@@ -122,7 +123,7 @@ tfx:
     cookie-secure: ${TFX_AUTH_COOKIE_SECURE:true}
     cookie-same-site: Strict
     cookie-path: /api/v1/auth
-    allowed-origins: ${TFX_CORS_ALLOWED_ORIGINS:http://localhost:5173}
+    allowed-origins: ${TFX_CORS_ALLOWED_ORIGINS}
     dev-seed:
       enabled: ${TFX_DEV_SEED_ENABLED:false}
       password: ${TFX_DEV_SEED_PASSWORD:}
