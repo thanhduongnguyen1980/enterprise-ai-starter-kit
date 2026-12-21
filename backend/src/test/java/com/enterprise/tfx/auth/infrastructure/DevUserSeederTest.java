@@ -146,6 +146,7 @@ class DevUserSeederTest {
                 null,                    // audience
                 null,                    // accessTokenTtl
                 null,                    // refreshTokenTtl
+                null,                    // absoluteSessionTtl
                 0,                       // maxFailedLoginAttempts
                 null,                    // lockoutDuration
                 null,                    // rsaPrivateKeyPem

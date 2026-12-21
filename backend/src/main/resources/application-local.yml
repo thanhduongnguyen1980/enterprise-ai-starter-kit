@@ -8,10 +8,14 @@ spring:
       on-profile: local
 
 tfx:
+  security:
+    cors:
+      allowed-origins: ${TFX_CORS_ALLOWED_ORIGINS:http://localhost:5173}
   auth:
     rsa-private-key-pem: ""
     rsa-public-key-pem: ""
     allow-ephemeral-keys: true
+    allowed-origins: ${TFX_CORS_ALLOWED_ORIGINS:http://localhost:5173}
     rbac:
       verify-catalog-on-startup: false
     dev-seed:

@@ -83,6 +83,7 @@ class JwtTokenServiceTest {
                 "tfx-backend",
                 "tfx-api",
                 Duration.ofMinutes(15),
+                Duration.ofHours(2),
                 Duration.ofHours(8),
                 5,
                 Duration.ofMinutes(15),

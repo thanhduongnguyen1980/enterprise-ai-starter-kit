@@ -11,6 +11,7 @@ public record AuthProperties(
         String audience,
         Duration accessTokenTtl,
         Duration refreshTokenTtl,
+        Duration absoluteSessionTtl,
         int maxFailedLoginAttempts,
         Duration lockoutDuration,
         String rsaPrivateKeyPem,
@@ -27,18 +28,29 @@ public record AuthProperties(
     public AuthProperties {
         issuer = (issuer == null || issuer.isBlank()) ? "tfx-backend" : issuer;
         audience = (audience == null || audience.isBlank()) ? "tfx-api" : audience;
-        accessTokenTtl = accessTokenTtl == null ? Duration.ofMinutes(15) : accessTokenTtl;
-        refreshTokenTtl = refreshTokenTtl == null ? Duration.ofHours(8) : refreshTokenTtl;
+        accessTokenTtl = requirePositive("accessTokenTtl", accessTokenTtl == null ? Duration.ofMinutes(15) : accessTokenTtl);
+        refreshTokenTtl = requirePositive("refreshTokenTtl", refreshTokenTtl == null ? Duration.ofHours(2) : refreshTokenTtl);
+        absoluteSessionTtl = requirePositive("absoluteSessionTtl", absoluteSessionTtl == null ? Duration.ofHours(8) : absoluteSessionTtl);
+        if (refreshTokenTtl.compareTo(absoluteSessionTtl) > 0) {
+            refreshTokenTtl = absoluteSessionTtl;
+        }
         maxFailedLoginAttempts = maxFailedLoginAttempts <= 0 ? 5 : maxFailedLoginAttempts;
-        lockoutDuration = lockoutDuration == null ? Duration.ofMinutes(15) : lockoutDuration;
+        lockoutDuration = requirePositive("lockoutDuration", lockoutDuration == null ? Duration.ofMinutes(15) : lockoutDuration);
         cookieName = (cookieName == null || cookieName.isBlank()) ? "tfx_rt" : cookieName;
         cookieSameSite = (cookieSameSite == null || cookieSameSite.isBlank()) ? "Strict" : cookieSameSite;
         cookiePath = (cookiePath == null || cookiePath.isBlank()) ? "/api/v1/auth" : cookiePath;
-        List<String> normalizedOrigins = AuthSettings.normalizeAllowedOrigins(allowedOrigins);
-        allowedOrigins = normalizedOrigins.isEmpty()
-                ? List.of("http://localhost:5173")
-                : normalizedOrigins;
+        // Fail-closed: never silently fall back to localhost in shared/production code.
+        allowedOrigins = AuthSettings.normalizeAllowedOrigins(allowedOrigins);
         devSeed = devSeed == null ? new DevSeedProperties(false, "") : devSeed;
+    }
+
+    private static Duration requirePositive(String field, Duration value) {
+        if (value.isZero() || value.isNegative()) {
+            throw new IllegalArgumentException(
+                    "tfx.auth." + field + " must be strictly positive (got " + value + ")."
+            );
+        }
+        return value;
     }
 
     public static AuthProperties defaults() {
@@ -46,6 +58,7 @@ public record AuthProperties(
                 "tfx-backend",
                 "tfx-api",
                 Duration.ofMinutes(15),
+                Duration.ofHours(2),
                 Duration.ofHours(8),
                 5,
                 Duration.ofMinutes(15),
@@ -57,7 +70,7 @@ public record AuthProperties(
                 true,
                 "Strict",
                 "/api/v1/auth",
-                List.of("http://localhost:5173"),
+                List.of(),
                 new DevSeedProperties(false, "")
         );
     }
@@ -67,6 +80,7 @@ public record AuthProperties(
                 "tfx-backend",
                 "tfx-api",
                 Duration.ofMinutes(15),
+                Duration.ofHours(2),
                 Duration.ofHours(8),
                 5,
                 Duration.ofMinutes(15),
@@ -94,6 +108,7 @@ public record AuthProperties(
     public String toString() {
         return "AuthProperties[issuer=" + issuer + ", audience=" + audience
                 + ", accessTokenTtl=" + accessTokenTtl + ", refreshTokenTtl=" + refreshTokenTtl
+                + ", absoluteSessionTtl=" + absoluteSessionTtl
                 + ", cookieName=" + cookieName + ", cookieSecure=" + cookieSecure + "]";
     }
 }

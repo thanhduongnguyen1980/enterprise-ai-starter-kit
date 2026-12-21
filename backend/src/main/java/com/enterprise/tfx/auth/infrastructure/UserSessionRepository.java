@@ -26,6 +26,9 @@ public interface UserSessionRepository extends JpaRepository<UserSessionEntity, 
 
     List<UserSessionEntity> findByFamilyId(UUID familyId);
 
+    @Query("SELECT MIN(s.issuedAtUtc) FROM UserSessionEntity s WHERE s.familyId = :familyId")
+    Optional<Instant> findFamilyOriginIssuedAtUtc(@Param("familyId") UUID familyId);
+
     @Query("""
             SELECT COUNT(s) > 0
             FROM UserSessionEntity s
