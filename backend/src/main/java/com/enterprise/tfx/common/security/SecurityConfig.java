@@ -35,7 +35,8 @@ public class SecurityConfig {
 
     private static final List<PublicEndpoint> PLATFORM_PUBLIC_ENDPOINTS = List.of(
             new PublicEndpoint(HttpMethod.GET, "/actuator/health/liveness"),
-            new PublicEndpoint(HttpMethod.GET, "/actuator/health/readiness")
+            new PublicEndpoint(HttpMethod.GET, "/actuator/health/readiness"),
+            new PublicEndpoint(HttpMethod.GET, "/actuator/prometheus")
     );
 
     private final ProblemDetailFactory problemDetailFactory;
