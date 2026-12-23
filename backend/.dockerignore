@@ -15,6 +15,7 @@ src/test
 
 # 4. Chặn file nhạy cảm & file rác lỡ nằm bên trong src/
 **/.env*
+**/render-*.env
 **/application-local.*
 **/*.pem
 **/*.key
