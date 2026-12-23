@@ -1,6 +1,98 @@
 #!/bin/sh
 set -eu
 
+# Nap rieng cac bien OpenTelemetry tu Render Secret File (mac dinh: /etc/secrets/render-OTEL.env)
+# Chi chap nhan ENABLE_OTEL_AGENT va OTEL_* de dam bao cac bien ung dung (TFX_*, SERVER_PORT...)
+# van doc tu bien moi truong thong thuong tren Render. Parse an toan (khong dung `source`/`.`).
+OTEL_ENV_FILE="${OTEL_ENV_FILE:-/etc/secrets/render-OTEL.env}"
+
+load_otel_env_file() {
+    env_file="$1"
+    if [ -z "$env_file" ] || [ ! -e "$env_file" ]; then
+        return 0
+    fi
+    if [ ! -f "$env_file" ]; then
+        echo "WARN: ${env_file} khong phai regular file -> bo qua." >&2
+        return 0
+    fi
+    if [ ! -r "$env_file" ]; then
+        echo "WARN: Khong doc duoc secret file ${env_file} (kiem tra quyen doc cho appuser) -> dung bien moi truong hien co." >&2
+        return 0
+    fi
+
+    cr="$(printf '\r')"
+    loaded_count=0
+    ignored_count=0
+
+    while IFS= read -r line || [ -n "$line" ]; do
+        # Loai bo CR (CRLF tu Windows) va khoang trang dau/cuoi dong
+        line="${line%"$cr"}"
+        line="${line#"${line%%[![:space:]]*}"}"
+        line="${line%"${line##*[![:space:]]}"}"
+
+        case "$line" in
+            ""|\#*)
+                continue
+                ;;
+            "export "*)
+                line="${line#export }"
+                line="${line#"${line%%[![:space:]]*}"}"
+                ;;
+        esac
+
+        case "$line" in
+            *=*)
+                ;;
+            *)
+                ignored_count=$((ignored_count + 1))
+                echo "WARN: Bo qua dong khong hop le trong ${env_file} (thieu dau '=')." >&2
+                continue
+                ;;
+        esac
+
+        key="${line%%=*}"
+        val="${line#*=}"
+        key="${key%"${key##*[![:space:]]}"}"
+
+        case "$val" in
+            \"*\")
+                val="${val#\"}"
+                val="${val%\"}"
+                ;;
+            \'*\')
+                val="${val#\'}"
+                val="${val%\'}"
+                ;;
+        esac
+
+        case "$key" in
+            ENABLE_OTEL_AGENT)
+                ;;
+            OTEL_*)
+                case "$key" in
+                    *[!A-Za-z0-9_]*)
+                        ignored_count=$((ignored_count + 1))
+                        echo "WARN: Bo qua key khong hop le trong ${env_file}." >&2
+                        continue
+                        ;;
+                esac
+                ;;
+            *)
+                ignored_count=$((ignored_count + 1))
+                echo "WARN: Bo qua bien khong thuoc OTel (${key}) trong ${env_file}." >&2
+                continue
+                ;;
+        esac
+
+        export "${key}=${val}"
+        loaded_count=$((loaded_count + 1))
+    done < "$env_file"
+
+    echo "INFO: Loaded ${loaded_count} OTel env var(s) from ${env_file} (ignored=${ignored_count})." >&2
+}
+
+load_otel_env_file "$OTEL_ENV_FILE"
+
 # Chuan hoa gia tri bat/tat OTel Java Agent (mac dinh: true)
 ENABLE_RAW="$(printf '%s' "${ENABLE_OTEL_AGENT:-true}" | tr '[:upper:]' '[:lower:]')"
 case "$ENABLE_RAW" in

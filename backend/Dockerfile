@@ -31,9 +31,12 @@ RUN sed -i 's/\r$//' /app/entrypoint.sh \
     && chown appuser:appgroup /app/entrypoint.sh \
     && chmod 755 /app/entrypoint.sh
 
-# Mặc định bật OTel Java Agent; entrypoint.sh tự bỏ -javaagent khi ENABLE_OTEL_AGENT=false
-# hoặc khi chưa cấu hình OTEL_EXPORTER_OTLP_ENDPOINT (tránh spam retry localhost:4318)
+# Mặc định bật OTel Java Agent; entrypoint.sh đọc biến OTel từ Render Secret File
+# (/etc/secrets/render-OTEL.env nếu tồn tại) và tự bỏ -javaagent khi ENABLE_OTEL_AGENT=false
+# hoặc khi chưa cấu hình OTEL_EXPORTER_OTLP_ENDPOINT (tránh spam retry localhost:4318).
+# Các biến môi trường của ứng dụng (TFX_*, SERVER_PORT...) vẫn đọc từ env vars trên Render.
 ENV ENABLE_OTEL_AGENT=true
+ENV OTEL_ENV_FILE=/etc/secrets/render-OTEL.env
 
 USER appuser
 EXPOSE 8080
