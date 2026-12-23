@@ -23,6 +23,11 @@
 ## 2. Distributed Tracing (OpenTelemetry)
 - Propagate W3C Trace Context (`traceparent`, `tracestate`) across all inbound HTTP, outbound `RestClient`/`WebClient`, async executors, and message brokers.
 - Include `traceId` in RFC 7807 error responses for rapid support/incident correlation. Never attach raw sensitive payloads to span attributes.
+- **Render Container Export (`backend/Dockerfile` + `backend/entrypoint.sh`):**
+  - Embeds pinned `opentelemetry-javaagent.jar` (`v2.34.0`, verified via SHA-256 at Docker build time; fixes `CVE-2026-54704` & `CVE-2026-54712`) exporting Logs/Metrics/Traces over `http/protobuf` directly to **Grafana Cloud OTLP** (Render Log Streams does not accept Grafana Cloud directly, and Render Metrics Streams requires Pro+).
+  - `ENABLE_OTEL_AGENT` defaults to `true`; `entrypoint.sh` skips `-javaagent` automatically when disabled (`false`) or when no `OTEL_EXPORTER_OTLP_*ENDPOINT` is set (avoiding `localhost:4318` retry spam).
+  - Render Free 512MB memory profile: `-XX:+UseSerialGC -Xms64m -Xmx192m -XX:MaxMetaspaceSize=160m -XX:ReservedCodeCacheSize=48m -XX:MaxDirectMemorySize=32m -XX:+ExitOnOutOfMemoryError`, queue caps `512`, `OTEL_TRACES_SAMPLER_ARG=0.1`, `OTEL_METRIC_EXPORT_INTERVAL=60000`. Keep `TFX_LOG_FILE=` (empty) so container stdout remains ECS JSON for Render live logs.
+  - Security: keep `OTEL_INSTRUMENTATION_JDBC_STATEMENT_SANITIZER_ENABLED=true`, never capture `Authorization`/`Cookie`/raw bodies, and store `OTEL_EXPORTER_OTLP_HEADERS` as a Render Secret only.
 
 ## 3. Metrics (RED / USE) & High-Cardinality Guardrail
 - Export Micrometer/Prometheus metrics for Request Rate, Error Rate, Latency histograms, DB connection pool saturation, and JVM memory/GC.

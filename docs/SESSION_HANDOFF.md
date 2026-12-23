@@ -13,11 +13,11 @@
 - `a0812ee` / `3481b2a` / `b6527c0`: Roles 2D matrix UI; Pending Approvals Bell; `@Fallback` outbox publisher fix.
 
 ## Uncommitted Working Tree
-- 12-file `.md` AI-context refactor (~48% baseline `.md` token cut; `AGENTS.md`, `{backend,frontend}/AGENTS.md`, `docs/SESSION_HANDOFF.md`, `docs/operations/{INDEX,local-manual-test-guide}.md`, `.agents/{roles/dev,rules/frontend,skills/frontend-patterns/references/styling-fluent}.md`, `.github/{copilot-instructions,instructions/*}.md`).
+- OTel Java Agent integration (`backend/Dockerfile`, `backend/entrypoint.sh`, `backend/.dockerignore`, `.env.example`, `docs/standards/observability-standards.md`, `docs/operations/INDEX.md`, `docs/SESSION_HANDOFF.md`): pinned `v2.34.0` + SHA-256, `ENABLE_OTEL_AGENT=true` default, Render Free 512MB RAM profile -> Grafana Cloud OTLP.
 - Note: `frontend/target/antrun/build-main.xml` remains tracked in git index despite `.gitignore` (optionally `git rm --cached`).
 
 ## Verification Status (Honest Carry-Over)
-- **This session (`2026-12-23`):** `.md` token/diff/link audit only (113 paths checked, 0 broken new links); no BE/FE build or tests executed.
+- **This session (`2026-12-23`):** `sh -n`, `entrypoint.sh` 4-branch Alpine check, host `curl` + `sha256sum` (`OK`), and Temurin 17 + `opentelemetry-javaagent.jar` `v2.34.0` flag check (`--memory=512m`) passed. Full `docker build` blocked at `curl: (60)` by sandbox TLS proxy CA inside build container; verify full image build & live RSS/traceId correlation on Render.
 - **Prior recorded checks (pre-`d02432f` / `3c1197c`):** BE targeted `@Fallback` 19/19 & Bell 16/16; BE full 151 run, 0 fail, 1 skipped (`LimitSchemaPostgresIntegrationTest`, no Docker); FE `generate:openapi`/`typecheck`/`lint`/`build` exit 0 & full suite 16 files / 45 tests pass.
 
 ## Not Verified / Open Risks
