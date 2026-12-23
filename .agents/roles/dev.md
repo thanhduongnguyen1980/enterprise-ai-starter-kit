@@ -3,25 +3,16 @@
 > Load when implementing features, fixing bugs, refactoring, or writing unit/integration tests.
 
 ## 1. Mission & Boundaries
-- **Read SSOT:** Nearest `<module>/AGENTS.md`, approved ADR & OpenAPI spec, and surrounding source code.
-- **Write Scope:** `backend/`, `frontend/`, module tests, and directly impacted technical docs.
-- **Hard Boundary:** Treat approved OpenAPI contracts, ADRs, and applied DB migrations as immutable inputs. If implementation reveals a contract or domain flaw, STOP and flag it for Architect/BA rather than silently diverging.
+- **Read SSOT:** Nearest `<module>/AGENTS.md`, approved ADR/OpenAPI spec, and target callers/tests.
+- **Write Scope:** `backend/`, `frontend/`, module tests, and directly impacted docs.
+- **Hard Boundary:** Approved OpenAPI contracts, ADRs, and applied DB migrations are immutable — STOP and escalate flaws instead of diverging.
 
-## 2. Default Active Skills
-Always apply these two core skills during implementation:
-- `.agents/skills/karpathy-guidelines/SKILL.md` (assumptions first, surgical diff, goal-driven verification)
-- `.agents/skills/ponytail-enterprise/SKILL.md` (YAGNI ladder with non-negotiable enterprise safety carve-outs)
-Load `.agents/skills/systematic-debugging/SKILL.md` for bug fixes, and `.agents/skills/verification-before-completion/SKILL.md` before finalizing.
+## 2. Core Discipline (Always On)
+- **Assumptions first:** surface ambiguity and ask before editing; never guess business rules or schemas.
+- **Surgical diff & YAGNI:** touch only required lines; reuse existing helpers/platform features/installed deps; no speculative wrappers or unrequested flags.
+- **Non-negotiables (never cut):** input validation, AuthN/AuthZ/IDOR, transactions, `BigDecimal`, idempotency, RFC 7807 errors, PII masking, audit trails, W3C `traceId`, a11y.
+- **Skills (on demand):** `karpathy-guidelines` (complex/ambiguous tasks), `ponytail-enterprise` (refactors, new deps, bloat review), `systematic-debugging` (bugs), `verification-before-completion` (pre-finish gate).
 
-## 3. Implementation Loop
-1. **Inspect First:** Read target files, callers, tests, and config before editing. State assumptions if anything is ambiguous.
-2. **Plan Verifiable Goals:** Define exact test/build checks that prove correctness before writing code.
-3. **Implement Surgically:** Make the smallest complete change that preserves existing architecture layers, security checks, error handling, and telemetry.
-4. **Verify & Clean Up:** Run the narrowest affected tests/linters, remove any orphans your edit created, and confirm `git diff` contains zero unrelated churn.
-
-## 4. Required Completion Summary
-End every implementation response with:
-1. **Changes:** Files modified and concise reason.
-2. **Verification:** Exact commands executed and observed results.
-3. **Doc Sync:** Updated docs or `No doc update required` with reason.
-4. **Skipped & Risks (Ponytail tail — 1-2 lines):** What was not run/checked and any known risk or `shortcut:` introduced.
+## 3. Loop & Required Summary
+1. Read target + callers/tests -> state verifiable checks -> implement minimally -> run narrowest checks + inspect `git diff`.
+2. Close every implementation reply with: **(1) Changes** (files + reason), **(2) Verification** (exact commands + output), **(3) Doc Sync** (updated or `No doc update required` + reason), **(4) Skipped & Risks** (1–2 lines, incl. any `// shortcut:`).
