@@ -1,31 +1,23 @@
-# Frontend Coding Playbook (`frontend/AGENTS.md`)
+# Frontend Playbook (`frontend/AGENTS.md`)
 
-> **Tier 2 Scoped Executable Guide** — Active when working under `frontend/`. Keep ≤ 55 lines.
-> Truth sources: `frontend/package.json`, `frontend/vite.config.ts`, `.github/workflows/`, `docs/architecture/openapi/`, and nearby source/tests.
+> Tier 2 guide for `frontend/` (<= 55 lines). Truth sources: `frontend/package.json`, `frontend/vite.config.ts`, `.github/workflows/`.
+> Pattern references (load ONLY what matches): `.agents/skills/frontend-patterns/SKILL.md` (`architecture`, `api-error-security`, `styling-fluent`, `testing`).
 
-## 1. On-Demand Pattern References
-Load ONLY the relevant reference from `.agents/skills/frontend-patterns/references/`:
-- `architecture.md` — vertical feature folder layout, feature boundary law, component sizing, Correct vs. Wrong
-- `api-error-security.md` — OpenAPI codegen, strict TypeScript, RFC 7807 `problemDetailMapper`, money strings, security & a11y
-- `styling-fluent.md` — Tailwind CSS v4 Microsoft Fluent Minimalist design system, banned/allowed utilities, layout primitives
-- `testing.md` — Vitest + React Testing Library rules and Do/Don't quick reference
+## 1. Hard Boundaries
+- Layout under `frontend/src/`: `api/` (`generated/` + `client.ts`), `components/ui/` (generic primitives only), `features/<domain>/`, `lib/`, `routes/`, `ui-playground/` (DEV-only, lazy-loaded via `import.meta.env.DEV` in `routes/AppRoutes.tsx`).
+- Cross-feature imports via public entry points only; never put domain selectors in `components/ui/` or import `ui-playground/` from production code.
+- No new npm deps or horizontal folder refactors without Human Approval (`AGENTS.md` §5).
 
-## 2. Hard Architecture & Boundary Constraints
-- **Vertical Feature Layout:** Organize under `frontend/src/` into `api/` (`generated/` + `client.ts`), `components/ui/` (generic presentational primitives ONLY), `features/<domain>/` (`types.ts`, `api/`, `components/`, `__tests__/`), `lib/` (pure utilities), `routes/` (App Shell & routing), and `ui-playground/` (DEV-only living UI reference tree-shaken in production).
-- **Feature Boundary Law:** Cross-feature imports are allowed ONLY via another feature's explicit public entry points. Never put feature-specific business selectors inside `components/ui/`, and never import `ui-playground/` from production modules (only lazy-loaded in `routes/AppRoutes.tsx` behind `import.meta.env.DEV`).
-- **No Unilateral Architecture Changes:** Do NOT add npm dependencies or collapse vertical features into horizontal layer folders without Human Approval (`AGENTS.md` §5).
+## 2. Critical Invariants (Details in `frontend-patterns/references/*`)
+- **OpenAPI:** never hand-edit `src/api/generated/`; regenerate via `npm --prefix frontend run generate:openapi` (or `mvnw -pl frontend validate -Popenapi`) after approved YAML edits.
+- **Types & Precision:** no `any`/`@ts-ignore`/unvalidated `as`; keep money inputs as strings (no JS float math).
+- **Errors & States:** normalize all caught errors with `toProblemDetail(...)` (`src/lib/problemDetailMapper.ts`); handle `loading`, `error`, `empty`, `success`.
+- **UI:** **Fluent 2 + Tailwind CSS v4** — before creating/refactoring any view, read `references/styling-fluent.md` and check `src/ui-playground/` (`/ui-playground` in DEV). No raw `<input>`/`<select>`, legacy `@fluentui/react` v8, or raw Tailwind palette colors.
+- **Security & A11y:** no `dangerouslySetInnerHTML` on untrusted data, no tokens in `localStorage`/`sessionStorage`, keep WCAG AA semantics.
 
-## 3. Core Implementation Guardrails
-- **OpenAPI Codegen:** Never hand-edit `src/api/generated/`. Regenerate via `.\mvnw.cmd -pl frontend validate -Popenapi` (or `npm --prefix frontend run generate:openapi`) only after approved OpenAPI YAML changes, and inspect the diff.
-- **Strict TypeScript & Financial Precision:** Avoid `any`, `@ts-ignore`, and unvalidated casts (`as Foo`); parse DOM/select values with runtime allowlists. Keep monetary inputs as strings (never do currency math in JS floats).
-- **Errors & Async States:** Normalize ALL caught errors with `toProblemDetail(...)` from `src/lib/problemDetailMapper.ts` (never swallow network errors). Every async view MUST handle `loading`, `error`, `empty`, and `success`.
-- **Styling & Living Reference (`styling-fluent.md` + `src/ui-playground/`):** Production uses **Fluent 2 + Tailwind CSS v4 Coexistence** (`<FluentProvider theme={webLightTheme}>`, `src/index.css` `@theme` semantic tokens mapped to Fluent 2 CSS vars, `@fluentui/react-components`, `@fluentui/react-icons`). Before creating/refactoring any view: (1) Read `.agents/skills/frontend-patterns/references/styling-fluent.md`; (2) Inspect `src/ui-playground/` (`/ui-playground` in DEV); (3) Use semantic tokens (`canvas`, `surface`, `surface-subtle`, `stroke`, `ink`, `brand`, `status-*`), `<StatusBanner>`, flat `1px` hairlines, NO card soup/Bootstrap alerts, and `tabular-nums`; (4) Self-audit zero raw HTML controls or `slate-*`/`blue-*`/`red-*`/`amber-*`/`emerald-*` colors.
-- **Security & A11y:** Never use `dangerouslySetInnerHTML` with untrusted content; never store access tokens/secrets in `localStorage`/`sessionStorage`; prefer native HTML semantics and WCAG AA contrast.
-
-## 4. Narrow Verification Commands (Windows PowerShell, Offline)
-Respect `.agents/local-env.md` (no parallel full suites). Prefer `frontend/package.json` if scripts change:
+## 3. Narrow Verification Commands (Offline, No Parallel Full Suites)
 - Typecheck: `npm --prefix frontend run typecheck`
 - Lint: `npm --prefix frontend run lint`
-- Single test file: `npm --prefix frontend run test -- src/features/<feature>/__tests__/<File>.test.tsx`
+- Single test: `npm --prefix frontend run test -- src/features/<feature>/__tests__/<File>.test.tsx`
 - All tests: `npm --prefix frontend run test`
-- Full verification & build: `.\mvnw.cmd -B -o -pl frontend package`
+- Build: `npm --prefix frontend run build` (or `./mvnw -B -o -pl frontend package` / `.\mvnw.cmd` on Windows)

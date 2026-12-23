@@ -106,3 +106,16 @@ Chạy trực tiếp từ thư mục gốc repository (`d:\enterprise-ai-starter
 - Nếu chạy bằng `.\scripts\run-active-test.ps1`: nhấn **Enter** trong cửa sổ PowerShell (script tự dừng sạch cả Backend `8080` và Frontend `5173`).
 - Nếu chạy thủ công trên 2 terminal: nhấn `Ctrl+C` ở từng terminal.
 - Sau khi test **TC-09** (`trader_hn01` bị khóa tạm 15 phút), tài khoản tự mở khóa sau 15 phút theo `BR-AUTH-02` khi đăng nhập đúng mật khẩu.
+
+---
+
+## 5. Environment & Runtime Configuration (`[CURRENT]`)
+- **Database (Cloud Neon PostgreSQL):** Auto-imported from gitignored `.env` via `spring.config.import: optional:file:.env[.properties],optional:file:../.env[.properties]`. See [.env.example](../../.env.example).
+  - `TFX_DB_URL` — PostgreSQL JDBC URL with `sslmode=require&channelBinding=require` (camelCase `channelBinding` required by pgjdbc).
+  - `TFX_DB_USERNAME` / `TFX_DB_PASSWORD` — DB role & secret injected via `.env` locally or Secret Manager in CI/Production (never commit).
+  - `TFX_FLYWAY_URL` / `TFX_FLYWAY_USERNAME` / `TFX_FLYWAY_PASSWORD` — Direct endpoint & owner role for Flyway migrations (`V1..V13`).
+- **Backend Technical Guardrails (`backend/pom.xml`, `application.yml`):**
+  - Spring Boot `3.4.5` on Java `17`, Maven Surefire configured with `-Xmx1g -javaagent:${net.bytebuddy:byte-buddy-agent:jar}` (JEP 451 compliant, prevents Windows sandbox dynamic-attach pipe hangs).
+  - `spring.mvc.problemdetails.enabled: false` + `@Order(Ordered.HIGHEST_PRECEDENCE)` on `GlobalExceptionHandler` so all errors emit canonical RFC 7807 payloads with `errorCode` and `traceId`.
+  - Native Spring Boot 3.4 structured ECS JSON logging (`logging.structured.format.console: ecs`) + `/actuator/health/liveness`, `/actuator/health/readiness`, `/actuator/prometheus`.
+- **Feature Flags:** `tfx.features.limit-check.enabled=true` (Wave 2B uses `DatabasePreTradeLimitAdapter` with pessimistic locking and independent breach audit writer; set to `false` to fall back to `NoOpPreTradeLimitAdapter` returning `SKIPPED_MVP`).
