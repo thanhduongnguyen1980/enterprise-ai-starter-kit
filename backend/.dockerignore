@@ -4,8 +4,9 @@ target/
 .env*
 *.log
 
-# 2. Chỉ mở đúng 2 thành phần backend/Dockerfile cần để build (COPY pom.xml & COPY src)
+# 2. Chỉ mở đúng các thành phần backend/Dockerfile cần để build (pom.xml, entrypoint.sh, src/)
 !pom.xml
+!entrypoint.sh
 !src/
 !src/**
 

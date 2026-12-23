@@ -1,6 +1,12 @@
-# Stage 1: Build JAR bằng Maven
+# Stage 1: Build JAR bằng Maven & tải OpenTelemetry Java Agent (ghim phiên bản + SHA-256)
 FROM maven:3.9-eclipse-temurin-17 AS build
 WORKDIR /app
+
+ARG OTEL_AGENT_VERSION=2.34.0
+ARG OTEL_AGENT_SHA256=da44154cea128257779c8a782b9651fd7c0c6aa177cd3810f9a867ac8509555d
+RUN curl -fsSL -o /tmp/opentelemetry-javaagent.jar \
+      "https://github.com/open-telemetry/opentelemetry-java-instrumentation/releases/download/v${OTEL_AGENT_VERSION}/opentelemetry-javaagent.jar" \
+    && echo "${OTEL_AGENT_SHA256}  /tmp/opentelemetry-javaagent.jar" | sha256sum -c -
 
 COPY pom.xml .
 RUN --mount=type=cache,target=/root/.m2 \
@@ -19,9 +25,17 @@ RUN addgroup -S appgroup && adduser -S appuser -G appgroup \
     && mkdir -p /app/logs && chown -R appuser:appgroup /app
 
 COPY --chown=appuser:appgroup --from=build /app/target/*.jar app.jar
+COPY --chown=appuser:appgroup --from=build /tmp/opentelemetry-javaagent.jar opentelemetry-javaagent.jar
+COPY --chown=appuser:appgroup entrypoint.sh entrypoint.sh
+RUN sed -i 's/\r$//' /app/entrypoint.sh \
+    && chown appuser:appgroup /app/entrypoint.sh \
+    && chmod 755 /app/entrypoint.sh
+
+# Mặc định bật OTel Java Agent; entrypoint.sh tự bỏ -javaagent khi ENABLE_OTEL_AGENT=false
+# hoặc khi chưa cấu hình OTEL_EXPORTER_OTLP_ENDPOINT (tránh spam retry localhost:4318)
+ENV ENABLE_OTEL_AGENT=true
 
 USER appuser
 EXPOSE 8080
 
-# Dự phòng thêm dư địa cho thread stack & native memory trên giới hạn 512MB
-ENTRYPOINT ["java", "-XX:+UseSerialGC", "-Xms96m", "-Xmx240m", "-XX:MaxMetaspaceSize=110m", "-XX:+ExitOnOutOfMemoryError", "-jar", "app.jar"]
+ENTRYPOINT ["/app/entrypoint.sh"]
