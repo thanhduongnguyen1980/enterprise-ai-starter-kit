@@ -21,3 +21,4 @@
 - Single test: `npm --prefix frontend run test -- src/features/<feature>/__tests__/<File>.test.tsx`
 - All tests: `npm --prefix frontend run test`
 - Build: `npm --prefix frontend run build` (or `./mvnw -B -o -pl frontend package` / `.\mvnw.cmd` on Windows)
+- **Advisory CI caveat:** `npm audit --audit-level=high` runs with `continue-on-error: true` in `.github/workflows/ci.yml` (and only when `run-security=true`). Never claim a green CI job means zero npm vulnerabilities; run and report `npm --prefix frontend audit` directly when auditing security.

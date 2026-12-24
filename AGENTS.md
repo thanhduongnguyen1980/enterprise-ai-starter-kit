@@ -17,7 +17,7 @@ Read ONLY matching files for the task (do NOT preload `docs/`):
 
 ## 3. Roles, Skills & Workflows (On Demand)
 - **Roles (load 1):** `.agents/roles/{ba,architect,dev,qa-test}.md`
-- **Skills (`.agents/skills/<name>/SKILL.md`):** `backend-patterns` (`backend/`), `frontend-patterns` (`frontend/`), `karpathy-guidelines` (coding), `ponytail-enterprise` (refactor/deps/bloat review), `systematic-debugging` (bugs), `enterprise-architecture` (ADR/API/DB design), `security-review` (Auth/PII/OWASP), `observability-engineering` (logs/traces/metrics/audit), `verification-before-completion` (pre-finish gate).
+- **Skills (`.agents/skills/<name>/SKILL.md`):** `backend-patterns` (`backend/`), `frontend-patterns` (`frontend/`), `karpathy-guidelines` (coding), `ponytail-enterprise` (refactor/deps/bloat review), `systematic-debugging` (bugs), `enterprise-architecture` (ADR/API/DB design), `security-review` (Auth/PII/OWASP), `observability-engineering` (logs/traces/metrics/audit), `verification-before-completion` (pre-finish gate), `pr-comment-resolver` (PR review feedback), `dependency-triage` (bot/dep PRs), `repo-audit` (security/deps/hygiene audit).
 - **Cross-review (opt-in):** `.agents/workflows/cross-review.md`
 
 ## 4. Execution Guardrails
