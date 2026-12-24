@@ -15,3 +15,4 @@ Load ONLY the reference(s) relevant to the current task:
 | DTOs, `BigDecimal`/UTC, `@Transactional`, `@Version`, JPQL, Flyway | `references/jpa-flyway.md` |
 | AuthZ/Anti-IDOR, RFC 7807, PII masking, idempotency, telemetry | `references/security-telemetry.md` |
 | Unit/Slice/Persistence tests, boundary guards, Do/Don't table | `references/testing.md` |
+| SpotBugs, suppressions, CI advisory caveats & remediation rules | `references/static-analysis.md` |

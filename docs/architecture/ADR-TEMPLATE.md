@@ -3,7 +3,10 @@
 - **Status:** `Proposed` | `Approved` | `Deprecated` | `Superseded by ADR-YYYY`
 - **Date:** `YYYY-MM-DD`
 - **Owner:** `<Architect / Tech Lead>`
-- **State Label:** `[PROPOSED]` / `[TARGET]` / `[CURRENT]`
+- **State Label:** `[PROPOSED]` | `[TARGET]` | `[CURRENT]` *(update separately for phased rollouts, e.g., Phase 1 `[CURRENT]` / Phase 2 `[TARGET]`)*
+- **Companion Docs:** `<link to detailed catalog, OpenAPI, or runbook if spec exceeds ~150 lines>`
+
+> **Execution status:** This ADR records an architectural decision, not proof that every component below is implemented. Verify live classes, migrations, and tests before relying on `[TARGET]` items. Keep ADRs focused on the decision and trade-offs; move exhaustive catalogs, matrices, or API schemas to companion documents under `docs/`.
 
 ## 1. Context & Problem Statement
 What architectural problem or requirement forces this decision?

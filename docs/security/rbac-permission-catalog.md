@@ -6,6 +6,14 @@
 - **State Label:** `[CURRENT — 28 Active Permissions (V3 + V13); ROLE_CHANGE_APPROVE Reserved Inactive]`
 - **Compliance Alignment:** `ISO/IEC 27001`, `NHNN Information Security & FX Controls`, `docs/security/security-baseline.md`, `docs/domain/fx-spot-brd.md`.
 
+## Table of Contents
+- [1. Resource Groups](#1-resource-groups)
+- [2. Permission Design Analysis](#2-permission-design-analysis-required-architectural-rationales)
+- [3. Standardized Permission Catalog](#3-standardized-permission-catalog-proposed)
+- [4. Permission-Level Separation of Duties (SoD) Rules](#4-permission-level-separation-of-duties-sod-rules)
+- [5. Default Role-to-Permission Matrix](#5-default-role-to-permission-matrix-verified-against-all-sod-rules)
+- [6. Relational Model Summary](#6-relational-model-summary-proposed--design-reference-only)
+
 ---
 
 ## 1. Resource Groups

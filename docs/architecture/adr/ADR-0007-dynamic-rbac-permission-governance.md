@@ -3,7 +3,9 @@
 - **Status:** `Approved` *(Decisions 1–3 & `DEC-RBAC-01..05` Approved by Human Gate on `2026-12-16`)*
 - **Date:** `2026-12-16`
 - **Owner:** `Principal Software Architect / Banking Security Architect`
-- **State Label:** `[TARGET]`
+- **State Label:** `[CURRENT — Model 1 MVP Implemented (V3 + V13); Model 2 Maker-Checker TARGET before Staging/Prod]`
+
+> **Implementation status:** Model 1 Dynamic DB-backed RBAC (single-admin with Permission-Level SoD, bulk session revocation, and immutable audit trail) is implemented and reflected in [rbac-permission-catalog.md](../../security/rbac-permission-catalog.md) and [rbac-security-governance.md](../../security/rbac-security-governance.md). Model 2 (`role_change_proposals`, `ROLE_CHANGE_APPROVE` 4-eyes approval) remains `[TARGET]` before Staging/Production go-live. Sections §1.1, §4, and items marked `[PROPOSED]` below capture the pre-implementation Phase 1 baseline as historical decision context; verify live behavior against source, Flyway migrations (`V3`, `V7`, `V13`), and `tfx-v1.yaml`.
 - **Companion Documents:**
   - Permission Catalog: [../../security/rbac-permission-catalog.md](../../security/rbac-permission-catalog.md)
   - Security Governance & Change Workflow: [../../security/rbac-security-governance.md](../../security/rbac-security-governance.md)

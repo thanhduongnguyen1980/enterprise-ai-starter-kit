@@ -59,8 +59,9 @@
 ## 3. Governance & Documentation Index
 
 - **Engineering Constitution & Playbooks:** [AGENTS.md](./AGENTS.md) | [backend/AGENTS.md](./backend/AGENTS.md) | [frontend/AGENTS.md](./frontend/AGENTS.md)
+- **Contributing & Module Quickstarts:** [CONTRIBUTING.md](./CONTRIBUTING.md) | [backend/README.md](./backend/README.md) | [frontend/README.md](./frontend/README.md)
 - **Active Session Handover & Next Phase:** [docs/SESSION_HANDOFF.md](./docs/SESSION_HANDOFF.md)
-- **Architecture SSOT & ADRs:** [docs/architecture/INDEX.md](./docs/architecture/INDEX.md) | [tfx-v1.yaml](./docs/architecture/openapi/tfx-v1.yaml)
+- **Architecture SSOT, ADRs & RFCs:** [docs/architecture/INDEX.md](./docs/architecture/INDEX.md) | [docs/architecture/rfc/INDEX.md](./docs/architecture/rfc/INDEX.md) | [tfx-v1.yaml](./docs/architecture/openapi/tfx-v1.yaml)
 - **Module & Layer Dependency Matrix:** [docs/architecture/module-dependency-matrix.md](./docs/architecture/module-dependency-matrix.md)
 - **Domain, Security, Standards & Operations:** [docs/domain/INDEX.md](./docs/domain/INDEX.md) | [docs/security/INDEX.md](./docs/security/INDEX.md) | [docs/standards/INDEX.md](./docs/standards/INDEX.md) | [docs/operations/INDEX.md](./docs/operations/INDEX.md)
 - **AI Tool Adapters & Scoped Rules:** Native `AGENTS.md` + `.agents/rules/{backend,frontend}.md` (Antigravity/Codex), `CLAUDE.md` (Claude Code), and `.github/copilot-instructions.md` + `.github/instructions/{backend,frontend}.instructions.md` (GitHub Copilot).

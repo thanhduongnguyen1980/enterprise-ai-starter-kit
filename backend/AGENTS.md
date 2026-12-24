@@ -1,7 +1,7 @@
 # Backend Playbook (`backend/AGENTS.md`)
 
 > Tier 2 guide for `backend/` (<= 55 lines). Truth sources: `backend/pom.xml`, `.github/workflows/`, `docs/architecture/module-dependency-matrix.md`.
-> Pattern references (load ONLY what matches): `.agents/skills/backend-patterns/SKILL.md` (`layering`, `jpa-flyway`, `security-telemetry`, `testing`).
+> Pattern references (load ONLY what matches): `.agents/skills/backend-patterns/SKILL.md` (`layering`, `jpa-flyway`, `security-telemetry`, `testing`, `static-analysis`).
 
 ## 1. Hard Architecture Boundaries (`ArchitectureBoundaryTest`)
 - Base package: `project.base_package` (`common/` pure infra + vertical modules: flat `≤ ~8` classes or 4-layer `api/`, `application/`, `domain/`, `infrastructure/`).
@@ -20,3 +20,4 @@ Check `.agents/local-env.md` & `backend/pom.xml` (use `.\mvnw.cmd` on Windows, `
 - Single class: `./mvnw -B -o -pl backend test "-Dtest=ArchitectureBoundaryTest"`
 - Single method: `./mvnw -B -o -pl backend test "-Dtest=MaskingUtilsTest#masksFullNameAndConfidentialKeys"`
 - Full suite: `./mvnw -B -o -pl backend test`
+- **Advisory CI caveat:** `spotbugs-maven-plugin` sets `failOnError=false` in `backend/pom.xml` and is **not** run by `.github/workflows/ci.yml` (`mvn ... test`). Never claim a green CI test job means SpotBugs passed; run `./mvnw -B -pl backend test-compile spotbugs:check` (first run needs online to cache the plugin; add `-o` afterwards) or see `static-analysis.md`.

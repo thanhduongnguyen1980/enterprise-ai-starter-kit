@@ -5,7 +5,8 @@
 - **Current Delivery Status (`[CURRENT]`):** **Phases 1–4 + Wave 2B Counterparty Limit Engine & Management API/UI (`V1..V13`) + Wave 3A Scheduled Idempotency Purge & Outbox Relay (`common/idempotency`, `common/outbox`, relay disabled by default), Dynamic RBAC (`ADR-0007` Model 1), `desks` Ownership (`ADR-0008`), `BigDecimal` End-to-End String Contract, CI/CD Hardening & Fluent 2 + Tailwind v4 UI Completed**. See [../SESSION_HANDOFF.md](../SESSION_HANDOFF.md).
 - **Module & Layer Dependency Matrix (`[CURRENT]`):** [module-dependency-matrix.md](./module-dependency-matrix.md) *(enforced by `ArchitectureBoundaryTest`)*
 - **Open Decisions Tracker:** [open-decisions.md](./open-decisions.md)
-- **Templates:** [ADR-TEMPLATE.md](./ADR-TEMPLATE.md) | [NFR-TEMPLATE.md](./NFR-TEMPLATE.md)
+- **Templates:** [ADR-TEMPLATE.md](./ADR-TEMPLATE.md) | [NFR-TEMPLATE.md](./NFR-TEMPLATE.md) | [RFC-TEMPLATE.md](./rfc/RFC-TEMPLATE.md)
+- **Cross-Team Interface RFCs (`rfc/`):** [rfc/INDEX.md](./rfc/INDEX.md) — External integration contracts (REST / Event / Hybrid) for Wave 3B+ (Settlement/SSI/ISO 20022, OIDC IdP, external brokers)
 - **OpenAPI Specifications (`[CURRENT]`):**
   - [tfx-v1.yaml](./openapi/tfx-v1.yaml) — Contract-First OpenAPI 3.1 specification (auto-generates `frontend/src/api/generated/tfx-v1.d.ts`)
 - **Approved ADRs (`adr/`):**

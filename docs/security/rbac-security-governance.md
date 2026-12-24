@@ -6,6 +6,13 @@
 - **State Label:** `[CURRENT — Model 1 Implemented; Model 2 Maker-Checker TARGET before Staging/Prod]`
 - **Compliance Alignment:** `ISO/IEC 27001`, `NHNN Information Security & FX Controls`, `docs/security/security-baseline.md`, `docs/security/threat-model-mvp.md`.
 
+## Table of Contents
+- [1. Separation of Administrative Concerns](#1-separation-of-administrative-concerns)
+- [2. Role Lifecycle Governance](#2-role-lifecycle-governance)
+- [3. Role Permission Change Workflow (Model 1 & Model 2)](#3-role-permission-change-workflow)
+- [4. Audit Requirements & Event Taxonomy](#4-audit-requirements--event-taxonomy)
+- [5. Privileged Access Safeguards & Current Architecture Limitations](#5-privileged-access-safeguards--current-architecture-limitations)
+
 ---
 
 ## 1. Separation of Administrative Concerns
